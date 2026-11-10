@@ -98,10 +98,20 @@ export default function Leads() {
 
   const paramToTab = {
     new: "New",
-    missedcalls: "MissedCalls",
+    notattended: "NotAttended",
     todayfollowups: "TodayFollowup",
     upcomingfollowups: "UpcomingFollowup",
-    notattended: "NotAttended",
+    notresponding: "NotResponding",
+    priceissue: "PriceIssue",
+    notinterested: "NotInterested",
+    jobs: "Jobs",
+    futureleads: "FutureLeads",
+    irrelevant: "Irrelevant",
+    collab: "Collab",
+    installedapp: "InstalledApp",
+    jobposted: "JobPosted",
+    dnd: "DND",
+    missedcalls: "MissedCalls",
     converted: "Converted",
     lost: "Lost",
     oldleads: "OldLeads",
@@ -109,10 +119,20 @@ export default function Leads() {
 
   const tabToParam = {
     New: "new",
-    MissedCalls: "missedcalls",
+    NotAttended: "notattended",
     TodayFollowup: "todayfollowups",
     UpcomingFollowup: "upcomingfollowups",
-    NotAttended: "notattended",
+    NotResponding: "notresponding",
+    PriceIssue: "priceissue",
+    NotInterested: "notinterested",
+    Jobs: "jobs",
+    FutureLeads: "futureleads",
+    Irrelevant: "irrelevant",
+    Collab: "collab",
+    InstalledApp: "installedapp",
+    JobPosted: "jobposted",
+    DND: "dnd",
+    MissedCalls: "missedcalls",
     Converted: "converted",
     Lost: "lost",
     OldLeads: "oldleads",
@@ -122,6 +142,24 @@ export default function Leads() {
   const [service, setService] = useState("All");
   const [salesperson, setSalesperson] = useState("All");
   const [status, setStatus] = useState("All");
+  const [followupsOpen, setFollowupsOpen] = useState(false);
+  const [othersOpen, setOthersOpen] = useState(false);
+
+  const followupsRef = useRef(null);
+  const othersRef = useRef(null);
+
+  React.useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (followupsRef.current && !followupsRef.current.contains(event.target)) {
+        setFollowupsOpen(false);
+      }
+      if (othersRef.current && !othersRef.current.contains(event.target)) {
+        setOthersOpen(false);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, []);
 
   const leadTypeTab = paramToTab[statusParam?.toLowerCase()] || "New";
 
@@ -161,35 +199,43 @@ export default function Leads() {
   const [formError, setFormError] = useState("");
   const [deleteId, setDeleteId] = useState(null);
 
-  const tabsData = [
+  const salespeople = (allUsers || []).map((u) => u.name);
+
+  // Sub-tabs for Followups dropdown (Today & Upcoming)
+  const followupTabs = [
+    { name: "TodayFollowup", label: "Today", count: tabCounts.TodayFollowup || 0 },
+    { name: "UpcomingFollowup", label: "Upcoming", count: tabCounts.UpcomingFollowup || 0 },
+  ];
+  const isFollowupActive = followupTabs.some((t) => t.name === leadTypeTab);
+  const activeFollowupTab = followupTabs.find((t) => t.name === leadTypeTab);
+  const followupTotalCount = (tabCounts.TodayFollowup || 0) + (tabCounts.UpcomingFollowup || 0);
+
+  // Sub-tabs for Others dropdown (clean labels without numbering)
+  const otherTabs = [
+    { name: "PriceIssue", label: "Price Issue", count: tabCounts.PriceIssue || 0, isOrange: true },
+    { name: "NotInterested", label: "Not interested", count: tabCounts.NotInterested || 0, isOrange: true },
+    { name: "Jobs", label: "Jobs", count: tabCounts.Jobs || 0 },
+    { name: "FutureLeads", label: "Future leads", count: tabCounts.FutureLeads || 0, isOrange: true },
+    { name: "Irrelevant", label: "Irrelevant Leads", count: tabCounts.Irrelevant || 0 },
+    { name: "Collab", label: "Collab opportunity", count: tabCounts.Collab || 0 },
+    { name: "InstalledApp", label: "Installed App", count: tabCounts.InstalledApp || 0 },
+    { name: "JobPosted", label: "Job Posted", count: tabCounts.JobPosted || 0 },
+    { name: "DND", label: "DND", count: tabCounts.DND || 0 },
+    { name: "Converted", label: "Converted", count: tabCounts.Converted || 0 },
+    { name: "MissedCalls", label: "Missed Calls", count: tabCounts.MissedCalls || 0 },
     { name: "OldLeads", label: "Old Leads", count: tabCounts.OldLeads || 0 },
-    { name: "New", label: "New Leads", count: tabCounts.New || 0 },
-    {
-      name: "MissedCalls",
-      label: "Missed Calls",
-      count: tabCounts.MissedCalls || 0,
-    },
-    {
-      name: "TodayFollowup",
-      label: "Today Followups",
-      count: tabCounts.TodayFollowup || 0,
-    },
-    {
-      name: "UpcomingFollowup",
-      label: "Upcoming Followups",
-      count: tabCounts.UpcomingFollowup || 0,
-    },
-    {
-      name: "NotAttended",
-      label: "Not Attended",
-      count: tabCounts.NotAttended || 0,
-    },
-    {
-      name: "Converted",
-      label: "Converted",
-      count: tabCounts.Converted || 0,
-    },
-    { name: "Lost", label: "Lost/Dropped", count: tabCounts.Lost || 0 },
+  ];
+
+  const isOtherActive = otherTabs.some((t) => t.name === leadTypeTab);
+  const activeOtherTab = otherTabs.find((t) => t.name === leadTypeTab);
+  const otherTotalCount = otherTabs.reduce((acc, t) => acc + (t.count || 0), 0);
+
+  const tabsData = [
+    { name: "New", label: "New leads", count: tabCounts.New || 0 },
+    { name: "NotAttended", label: "Not Attended", count: tabCounts.NotAttended || 0 },
+    ...followupTabs,
+    { name: "NotResponding", label: "Not responding", count: tabCounts.NotResponding || 0 },
+    ...otherTabs,
   ];
 
   const sources = [
@@ -636,68 +682,233 @@ export default function Leads() {
         </div>
       </div>
 
-      {/* ── 2. Scrollable Pipeline Category Tabs ────────────────────────── */}
-      <div className="relative border-b border-brand-secondary/60 w-full flex items-center">
-        {/* Scroll Left Button */}
-        <button
-          type="button"
-          onClick={() => handleScroll("left")}
-          className="p-1.5 rounded-lg border border-brand-secondary hover:bg-brand-secondary/40 text-brand-primary/70 transition-colors mr-2 hidden sm:flex shrink-0 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-          title="Scroll Tabs Left"
-          aria-label="Scroll tabs to the left"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
+      {/* Lead Status Navigation Bar matching user flowchart */}
+      <div className="w-full relative z-40 pb-2 overflow-visible">
+        <div className="flex flex-wrap items-center gap-2.5 overflow-visible py-1">
+          {/* 1. New leads */}
+          <button
+            onClick={() => {
+              setPage(0);
+              setFollowupsOpen(false);
+              setOthersOpen(false);
+              navigate(`/leads/${tabToParam["New"]}`);
+            }}
+            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+              leadTypeTab === "New"
+                ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
+                : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+            }`}
+          >
+            <span>New leads</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                leadTypeTab === "New"
+                  ? "bg-white/25 text-white"
+                  : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+              }`}
+            >
+              {tabCounts.New || 0}
+            </span>
+          </button>
 
-        <div
-          ref={scrollContainerRef}
-          role="tablist"
-          aria-label="Lead status pipeline tabs"
-          className="flex overflow-x-auto scroll-smooth w-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] py-1"
-        >
-          {tabsData.map((tab) => {
-            const isActive = leadTypeTab === tab.name;
-            return (
-              <button
-                key={tab.name}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setPage(0);
-                  navigate(`/leads/${tabToParam[tab.name]}`);
-                }}
-                className={`flex-shrink-0 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 whitespace-nowrap transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
-                  isActive
-                    ? "border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-500/5 rounded-t-lg"
-                    : "border-transparent text-brand-primary/70 hover:text-brand-primary hover:border-brand-secondary"
+          {/* 2. Not Attended */}
+          <button
+            onClick={() => {
+              setPage(0);
+              setFollowupsOpen(false);
+              setOthersOpen(false);
+              navigate(`/leads/${tabToParam["NotAttended"]}`);
+            }}
+            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+              leadTypeTab === "NotAttended"
+                ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
+                : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+            }`}
+          >
+            <span>Not Attended</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                leadTypeTab === "NotAttended"
+                  ? "bg-white/25 text-white"
+                  : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+              }`}
+            >
+              {tabCounts.NotAttended || 0}
+            </span>
+          </button>
+
+          {/* 3. Followups (Dropdown with Today & Upcoming) */}
+          <div
+            ref={followupsRef}
+            className="relative flex-shrink-0"
+            onMouseEnter={() => setFollowupsOpen(true)}
+            onMouseLeave={() => setFollowupsOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setFollowupsOpen((prev) => !prev);
+                setOthersOpen(false);
+              }}
+              className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+                isFollowupActive
+                  ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
+                  : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+              }`}
+            >
+              <span>Followups</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                  isFollowupActive
+                    ? "bg-white/25 text-white"
+                    : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
                 }`}
               >
-                <span>{tab.label}</span>
-                <span
-                  className={`ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                    isActive
-                      ? "bg-purple-600 text-white"
-                      : "bg-brand-secondary/50 text-brand-primary/70"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                {followupTotalCount}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  followupsOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
 
-        {/* Scroll Right Button */}
-        <button
-          type="button"
-          onClick={() => handleScroll("right")}
-          className="p-1.5 rounded-lg border border-brand-secondary hover:bg-brand-secondary/40 text-brand-primary/70 transition-colors ml-2 hidden sm:flex shrink-0 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-          title="Scroll Tabs Right"
-          aria-label="Scroll tabs to the right"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
+            {/* Followups Submenu (Today & Upcoming) */}
+            {followupsOpen && (
+              <div className="absolute top-full left-0 mt-1 w-44 bg-[#FEFDE8] dark:bg-[#1c1914] border border-amber-200/90 dark:border-amber-900/60 rounded-xl shadow-xl overflow-hidden py-1.5 z-50 animate-fadeIn">
+                {followupTabs.map((ft) => (
+                  <button
+                    key={ft.name}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPage(0);
+                      setFollowupsOpen(false);
+                      navigate(`/leads/${tabToParam[ft.name]}`);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
+                      leadTypeTab === ft.name
+                        ? "bg-amber-200/80 dark:bg-amber-950/80 text-orange-700 dark:text-orange-300 font-bold"
+                        : "text-orange-600 dark:text-orange-400 font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
+                    }`}
+                  >
+                    <span>{ft.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        leadTypeTab === ft.name
+                          ? "bg-amber-300/80 dark:bg-amber-900/70 text-orange-950 dark:text-orange-100"
+                          : "bg-amber-100 dark:bg-amber-900/40 text-orange-800 dark:text-orange-200"
+                      }`}
+                    >
+                      {ft.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 4. Not responding */}
+          <button
+            onClick={() => {
+              setPage(0);
+              setFollowupsOpen(false);
+              setOthersOpen(false);
+              navigate(`/leads/${tabToParam["NotResponding"]}`);
+            }}
+            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+              leadTypeTab === "NotResponding"
+                ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
+                : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+            }`}
+          >
+            <span>Not responding</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                leadTypeTab === "NotResponding"
+                  ? "bg-white/25 text-white"
+                  : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+              }`}
+            >
+              {tabCounts.NotResponding || 0}
+            </span>
+          </button>
+
+          {/* 5. Others (Dropdown without numbering) */}
+          <div
+            ref={othersRef}
+            className="relative flex-shrink-0"
+            onMouseEnter={() => setOthersOpen(true)}
+            onMouseLeave={() => setOthersOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOthersOpen((prev) => !prev);
+                setFollowupsOpen(false);
+              }}
+              className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+                isOtherActive
+                  ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
+                  : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+              }`}
+            >
+              <span>{activeOtherTab ? activeOtherTab.label : "Others"}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                  isOtherActive
+                    ? "bg-white/25 text-white"
+                    : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+                }`}
+              >
+                {activeOtherTab ? activeOtherTab.count : otherTotalCount}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  othersOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {/* Others Submenu */}
+            {othersOpen && (
+              <div className="absolute top-full left-0 mt-1 w-64 bg-[#FEFDE8] dark:bg-[#1c1914] border border-amber-200/90 dark:border-amber-900/60 rounded-xl shadow-xl overflow-hidden py-1.5 z-50 max-h-96 overflow-y-auto animate-fadeIn">
+                {otherTabs.map((ot) => (
+                  <button
+                    key={ot.name}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPage(0);
+                      setOthersOpen(false);
+                      navigate(`/leads/${tabToParam[ot.name]}`);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-2 text-xs text-left transition-colors cursor-pointer ${
+                      leadTypeTab === ot.name
+                        ? "bg-amber-200/80 dark:bg-amber-950/80 text-orange-800 dark:text-orange-200 font-bold"
+                        : ot.isOrange
+                        ? "text-orange-600 dark:text-orange-400 font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
+                        : "text-slate-800 dark:text-slate-200 font-medium hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
+                    }`}
+                  >
+                    <span>{ot.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                        leadTypeTab === ot.name
+                          ? "bg-amber-300/80 dark:bg-amber-900/70 text-orange-950 dark:text-orange-100"
+                          : "bg-amber-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {ot.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* ── 3. Smart Search & Filter Control Bar ─────────────────────────── */}

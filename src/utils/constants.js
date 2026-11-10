@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://betaapi.salesbuster.ai/api";
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 export const API_ENDPOINTS = {
   AUTH: {
@@ -79,6 +79,7 @@ export const API_ENDPOINTS = {
     KNOWLEDGE_DELETE: (docId) =>
       `${API_BASE_URL}/organizations/my-org/knowledge-base/${docId}`,
     SERVICE_IMAGE_UPLOAD: `${API_BASE_URL}/organizations/my-org/services/upload-image`,
+    WORKFLOW_SETTINGS: `${API_BASE_URL}/organizations/my-org/workflow-settings`,
   },
   AI_ASSISTANT: {
     CHAT: `${API_BASE_URL}/ai-assistant/chat`,

@@ -878,6 +878,22 @@ export default function OrganizationProfile() {
       .replace(/\{\{number\}\}/gi, phone);
   };
 
+  // Workflow & Automation Settings State
+  const [workflowSettings, setWorkflowSettings] = useState({
+    leadAttendanceSlaHours: 24,
+    enableAutoAttendanceEscalation: true,
+    callerReminderMinutesBefore: 30,
+    clientReminderMinutesBefore: 0,
+    callerOverdueThresholdMinutes: 120,
+    notRespondingMaxFollowups: 5,
+    notRespondingWindowDays: 15,
+    futureLeadsDripIntervalDays: 15,
+    collabNotificationPhone: "",
+    jobNotificationPhone: "",
+  });
+  const [savingWorkflow, setSavingWorkflow] = useState(false);
+  const [workflowSavedToast, setWorkflowSavedToast] = useState(false);
+
   // Modals
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
   const [editingServiceIndex, setEditingServiceIndex] = useState(null);
@@ -984,11 +1000,43 @@ export default function OrganizationProfile() {
         if (res.data.data.aiSettings) {
           syncAiSettingsState(res.data.data.aiSettings, res.data.data.name);
         }
+
+        if (res.data.data.workflowSettings) {
+          setWorkflowSettings((prev) => ({
+            ...prev,
+            ...res.data.data.workflowSettings,
+          }));
+        }
       }
     } catch (err) {
       if (cachedOrg) setOrgData(cachedOrg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveWorkflowSettings = async (e) => {
+    if (e) e.preventDefault();
+    setSavingWorkflow(true);
+    try {
+      const token =
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token") ||
+        localStorage.getItem("token");
+      const res = await axios.put(
+        API_ENDPOINTS.ORGANIZATIONS.WORKFLOW_SETTINGS,
+        workflowSettings,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data?.success) {
+        setWorkflowSavedToast(true);
+        setTimeout(() => setWorkflowSavedToast(false), 3500);
+      }
+    } catch (err) {
+      console.error("Error saving workflow settings:", err);
+      alert(err.response?.data?.message || "Failed to update workflow settings");
+    } finally {
+      setSavingWorkflow(false);
     }
   };
 
@@ -2915,6 +2963,18 @@ export default function OrganizationProfile() {
             >
               <Globe size={15} className="shrink-0" />
               <span className="whitespace-nowrap">Website & Webhooks</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("automation")}
+              className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                activeTab === "automation"
+                  ? "bg-pilot-blue text-white shadow-sm"
+                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
+              }`}
+            >
+              <Sliders size={16} />
+              <span>Lead Automation & Timers</span>
             </button>
 
             <button
@@ -6345,6 +6405,324 @@ export default function OrganizationProfile() {
             </div>
           </section>
         </div>
+      )}
+
+      {activeTab === "automation" && (
+        <form onSubmit={handleSaveWorkflowSettings} className="space-y-6 animate-fadeIn">
+          {/* Header Card */}
+          <div className="bg-bg-card border border-border-main rounded-3xl p-6 sm:p-8 shadow-xs">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center font-black text-2xl shadow-sm">
+                  <Sliders size={28} />
+                </div>
+                <div>
+                  <h2 className="text-xl font-black text-text-primary">
+                    Lead Lifecycle & Automation Rules
+                  </h2>
+                  <p className="text-xs text-text-secondary mt-0.5">
+                    Configure SLA timers, reminder intervals, and multi-stage follow-up cadences.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingWorkflow}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-black transition-all shadow-md shadow-pilot-blue/20 cursor-pointer disabled:opacity-50"
+              >
+                {savingWorkflow ? (
+                  <RefreshCw size={14} className="animate-spin text-white" />
+                ) : (
+                  <Save size={14} />
+                )}
+                <span>{savingWorkflow ? "Saving Changes..." : "Save Workflow Settings"}</span>
+              </button>
+            </div>
+
+            {workflowSavedToast && (
+              <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 size={16} />
+                <span>Workflow settings successfully updated and live!</span>
+              </div>
+            )}
+          </div>
+
+          {/* Config Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* 1. SLA & Attendance */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Clock className="w-4 h-4 text-amber-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  1. Lead Attendance SLA (New &rarr; Not Attended)
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                If no call, note, or status setup is performed within this duration, the lead is automatically marked as <span className="font-semibold text-amber-500">Not Attended</span> and re-triggers escalation.
+              </p>
+
+              <div>
+                <label className="block text-xs font-bold text-text-primary mb-1">
+                  SLA Threshold (Hours)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    max="168"
+                    value={workflowSettings.leadAttendanceSlaHours || 24}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        leadAttendanceSlaHours: parseInt(e.target.value) || 24,
+                      })
+                    }
+                    className="w-32 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                  />
+                  <span className="text-xs text-text-secondary font-medium">Hours (Default: 24h)</span>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <label className="flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={workflowSettings.enableAutoAttendanceEscalation !== false}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        enableAutoAttendanceEscalation: e.target.checked,
+                      })
+                    }
+                    className="rounded border-border-main text-pilot-blue focus:ring-0 w-4 h-4 cursor-pointer"
+                  />
+                  <span className="text-xs text-text-primary font-medium">
+                    Automatically move untouched leads to Not Attended
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* 2. Scheduled Follow-up Reminders */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Calendar className="w-4 h-4 text-sky-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  2. "Take Up Later" Reminders & Reporting
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Configures pre-call alerts to telecallers and the grace window before flagging overdue calls in the Caller Accountability Report.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Caller Reminder Before
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max="1440"
+                      value={workflowSettings.callerReminderMinutesBefore ?? 30}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          callerReminderMinutesBefore: parseInt(e.target.value) || 0,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Minutes (Default: 30m)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Caller Overdue Grace Window
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="15"
+                      max="1440"
+                      value={workflowSettings.callerOverdueThresholdMinutes || 120}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          callerOverdueThresholdMinutes: parseInt(e.target.value) || 120,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Minutes (120m = 2h)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Not Responding Cadence */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <RefreshCw className="w-4 h-4 text-indigo-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  3. "Not Responding" Follow-up Cadence
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                When a telecaller sets status to <span className="font-semibold text-indigo-500">Not Responding</span>, automated AI follow-ups are triggered over this timeframe.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Maximum Follow-up Attempts
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      max="20"
+                      value={workflowSettings.notRespondingMaxFollowups || 5}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          notRespondingMaxFollowups: parseInt(e.target.value) || 5,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Attempts (Default: 5)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Cadence Window Days
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      max="90"
+                      value={workflowSettings.notRespondingWindowDays || 15}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          notRespondingWindowDays: parseInt(e.target.value) || 15,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Days (Default: 15)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-bg-secondary/50 border border-border-main text-[11px] text-text-secondary">
+                Leads that remain unanswered after completing all attempts will automatically be transferred to <span className="font-bold text-text-primary">Future Leads</span>.
+              </div>
+            </div>
+
+            {/* 4. Future Leads Drip */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Target className="w-4 h-4 text-purple-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  4. "Future Leads" Nurturing Drip
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Frequency of value-add marketing broadcasts sent to leads in the <span className="font-semibold text-purple-500">Future Leads</span> bucket.
+              </p>
+
+              <div>
+                <label className="block text-xs font-bold text-text-primary mb-1">
+                  Broadcast Drip Interval
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    max="90"
+                    value={workflowSettings.futureLeadsDripIntervalDays || 15}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        futureLeadsDripIntervalDays: parseInt(e.target.value) || 15,
+                      })
+                    }
+                    className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                  />
+                  <span className="text-xs text-text-secondary">Days (Default: Every 15 Days)</span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-bg-secondary/50 border border-border-main text-[11px] text-text-secondary">
+                If the lead replies "Stop" or "Unsubscribe", they are instantly filed to <span className="font-bold text-text-primary">DND</span>. If they reply "Yes", they are reactivated to Priority.
+              </div>
+            </div>
+
+            {/* 5. Target Alert Numbers */}
+            <div className="md:col-span-2 bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Phone className="w-4 h-4 text-emerald-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  5. Instant Alert Target Phone Numbers
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Direct external notifications are dispatched immediately to these numbers when leads are classified into special routing buckets.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Collaboration Opportunity Alert Phone
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +91 9876543210"
+                    value={workflowSettings.collabNotificationPhone || ""}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        collabNotificationPhone: e.target.value,
+                      })
+                    }
+                    className="w-full bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue"
+                  />
+                  <span className="text-[11px] text-text-secondary mt-1 block">
+                    Notified automatically when a lead replies with partnership / collab intent.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    HR / Job Applicant Alert Phone
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +91 9876543210"
+                    value={workflowSettings.jobNotificationPhone || ""}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        jobNotificationPhone: e.target.value,
+                      })
+                    }
+                    className="w-full bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue"
+                  />
+                  <span className="text-[11px] text-text-secondary mt-1 block">
+                    Target HR contact notified when leads are categorized as Job Seekers.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
       )}
 
       {showEditLimitModal && (
