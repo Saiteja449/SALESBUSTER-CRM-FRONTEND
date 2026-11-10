@@ -2880,106 +2880,50 @@ export default function OrganizationProfile() {
 
   return (
     <div className="w-full max-w-7xl mx-auto min-w-0 p-3.5 sm:p-6 lg:p-8 space-y-6">
-      {/* ── Top Header with Brand Details & Clean Tab Switcher ───────────── */}
+      {/* ── Top Header: Organization Profile Hero Bar ───────────────────── */}
       <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs w-full min-w-0">
-        <div className="flex flex-col 2xl:flex-row justify-between items-start 2xl:items-center gap-5">
-          {/* Org Identification */}
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+          {/* Organization Details */}
+          <div className="flex items-center gap-4 min-w-0 flex-1">
             <button
               onClick={() => navigate(-1)}
-              className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary hover:border-pilot-blue/40 transition-colors shrink-0 cursor-pointer"
+              className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary hover:border-pilot-blue/40 transition-colors shrink-0 cursor-pointer shadow-2xs"
               title="Go Back"
+              aria-label="Go back"
             >
               <ArrowLeft size={18} />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pilot-blue to-blue-700 text-white flex items-center justify-center font-black text-xl shadow-sm shrink-0">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#154C60] via-teal-700 to-pilot-blue text-white flex items-center justify-center font-black text-2xl shadow-md shrink-0">
               {(org.name || "S").charAt(0).toUpperCase()}
             </div>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-black text-text-primary tracking-tight truncate max-w-[260px] sm:max-w-md">
-                  {org.name || "Organization"}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
+                  {org.name || "Organization Profile"}
                 </h1>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   {org.status ? org.status.toUpperCase() : "ACTIVE"}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pilot-blue/10 text-pilot-blue border border-pilot-blue/20 shrink-0">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#154C60]/10 text-[#154C60] dark:text-cyan-300 border border-[#154C60]/20 shrink-0">
                   Multi-Tenant
                 </span>
+                {org.subscriptionPlan && (
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0 capitalize">
+                    {org.subscriptionPlan} Plan
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-text-secondary mt-0.5 line-clamp-1 sm:line-clamp-none">
-                Customize your AI sales pilot, products catalog, qualification
-                schema, and knowledge documents.
+              <p className="text-xs sm:text-sm text-text-secondary mt-1 max-w-3xl leading-relaxed">
+                Configure your AI sales assistant, products catalog, qualification rules, API webhooks, and team settings.
               </p>
             </div>
           </div>
 
-          {/* Primary View Switcher Tabs */}
-          <div className="flex items-center p-1.5 bg-bg-secondary border border-border-main rounded-2xl gap-1.5 w-full 2xl:w-auto flex-wrap sm:flex-nowrap">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("wizard");
-                if (currentStep === 8) setCurrentStep(1);
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "wizard" && currentStep !== 8
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Bot size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">AI Setup Wizard</span>
-              <span className="hidden xl:inline text-[10px] opacity-80">(Steps 1–7)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("billing");
-                setCurrentStep(8);
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "billing" || currentStep === 8
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Building2 size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Subscription & Seats</span>
-              <span className="hidden xl:inline text-[10px] opacity-80">(Step 8)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("integrations");
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "integrations"
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Globe size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Website & Webhooks</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("automation")}
-              className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeTab === "automation"
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Sliders size={16} />
-              <span>Lead Automation & Timers</span>
-            </button>
-
+          {/* Quick Action Support Button */}
+          <div className="shrink-0 flex items-center gap-2.5 w-full lg:w-auto justify-end">
             <button
               type="button"
               onClick={() =>
@@ -2987,13 +2931,98 @@ export default function OrganizationProfile() {
                   "Book 1-on-1 Human Assistance & Consultation Session for AI Pilot Setup."
                 )
               }
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-              title="Schedule a 1-on-1 support meeting via Calendly"
+              className="flex-1 lg:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/40 border border-purple-200 dark:border-purple-800/50 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              title="Schedule a 1-on-1 consultation session"
             >
-              <Headphones size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Human Assistance</span>
+              <Headphones size={15} className="text-purple-600 dark:text-purple-400 shrink-0" />
+              <span>Human Assistance</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ── Dedicated Navigation Tabs Bar ───────────────────────────────── */}
+      <div className="bg-bg-card border border-border-main rounded-2xl p-1.5 shadow-xs w-full min-w-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+          {/* Tab 1: AI Setup Wizard */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("wizard");
+              if (currentStep === 8) setCurrentStep(1);
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "wizard" && currentStep !== 8
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <Bot size={16} className={activeTab === "wizard" && currentStep !== 8 ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>AI Setup Wizard</span>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                activeTab === "wizard" && currentStep !== 8
+                  ? "bg-[#154C60] text-white"
+                  : "bg-bg-secondary text-text-secondary"
+              }`}
+            >
+              Steps 1–7
+            </span>
+          </button>
+
+          {/* Tab 2: Subscription & Seats */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("billing");
+              setCurrentStep(8);
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "billing" || currentStep === 8
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <CreditCard size={16} className={activeTab === "billing" || currentStep === 8 ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>Subscription & Seats</span>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                activeTab === "billing" || currentStep === 8
+                  ? "bg-[#154C60] text-white"
+                  : "bg-bg-secondary text-text-secondary"
+              }`}
+            >
+              Step 8
+            </span>
+          </button>
+
+          {/* Tab 3: Website & Webhooks */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("integrations")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "integrations"
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <Globe size={16} className={activeTab === "integrations" ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>Website & Webhooks</span>
+          </button>
+
+          {/* Tab 4: Lead Automation & Timers */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("automation")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "automation"
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <Sliders size={16} className={activeTab === "automation" ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>Lead Automation & Timers</span>
+          </button>
         </div>
       </div>
 
