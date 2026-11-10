@@ -682,9 +682,9 @@ export default function Leads() {
         </div>
       </div>
 
-      {/* Lead Status Navigation Bar matching user flowchart */}
-      <div className="w-full relative z-40 pb-2 overflow-visible">
-        <div className="flex flex-wrap items-center gap-2.5 overflow-visible py-1">
+      {/* Lead Status Navigation Bar matching user design */}
+      <div className="w-full relative z-40 pb-0 overflow-visible border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-1 overflow-x-auto sm:overflow-visible pb-0 pt-1 -mb-[1px]">
           {/* 1. New leads */}
           <button
             onClick={() => {
@@ -693,18 +693,18 @@ export default function Leads() {
               setOthersOpen(false);
               navigate(`/leads/${tabToParam["New"]}`);
             }}
-            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-t-lg text-sm transition-all whitespace-nowrap cursor-pointer ${
               leadTypeTab === "New"
-                ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
-                : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+                ? "font-extrabold bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 border-b-2 border-[#154C60] dark:border-cyan-400 -mb-[1px] shadow-2xs"
+                : "font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/40"
             }`}
           >
             <span>New leads</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                 leadTypeTab === "New"
-                  ? "bg-white/25 text-white"
-                  : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+                  ? "bg-[#154C60] dark:bg-cyan-500 text-white dark:text-slate-950 font-bold"
+                  : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
               }`}
             >
               {tabCounts.New || 0}
@@ -719,18 +719,18 @@ export default function Leads() {
               setOthersOpen(false);
               navigate(`/leads/${tabToParam["NotAttended"]}`);
             }}
-            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-t-lg text-sm transition-all whitespace-nowrap cursor-pointer ${
               leadTypeTab === "NotAttended"
-                ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
-                : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+                ? "font-extrabold bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 border-b-2 border-[#154C60] dark:border-cyan-400 -mb-[1px] shadow-2xs"
+                : "font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/40"
             }`}
           >
             <span>Not Attended</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                 leadTypeTab === "NotAttended"
-                  ? "bg-white/25 text-white"
-                  : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+                  ? "bg-[#154C60] dark:bg-cyan-500 text-white dark:text-slate-950 font-bold"
+                  : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
               }`}
             >
               {tabCounts.NotAttended || 0}
@@ -751,24 +751,24 @@ export default function Leads() {
                 setFollowupsOpen((prev) => !prev);
                 setOthersOpen(false);
               }}
-              className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-t-lg text-sm transition-all whitespace-nowrap cursor-pointer ${
                 isFollowupActive
-                  ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
-                  : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+                  ? "font-extrabold bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 border-b-2 border-[#154C60] dark:border-cyan-400 -mb-[1px] shadow-2xs"
+                  : "font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/40"
               }`}
             >
               <span>Followups</span>
               <span
-                className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                   isFollowupActive
-                    ? "bg-white/25 text-white"
-                    : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+                    ? "bg-[#154C60] dark:bg-cyan-500 text-white dark:text-slate-950 font-bold"
+                    : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
                 {followupTotalCount}
               </span>
               <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
                   followupsOpen ? "rotate-180" : ""
                 }`}
               />
@@ -776,7 +776,7 @@ export default function Leads() {
 
             {/* Followups Submenu (Today & Upcoming) */}
             {followupsOpen && (
-              <div className="absolute top-full left-0 mt-1 w-44 bg-[#FEFDE8] dark:bg-[#1c1914] border border-amber-200/90 dark:border-amber-900/60 rounded-xl shadow-xl overflow-hidden py-1.5 z-50 animate-fadeIn">
+              <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-[#1a1f24] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden py-1.5 z-50 animate-fadeIn">
                 {followupTabs.map((ft) => (
                   <button
                     key={ft.name}
@@ -787,18 +787,18 @@ export default function Leads() {
                       setFollowupsOpen(false);
                       navigate(`/leads/${tabToParam[ft.name]}`);
                     }}
-                    className={`w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs text-left transition-colors cursor-pointer ${
                       leadTypeTab === ft.name
-                        ? "bg-amber-200/80 dark:bg-amber-950/80 text-orange-700 dark:text-orange-300 font-bold"
-                        : "text-orange-600 dark:text-orange-400 font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
+                        ? "bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 font-bold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
                     }`}
                   >
                     <span>{ft.label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                         leadTypeTab === ft.name
-                          ? "bg-amber-300/80 dark:bg-amber-900/70 text-orange-950 dark:text-orange-100"
-                          : "bg-amber-100 dark:bg-amber-900/40 text-orange-800 dark:text-orange-200"
+                          ? "bg-[#154C60] text-white font-bold"
+                          : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                       }`}
                     >
                       {ft.count}
@@ -817,25 +817,25 @@ export default function Leads() {
               setOthersOpen(false);
               navigate(`/leads/${tabToParam["NotResponding"]}`);
             }}
-            className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-t-lg text-sm transition-all whitespace-nowrap cursor-pointer ${
               leadTypeTab === "NotResponding"
-                ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
-                : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+                ? "font-extrabold bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 border-b-2 border-[#154C60] dark:border-cyan-400 -mb-[1px] shadow-2xs"
+                : "font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/40"
             }`}
           >
             <span>Not responding</span>
             <span
-              className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                 leadTypeTab === "NotResponding"
-                  ? "bg-white/25 text-white"
-                  : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+                  ? "bg-[#154C60] dark:bg-cyan-500 text-white dark:text-slate-950 font-bold"
+                  : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
               }`}
             >
               {tabCounts.NotResponding || 0}
             </span>
           </button>
 
-          {/* 5. Others (Dropdown without numbering) */}
+          {/* 5. Others (Dropdown with 6 on left, 6 on right) */}
           <div
             ref={othersRef}
             className="relative flex-shrink-0"
@@ -849,62 +849,97 @@ export default function Leads() {
                 setOthersOpen((prev) => !prev);
                 setFollowupsOpen(false);
               }}
-              className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
+              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-t-lg text-sm transition-all whitespace-nowrap cursor-pointer ${
                 isOtherActive
-                  ? "bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 shadow-sm ring-2 ring-orange-200 dark:ring-orange-800/60 scale-[1.02]"
-                  : "bg-orange-50/80 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/20 dark:text-orange-300 border border-orange-200 dark:border-orange-800/50"
+                  ? "font-extrabold bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 border-b-2 border-[#154C60] dark:border-cyan-400 -mb-[1px] shadow-2xs"
+                  : "font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/40"
               }`}
             >
               <span>{activeOtherTab ? activeOtherTab.label : "Others"}</span>
               <span
-                className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
+                className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                   isOtherActive
-                    ? "bg-white/25 text-white"
-                    : "bg-orange-200/60 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200"
+                    ? "bg-[#154C60] dark:bg-cyan-500 text-white dark:text-slate-950 font-bold"
+                    : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 }`}
               >
                 {activeOtherTab ? activeOtherTab.count : otherTotalCount}
               </span>
               <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
                   othersOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
 
-            {/* Others Submenu */}
+            {/* Others Submenu: 6 on one side, 6 on other side */}
             {othersOpen && (
-              <div className="absolute top-full left-0 mt-1 w-64 bg-[#FEFDE8] dark:bg-[#1c1914] border border-amber-200/90 dark:border-amber-900/60 rounded-xl shadow-xl overflow-hidden py-1.5 z-50 max-h-96 overflow-y-auto animate-fadeIn">
-                {otherTabs.map((ot) => (
-                  <button
-                    key={ot.name}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPage(0);
-                      setOthersOpen(false);
-                      navigate(`/leads/${tabToParam[ot.name]}`);
-                    }}
-                    className={`w-full flex items-center justify-between px-4 py-2 text-xs text-left transition-colors cursor-pointer ${
-                      leadTypeTab === ot.name
-                        ? "bg-amber-200/80 dark:bg-amber-950/80 text-orange-800 dark:text-orange-200 font-bold"
-                        : ot.isOrange
-                        ? "text-orange-600 dark:text-orange-400 font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
-                        : "text-slate-800 dark:text-slate-200 font-medium hover:bg-amber-100/70 dark:hover:bg-amber-950/50"
-                    }`}
-                  >
-                    <span>{ot.label}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                        leadTypeTab === ot.name
-                          ? "bg-amber-300/80 dark:bg-amber-900/70 text-orange-950 dark:text-orange-100"
-                          : "bg-amber-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                      }`}
-                    >
-                      {ot.count}
-                    </span>
-                  </button>
-                ))}
+              <div className="absolute top-full left-0 sm:left-auto sm:right-0 mt-1 w-[460px] max-w-[95vw] bg-white dark:bg-[#1a1f24] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2.5 z-50 animate-fadeIn">
+                <div className="grid grid-cols-2 gap-2 divide-x divide-slate-100 dark:divide-slate-800">
+                  {/* Left Column: first 6 items */}
+                  <div className="space-y-1 pr-1.5">
+                    {otherTabs.slice(0, 6).map((ot) => (
+                      <button
+                        key={ot.name}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPage(0);
+                          setOthersOpen(false);
+                          navigate(`/leads/${tabToParam[ot.name]}`);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
+                          leadTypeTab === ot.name
+                            ? "bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 font-bold shadow-2xs"
+                            : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
+                        }`}
+                      >
+                        <span className="truncate">{ot.label}</span>
+                        <span
+                          className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                            leadTypeTab === ot.name
+                              ? "bg-[#154C60] text-white font-bold"
+                              : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          {ot.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Right Column: next 6 items */}
+                  <div className="space-y-1 pl-2">
+                    {otherTabs.slice(6, 12).map((ot) => (
+                      <button
+                        key={ot.name}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPage(0);
+                          setOthersOpen(false);
+                          navigate(`/leads/${tabToParam[ot.name]}`);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
+                          leadTypeTab === ot.name
+                            ? "bg-[#E6F3F7] dark:bg-[#132A33] text-[#154C60] dark:text-cyan-300 font-bold shadow-2xs"
+                            : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
+                        }`}
+                      >
+                        <span className="truncate">{ot.label}</span>
+                        <span
+                          className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                            leadTypeTab === ot.name
+                              ? "bg-[#154C60] text-white font-bold"
+                              : "bg-[#E8F1F5] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          {ot.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
