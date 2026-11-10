@@ -63,6 +63,7 @@ import {
   Send,
   BarChart3,
   Brain,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
@@ -737,11 +738,13 @@ export default function OrganizationProfile() {
     isManager: authIsManager,
   } = useAuth();
 
+  const roleLower = String(currentUser?.role || "").toLowerCase();
   const isAuthorized =
     authIsManager ||
-    currentUser?.role === "Sales Manager" ||
-    currentUser?.role === "Super Admin" ||
-    currentUser?.isOrgOwner;
+    Boolean(currentUser?.isOrgOwner) ||
+    roleLower === "sales manager" ||
+    roleLower === "super admin" ||
+    roleLower === "super_admin";
 
   if (!isAuthorized) {
     return <Navigate to="/dashboard" replace />;

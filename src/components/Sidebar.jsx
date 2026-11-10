@@ -15,6 +15,7 @@ import {
   X,
   LifeBuoy,
   Target,
+  Building2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -47,8 +48,13 @@ export default function Sidebar({
   const { openInstantAiSupport, openMyTickets } = useSupportModal();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
+  const roleLower = String(currentUser?.role || "").toLowerCase();
   const isOrgOwner =
-    isManager || currentUser?.role === "Sales Manager" || currentUser?.role === "Super Admin" || currentUser?.isOrgOwner;
+    isManager ||
+    Boolean(currentUser?.isOrgOwner) ||
+    roleLower === "sales manager" ||
+    roleLower === "super admin" ||
+    roleLower === "super_admin";
 
   // Grouped navigation structure
   const navigationSections = [
@@ -150,6 +156,15 @@ export default function Sidebar({
           path: "/notifications",
           badge: unreadCount,
         },
+        ...(isOrgOwner
+          ? [
+              {
+                text: "Organization Details",
+                icon: <Building2 className="w-5 h-5" />,
+                path: "/organization",
+              },
+            ]
+          : []),
       ],
     },
     {
