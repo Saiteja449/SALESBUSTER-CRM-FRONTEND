@@ -8,7 +8,7 @@ function humanizeToolName(raw) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export default function SourcesRow({ toolsUsed = [], modelUsed = "Gemini 3.5 Flash" }) {
+export default function SourcesRow({ toolsUsed = [], modelUsed = "SalesBuster AI" }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const count = toolsUsed.length;

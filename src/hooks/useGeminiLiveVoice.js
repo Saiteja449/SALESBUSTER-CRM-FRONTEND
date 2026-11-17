@@ -456,7 +456,7 @@ export function useGeminiLiveVoice(options = {}) {
           startupTimeoutRef.current = null;
         }
         sessionReadyPromiseRef.current = null;
-        setError(err.message || "Failed to initialize Gemini Live voice session.");
+        setError(err.message || "Failed to initialize SalesBuster AI Live voice session.");
         setStatus("error");
         stopLiveVoice();
       }

@@ -2027,7 +2027,7 @@ export default function OrganizationProfile() {
 
     if (!aiSettings.geminiApiKey?.trim()) {
       alert(
-        "Please configure and save your Google Gemini API Key in Step 2 first. Gemini embeddings are required to index documents into Qdrant.",
+        "Please configure and save your Google Gemini API Key in Step 2 first. SalesBuster AI embeddings are required to index documents into Qdrant.",
       );
       e.target.value = "";
       return;
@@ -2976,7 +2976,7 @@ export default function OrganizationProfile() {
 
                 <p className="text-xs text-text-secondary leading-relaxed">
                   Use our specialized extraction system prompt with ChatGPT,
-                  Claude, or Gemini. Upload your business document, and it will
+                  Claude, or SalesBuster AI. Upload your business document, and it will
                   generate your exact <strong>Catalog Services</strong> and{" "}
                   <strong>Qualification Schema</strong> ready to paste into this
                   dashboard.
@@ -5754,7 +5754,7 @@ export default function OrganizationProfile() {
                       </div>
                       <p className="text-xs text-text-secondary mt-0.5 line-clamp-1 sm:line-clamp-none">
                         Upload your business PDF, brochure, or catalog to
-                        ChatGPT, Claude, or Gemini and generate the exact CRM
+                        ChatGPT, Claude, or SalesBuster AI and generate the exact CRM
                         configuration.
                       </p>
                     </div>
@@ -5822,8 +5822,8 @@ export default function OrganizationProfile() {
                               </span>
                             </div>
                             <p className="text-[11px] text-text-secondary leading-relaxed">
-                              Compatible with ChatGPT, Claude, and Google
-                              Gemini.
+                              Compatible with ChatGPT, Claude, and SalesBuster
+                              AI.
                             </p>
                           </div>
                         </div>
@@ -5916,7 +5916,7 @@ export default function OrganizationProfile() {
                             </div>
                             <p className="text-[11px] opacity-85 mt-0.5">
                               {copiedExtractionPrompt
-                                ? "Now click 'Next Step' at the bottom to see how to upload your document to ChatGPT, Claude, or Gemini."
+                                ? "Now click 'Next Step' at the bottom to see how to upload your document to ChatGPT, Claude, or SalesBuster AI."
                                 : "Click 'Copy Full Prompt' above. Once copied, click 'Next Step' at the bottom to continue."}
                             </p>
                           </div>
@@ -5977,7 +5977,7 @@ export default function OrganizationProfile() {
                                 </h5>
                                 <p className="text-[11px] text-text-secondary leading-relaxed">
                                   Copy the ready-to-use system prompt and open
-                                  ChatGPT, Claude, or Gemini.
+                                  ChatGPT, Claude, or SalesBuster AI.
                                 </p>
                               </div>
                             </div>
@@ -6182,7 +6182,7 @@ export default function OrganizationProfile() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-text-secondary">
-                            Gemini Engine:
+                            SalesBuster AI Engine:
                           </span>
                           <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                             <Check size={13} />
