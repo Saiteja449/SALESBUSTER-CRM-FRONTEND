@@ -1011,7 +1011,7 @@ export default function RecordingsSidebar({
                               handleTriggerAnalysis(recId);
                             }}
                             className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/30 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
-                            title="Re-run AI audio analysis with Gemini"
+                            title="Re-run AI audio analysis with SalesBuster AI"
                             aria-label="Re-run AI audio analysis"
                           >
                             <RotateCcw
@@ -1045,7 +1045,7 @@ export default function RecordingsSidebar({
                         <div>
                           <span className="font-bold block">AI Analysis in Progress</span>
                           <span className="text-[11px] opacity-90">
-                            Gemini is actively transcribing dialogue, identifying customer objections, and extracting actionable next steps. This updates in real-time.
+                            SalesBuster AI is actively transcribing dialogue, identifying customer objections, and extracting actionable next steps. This updates in real-time.
                           </span>
                         </div>
                       </div>
@@ -1157,7 +1157,7 @@ export default function RecordingsSidebar({
                             AI Sales Intelligence & Coaching
                           </h4>
                           <span className="text-[10px] font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full">
-                            Gemini Analysis
+                            SalesBuster AI Analysis
                           </span>
                         </div>
                         <div className="prose prose-sm max-w-none text-text-primary prose-headings:font-bold prose-headings:text-text-primary prose-strong:text-text-primary prose-a:text-purple-600 dark:prose-a:text-purple-400 leading-relaxed text-xs">

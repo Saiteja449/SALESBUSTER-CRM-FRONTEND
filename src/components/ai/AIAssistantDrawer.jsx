@@ -512,7 +512,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
               </div>
 
               <div className="flex items-center justify-between mt-2 px-1 text-[11px] text-text-secondary">
-                <span>Model: <code className="text-purple-600 dark:text-purple-400">gemini-3.5-flash-lite</code></span>
+                <span>Model: <code className="text-purple-600 dark:text-purple-400">SalesBuster AI</code></span>
                 <span>Press <kbd className="px-1 py-0.5 rounded bg-bg-secondary text-[10px] font-mono border border-border-main">Enter</kbd> to ask</span>
               </div>
             </div>

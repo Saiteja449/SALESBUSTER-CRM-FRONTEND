@@ -1324,7 +1324,7 @@ export default function WhatsAppChat() {
                               title={
                                 isLeadAiPaused(lead)
                                   ? `AI Snoozed (${getRemainingPauseTime(lead.aiPausedUntil)})`
-                                  : "Gemini AI Active"
+                                  : "SalesBuster AI Active"
                               }
                             >
                               <Bot className="w-2 h-2 text-white" />
@@ -1658,7 +1658,7 @@ export default function WhatsAppChat() {
                               {!isIncoming && msg.aiGenerated && (
                                 <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#00a884]/15 text-[#00a884] text-[9px] font-semibold mb-1">
                                   <Bot className="w-2.5 h-2.5" />
-                                  <span>Gemini AI</span>
+                                  <span>SalesBuster AI</span>
                                 </div>
                               )}
 
@@ -1791,7 +1791,7 @@ export default function WhatsAppChat() {
                       );
                     })}
 
-                    {/* Live Gemini AI typing indicator */}
+                    {/* Live SalesBuster AI typing indicator */}
                     {isTyping && (
                       <div className="flex justify-start">
                         <div
@@ -1800,7 +1800,7 @@ export default function WhatsAppChat() {
                           aria-live="polite"
                         >
                           <Bot className="w-4 h-4 animate-bounce" />
-                          <span>Gemini AI is crafting reply...</span>
+                          <span>SalesBuster AI is crafting reply...</span>
                         </div>
                       </div>
                     )}

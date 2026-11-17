@@ -155,7 +155,7 @@ export function useBIChat({ activeSessionId, onSessionCreated }) {
             options: returnedOptions || [],
             toolsUsed: toolsUsed || [],
             emailDraft: emailDraft || null,
-            modelUsed: modelUsed || "Gemini 3.5 Flash",
+            modelUsed: modelUsed || "SalesBuster AI",
             timestamp: new Date().toISOString(),
           };
 

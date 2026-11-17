@@ -145,7 +145,7 @@ export default function VoiceShell({
     liveStatusColor = "bg-rose-500";
     liveStatusSubtitle = "Unmute or press Space to continue speaking";
   } else if (isConnecting) {
-    liveStatusTitle = "Connecting to Gemini...";
+    liveStatusTitle = "Connecting to SalesBuster AI...";
     liveStatusColor = "bg-blue-500 animate-pulse";
     liveStatusSubtitle = "Establishing secure real-time audio channel";
   } else if (isProcessing) {

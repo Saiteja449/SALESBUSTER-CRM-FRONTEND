@@ -160,7 +160,7 @@ export default function Composer({
                     ? "bg-rose-600 text-white animate-pulse"
                     : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/20"
                 }`}
-                title="Activate Gemini Live real-time bidirectional voice"
+                title="Activate SalesBuster AI Live real-time bidirectional voice"
                 aria-label="Toggle Live Voice mode"
               >
                 <Radio className={`w-3.5 h-3.5 ${isLiveVoiceActive ? "animate-spin" : ""}`} />
