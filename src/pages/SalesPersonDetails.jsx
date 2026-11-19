@@ -686,16 +686,17 @@ export default function SalesPersonDetails() {
                         return 0;
                       })();
 
+                      const targetLeadId = lead.id || lead._id;
                       return (
                       <tr
-                        key={lead.id}
+                        key={targetLeadId}
                         className="hover:bg-bg-secondary/40 transition-colors group"
                       >
                         {/* Client Name */}
                         <td className="px-4 py-3.5">
                           <button
                             type="button"
-                            onClick={() => navigate(`/lead-details/${lead.id}`)}
+                            onClick={() => navigate(`/lead-details/${targetLeadId}`)}
                             className="font-bold text-text-primary hover:text-pilot-blue text-left transition-colors cursor-pointer group-hover:underline block"
                           >
                             {lead.name || "Unnamed Client"}
@@ -781,7 +782,7 @@ export default function SalesPersonDetails() {
                         <td className="px-4 py-3.5 text-right">
                           <button
                             type="button"
-                            onClick={() => navigate(`/lead-details/${lead.id}`)}
+                            onClick={() => navigate(`/lead-details/${targetLeadId}`)}
                             className="p-1.5 rounded-lg bg-bg-secondary hover:bg-pilot-blue hover:text-white text-text-secondary transition-all cursor-pointer inline-flex items-center justify-center shadow-2xs"
                             title="Open lead workspace details"
                             aria-label={`Open details for ${lead.name || "lead"}`}
@@ -799,10 +800,12 @@ export default function SalesPersonDetails() {
 
             {/* Mobile Cards View (< 768px) */}
             <div className="md:hidden space-y-3">
-              {displayedLeads.map((lead) => (
+              {displayedLeads.map((lead) => {
+                const targetLeadId = lead.id || lead._id;
+                return (
                 <div
-                  key={lead.id}
-                  onClick={() => navigate(`/lead-details/${lead.id}`)}
+                  key={targetLeadId}
+                  onClick={() => navigate(`/lead-details/${targetLeadId}`)}
                   className="p-4 rounded-2xl bg-bg-card border border-border-main hover:border-pilot-blue/40 shadow-xs transition-all cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -878,7 +881,7 @@ export default function SalesPersonDetails() {
                     </span>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           </>
         )}

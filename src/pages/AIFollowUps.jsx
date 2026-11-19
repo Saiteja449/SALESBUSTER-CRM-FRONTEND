@@ -258,7 +258,19 @@ export default function AIFollowUps() {
     // Merge active & completed, pairing with lead details
     const combined = [...uniqueActive, ...completed]
       .map((f) => {
-        const lead = leads.find((l) => l.id === f.leadId || l._id === f.leadId);
+        let lead = leads.find((l) => l.id === f.leadId || l._id === f.leadId);
+        if (!lead && f.leadId) {
+          // Construct fallback lead object so the AI followup card is preserved even if the lead is outside initial 50 paginated leads
+          lead = {
+            id: f.leadId,
+            _id: f.leadId,
+            name: f.leadName || "Customer",
+            phone: f.leadPhone || f.phone || "",
+            service: f.service || "General Enquiry",
+            status: f.leadStatus || "Follow Up",
+            assignedTo: f.assignedTo || "Unassigned",
+          };
+        }
         const dueInfo = getFollowupDueInfo(f);
         const repName = lead
           ? getRepName(lead.assignedTo, allUsers)
@@ -991,9 +1003,13 @@ export default function AIFollowUps() {
                   {/* View Lead Details Workspace */}
                   <button
                     type="button"
-                    onClick={() =>
-                      navigate(`/lead-details/${selectedData.lead.id}`)
-                    }
+                    onClick={() => {
+                      const targetId =
+                        selectedData.lead?.id ||
+                        selectedData.lead?._id ||
+                        selectedData.leadId;
+                      if (targetId) navigate(`/lead-details/${targetId}`);
+                    }}
                     title="View full lead workspace"
                     className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-bg-main border border-brand-secondary hover:bg-brand-secondary/30 text-brand-primary font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none"
                   >

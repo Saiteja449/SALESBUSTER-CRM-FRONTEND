@@ -1108,8 +1108,8 @@ export default function CreateCampaign() {
                   </p>
                 </div>
 
-                {/* 2. One-Time Schedule */}
-                <div
+                {/* 2. One-Time Schedule (Commented out: keeping only instant) */}
+                {/* <div
                   onClick={() => setScheduleMode("once")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "once"
@@ -1132,10 +1132,10 @@ export default function CreateCampaign() {
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                     Run once on a specific future date and time.
                   </p>
-                </div>
+                </div> */}
 
-                {/* 3. Recurring / Multi-Date */}
-                <div
+                {/* 3. Recurring / Multi-Date (Commented out: keeping only instant) */}
+                {/* <div
                   onClick={() => setScheduleMode("recurring")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "recurring"
@@ -1156,18 +1156,18 @@ export default function CreateCampaign() {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                    Check on dates &amp; message matching status/service leads.
+                    Check on dates & message matching status/service leads.
                   </p>
-                </div>
+                </div> */}
               </div>
             </div>
 
-            {/* Configuration for Schedule Once */}
-            {scheduleMode === "once" && (
+            {/* Configuration for Schedule Once (Commented out: keeping only instant) */}
+            {/* {scheduleMode === "once" && (
               <div className="p-4 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 space-y-3.5 animate-fadeIn">
                 <div className="flex items-center gap-2 text-xs font-bold text-purple-700 dark:text-purple-300">
                   <Clock className="w-4 h-4" />
-                  <span>One-Time Scheduled Launch Date &amp; Time</span>
+                  <span>One-Time Scheduled Launch Date & Time</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1201,10 +1201,10 @@ export default function CreateCampaign() {
                   ⚡ When the scheduled time arrives, SalesBuster checks for all leads matching your selected Status and Service and starts broadcasting.
                 </p>
               </div>
-            )}
+            )} */}
 
-            {/* Configuration for Recurring / Multi-Date Check */}
-            {scheduleMode === "recurring" && (
+            {/* Configuration for Recurring / Multi-Date Check (Commented out: keeping only instant) */}
+            {/* {scheduleMode === "recurring" && (
               <div className="p-4 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 space-y-4 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-bold text-purple-700 dark:text-purple-300">
@@ -1216,7 +1216,6 @@ export default function CreateCampaign() {
                   </span>
                 </div>
 
-                {/* Recurrence Frequency Tabs */}
                 <div>
                   <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">
                     Run Frequency
@@ -1243,7 +1242,6 @@ export default function CreateCampaign() {
                   </div>
                 </div>
 
-                {/* Days of Week selector if weekly */}
                 {recurringFrequency === "weekly" && (
                   <div>
                     <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">
@@ -1285,7 +1283,6 @@ export default function CreateCampaign() {
                   </div>
                 )}
 
-                {/* Specific Dates Multi-Selector */}
                 {recurringFrequency === "custom_dates" && (
                   <div className="space-y-2">
                     <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">
@@ -1343,7 +1340,6 @@ export default function CreateCampaign() {
                   </div>
                 )}
 
-                {/* Execution Time & End Date */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
@@ -1371,7 +1367,6 @@ export default function CreateCampaign() {
                   </div>
                 </div>
 
-                {/* Deduplication Switch */}
                 <div className="pt-2 border-t border-purple-200/60 dark:border-purple-800/40">
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
@@ -1391,7 +1386,7 @@ export default function CreateCampaign() {
                   </label>
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* Campaign Summary Card */}
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">

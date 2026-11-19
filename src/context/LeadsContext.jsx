@@ -131,6 +131,8 @@ export function LeadsProvider({ children }) {
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const lastFetchedRef = React.useRef(0);
+  const currentOrgId = organization?._id || organization?.id;
+  const prevOrgIdRef = React.useRef(currentOrgId);
 
   const refreshData = React.useCallback(async (force = false) => {
     if (!isAuthenticated) return;
@@ -156,12 +158,62 @@ export function LeadsProvider({ children }) {
     }
   }, [isAuthenticated]);
 
+  // Clear and reset cache whenever organization changes or user logs out
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLeads([]);
+      setFollowups([]);
+      setIsDataLoaded(false);
+      lastFetchedRef.current = 0;
+      prevOrgIdRef.current = null;
+      return;
+    }
+
+    if (currentOrgId && prevOrgIdRef.current && String(currentOrgId) !== String(prevOrgIdRef.current)) {
+      setLeads([]);
+      setFollowups([]);
+      setIsDataLoaded(false);
+      lastFetchedRef.current = 0;
+      prevOrgIdRef.current = currentOrgId;
+      refreshData(true);
+    } else if (currentOrgId) {
+      prevOrgIdRef.current = currentOrgId;
+    }
+  }, [currentOrgId, isAuthenticated, refreshData]);
+
   const ensureDataLoaded = React.useCallback(async () => {
     if (!isAuthenticated) return;
     if (!isDataLoaded) {
       await refreshData();
     }
   }, [isAuthenticated, isDataLoaded, refreshData]);
+
+  // Fetch individual lead by ID on demand
+  const fetchLeadById = useCallback(async (leadId) => {
+    if (!leadId) return null;
+    try {
+      const res = await axios.get(`${API_ENDPOINTS.LEADS.BASE}/${leadId}`);
+      const lead = res.data?.data || res.data;
+      if (lead) {
+        setLeads((prev) => {
+          const leadIdStr = String(lead.id || lead._id || leadId);
+          const existingIdx = prev.findIndex(
+            (l) => String(l.id || l._id) === leadIdStr
+          );
+          if (existingIdx >= 0) {
+            const updated = [...prev];
+            updated[existingIdx] = { ...updated[existingIdx], ...lead };
+            return updated;
+          }
+          return [lead, ...prev];
+        });
+        return lead;
+      }
+    } catch (err) {
+      console.error(`[LeadsContext] Error fetching lead ${leadId}:`, err.message);
+    }
+    return null;
+  }, []);
 
   // Add a new lead
   const addLead = async (leadData, author = "System") => {
@@ -335,6 +387,7 @@ export function LeadsProvider({ children }) {
         addFollowup,
         toggleFollowupDone,
         deleteLead,
+        fetchLeadById,
         refreshData,
         ensureDataLoaded,
         isDataLoaded,

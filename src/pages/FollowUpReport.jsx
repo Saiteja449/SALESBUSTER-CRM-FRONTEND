@@ -117,8 +117,8 @@ export default function FollowUpReport() {
                     <tbody>
                       {activeLeads.map((lead) => (
                         <tr
-                          key={lead.id}
-                          onClick={() => navigate(`/lead-details/${lead.id}`)}
+                          key={lead.id || lead._id}
+                          onClick={() => navigate(`/lead-details/${lead.id || lead._id}`)}
                           className="border-b border-brand-secondary/50 hover:bg-brand-secondary/10 cursor-pointer transition-colors group"
                         >
                           <td className="p-4">

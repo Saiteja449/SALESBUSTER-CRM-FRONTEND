@@ -60,6 +60,7 @@ export default function LeadDetails() {
     activeServices = [],
     qualificationFields = [],
     ensureDataLoaded,
+    fetchLeadById,
   } = useLeads();
 
   useEffect(() => {
@@ -68,9 +69,51 @@ export default function LeadDetails() {
     }
   }, [ensureDataLoaded]);
 
-  const currentLead = useMemo(() => {
+  const [fetchedLead, setFetchedLead] = useState(null);
+  const [isFetchingLead, setIsFetchingLead] = useState(false);
+  const [fetchAttempted, setFetchAttempted] = useState(false);
+
+  const contextLead = useMemo(() => {
     return leads.find((l) => String(l.id) === String(id) || String(l._id) === String(id));
   }, [leads, id]);
+
+  const currentLead = contextLead || fetchedLead;
+
+  // If lead is not in context (e.g. from page 2+ of paginated leads, or direct URL), fetch it on-demand from API
+  useEffect(() => {
+    let isMounted = true;
+    if (!id || id === "undefined" || id === "null") {
+      setFetchAttempted(true);
+      return;
+    }
+
+    if (!contextLead && !fetchedLead) {
+      setIsFetchingLead(true);
+      (async () => {
+        try {
+          if (fetchLeadById) {
+            const result = await fetchLeadById(id);
+            if (isMounted && result) {
+              setFetchedLead(result);
+            }
+          }
+        } catch (err) {
+          console.error("Error fetching lead by id:", err);
+        } finally {
+          if (isMounted) {
+            setIsFetchingLead(false);
+            setFetchAttempted(true);
+          }
+        }
+      })();
+    } else {
+      setFetchAttempted(true);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id, contextLead, fetchedLead, fetchLeadById]);
 
   const isManagerRole = Boolean(
     isManager ||
@@ -412,6 +455,16 @@ export default function LeadDetails() {
       badgeClass: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30 font-semibold",
     };
   };
+
+  // Loading state while fetching lead on-demand
+  if (isFetchingLead || (!currentLead && !fetchAttempted)) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <div className="w-8 h-8 border-3 border-pilot-blue border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-semibold text-brand-primary/60">Loading lead details...</p>
+      </div>
+    );
+  }
 
   // Fallback / Missing lead state
   if (!currentLead) {
