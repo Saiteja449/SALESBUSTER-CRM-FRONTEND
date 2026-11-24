@@ -253,16 +253,22 @@ export function useBIChat({ activeSessionId, onSessionCreated }) {
                 ...m,
                 emailDraft: {
                   ...m.emailDraft,
-                  status: confirmed ? "sent" : "cancelled",
+                  status: confirmed ? (res.data?.data?.success === false ? "error" : "sent") : "cancelled",
                 },
               };
             }
             return m;
           })
         );
+        if (res.data?.data?.success === false) {
+          return { success: false, error: res.data?.data?.message || "The report email could not be sent." };
+        }
         return { success: true, status: confirmed ? "sent" : "cancelled" };
       }
-      return { success: false, error: res.data?.message };
+      setMessages((prev) => prev.map((m) => m.emailDraft?.draftId === draftId
+        ? { ...m, emailDraft: { ...m.emailDraft, status: "error", error: res.data?.data?.message || res.data?.message } }
+        : m));
+      return { success: false, error: res.data?.data?.message || res.data?.message };
     } catch (err) {
       return { success: false, error: err.response?.data?.message || err.message };
     }

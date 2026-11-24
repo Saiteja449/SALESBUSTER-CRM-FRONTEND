@@ -9,7 +9,7 @@ import { socket } from "../utils/socket.js";
 const LeadsContext = createContext(null);
 
 const mapServicesToActive = (rawServices) => {
-  if (!Array.isArray(rawServices) || rawServices.length === 0) return null;
+  if (!Array.isArray(rawServices)) return null;
   return rawServices.map((s, idx) => {
     const name = typeof s === "string" ? s : s.name;
     return {
@@ -30,7 +30,7 @@ export function LeadsProvider({ children }) {
 
   const [activeServices, setActiveServices] = useState(() => {
     const fromOrg = mapServicesToActive(organization?.aiSettings?.services);
-    return fromOrg || services;
+    return fromOrg ?? services;
   });
 
   const qualificationFields = useMemo(() => {
@@ -39,18 +39,42 @@ export function LeadsProvider({ children }) {
 
   // Synchronize when organization changes
   useEffect(() => {
-    if (organization?.aiSettings?.services && organization.aiSettings.services.length > 0) {
+    if (Array.isArray(organization?.aiSettings?.services)) {
       const dynamic = mapServicesToActive(organization.aiSettings.services);
-      if (dynamic) setActiveServices(dynamic);
+      setActiveServices(dynamic || []);
     }
   }, [organization?.aiSettings?.services]);
+
+  // Salesperson login responses intentionally contain only a small organization
+  // profile, and saved sessions may predate the service catalog field. Fetch
+  // the authenticated user's tenant-scoped catalog so the lead form never uses
+  // the shared fallback list for an already-known organization.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+
+    let cancelled = false;
+    axios
+      .get(API_ENDPOINTS.ORGANIZATIONS.SERVICES)
+      .then(({ data }) => {
+        if (!cancelled && data?.success && Array.isArray(data.data)) {
+          setActiveServices(mapServicesToActive(data.data) || []);
+        }
+      })
+      .catch((error) => {
+        console.error("Error loading organization service catalog:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, organization?.id, organization?._id]);
 
   // Listen for real-time socket updates to AI settings
   useEffect(() => {
     const handleAiSettingsUpdate = (aiSettings) => {
-      if (aiSettings?.services && aiSettings.services.length > 0) {
+      if (Array.isArray(aiSettings?.services)) {
         const dynamic = mapServicesToActive(aiSettings.services);
-        if (dynamic) setActiveServices(dynamic);
+        setActiveServices(dynamic || []);
       }
     };
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Mail,
   Send,
@@ -39,12 +39,17 @@ export default function EmailConfirmationCard({
 
   const status = submittingAction === "send" ? "sending" : submittingAction === "cancel" ? "cancelled" : draftStatus;
 
+  useEffect(() => {
+    if (["sent", "cancelled", "error"].includes(draftStatus)) setSubmittingAction(null);
+  }, [draftStatus]);
+
   const handleAction = async (confirmed) => {
     if (status === "sending") return;
     setSubmittingAction(confirmed ? "send" : "cancel");
     try {
       if (onConfirm) {
-        await onConfirm(draftId, confirmed);
+        const result = await onConfirm(draftId, confirmed);
+        if (result?.success === false) throw new Error(result.error || "Email report action failed.");
       }
     } catch (err) {
       console.error("Failed to execute email confirmation:", err);
@@ -111,6 +116,12 @@ export default function EmailConfirmationCard({
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-500/20 text-slate-400 border border-slate-500/30">
               <AlertCircle className="w-3 h-3" />
               Cancelled
+            </span>
+          )}
+          {status === "error" && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-500 border border-red-500/20">
+              <AlertCircle className="w-3 h-3" />
+              Send failed
             </span>
           )}
           {status === "draft" && (
@@ -283,6 +294,12 @@ export default function EmailConfirmationCard({
           <div className="p-2.5 rounded-xl bg-slate-500/10 border border-slate-500/20 text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>Email report was cancelled and not sent.</span>
+          </div>
+        )}
+        {status === "error" && (
+          <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400 font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{draft.error || "The email report could not be sent. Please compose a new report and try again."}</span>
           </div>
         )}
       </div>

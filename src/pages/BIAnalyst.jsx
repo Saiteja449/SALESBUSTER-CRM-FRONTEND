@@ -250,17 +250,13 @@ export default function BIAnalyst() {
     }
   }, [isLiveVoiceActive]);
 
-  // Unified Confirmation Mail Handler
-  const handleConfirmEmailReport = useCallback(
-    async (draftId, confirmed) => {
-      if (confirmLiveEmailReport) {
-        confirmLiveEmailReport(draftId, confirmed);
-      }
-      if (confirmChatEmailReport) {
-        await confirmChatEmailReport(draftId, confirmed);
-      }
-    },
-    [confirmLiveEmailReport, confirmChatEmailReport]
+  const handleConfirmChatEmailReport = useCallback(
+    (draftId, confirmed) => confirmChatEmailReport?.(draftId, confirmed),
+    [confirmChatEmailReport]
+  );
+  const handleConfirmLiveEmailReport = useCallback(
+    (draftId, confirmed) => confirmLiveEmailReport?.(draftId, confirmed),
+    [confirmLiveEmailReport]
   );
 
   // Auto-scroll on new messages or when loading begins
@@ -467,7 +463,7 @@ export default function BIAnalyst() {
           summaryData={voiceSummaryData}
           leadName={currentUser?.organization?.name || "Acme Enterprises"}
           pendingEmailDraft={pendingEmailDraft}
-          onConfirmEmailReport={handleConfirmEmailReport}
+          onConfirmEmailReport={handleConfirmLiveEmailReport}
           onDismissEmailReport={() => setPendingEmailDraft(null)}
         />
 
@@ -495,7 +491,7 @@ export default function BIAnalyst() {
           <div className="px-4 py-2 max-w-3xl sm:max-w-4xl mx-auto w-full animate-in fade-in zoom-in-95 duration-200">
             <EmailConfirmationCard
               draft={pendingEmailDraft}
-              onConfirm={handleConfirmEmailReport}
+              onConfirm={handleConfirmLiveEmailReport}
               onDismiss={() => setPendingEmailDraft(null)}
             />
           </div>
@@ -526,7 +522,7 @@ export default function BIAnalyst() {
             onStop={stopRequest}
             onSpeak={speakMessage}
             onStopSpeaking={stopSpeaking}
-            onConfirmEmailReport={handleConfirmEmailReport}
+            onConfirmEmailReport={handleConfirmChatEmailReport}
             speakingMessageId={speakingMessageId}
             isScrolledUp={isScrolledUp}
             onJumpToLatest={() => scrollToBottom({ smooth: true })}

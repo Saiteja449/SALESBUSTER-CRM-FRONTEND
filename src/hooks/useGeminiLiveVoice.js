@@ -294,9 +294,9 @@ export function useGeminiLiveVoice(options = {}) {
 
     const handleEmailReportSent = (data) => {
       console.log("[Live Voice Hook] Email report sent successfully:", data);
-      setPendingEmailDraft((prev) => (prev ? { ...prev, status: "sent", sentData: data } : null));
+      setPendingEmailDraft((prev) => (prev ? { ...prev, status: data.success === false ? "error" : "sent", sentData: data } : null));
       setTimeout(() => {
-        setPendingEmailDraft((prev) => (prev?.status === "sent" ? null : prev));
+        setPendingEmailDraft((prev) => (["sent", "error"].includes(prev?.status) ? null : prev));
       }, 6000);
     };
 
@@ -478,17 +478,26 @@ export function useGeminiLiveVoice(options = {}) {
     setIsMuted((prev) => !prev);
   }, []);
 
-  const confirmEmailReport = useCallback((draftId, confirmed) => {
+  const confirmEmailReport = useCallback((draftId, confirmed) => new Promise((resolve) => {
     console.log(`[Live Voice Hook] confirmEmailReport: draftId=${draftId}, confirmed=${confirmed}`);
-    if (confirmed) {
-      setPendingEmailDraft((prev) => (prev ? { ...prev, status: "sending" } : null));
-    }
-    socket.emit("bi_voice_action_confirm", {
+    setPendingEmailDraft((prev) => (prev ? { ...prev, status: confirmed ? "sending" : prev.status } : null));
+    socket.timeout(20000).emit("bi_voice_action_confirm", {
       action: "send_email_report",
       draftId,
       confirmed,
+    }, (timeoutError, response) => {
+      const result = response?.result;
+      const succeeded = !timeoutError && response?.success !== false && result?.success !== false && result?.status !== "error";
+      if (succeeded) {
+        setPendingEmailDraft((prev) => (prev?.draftId === draftId ? { ...prev, status: confirmed ? "sent" : "cancelled", result } : prev));
+        resolve({ success: true, status: confirmed ? "sent" : "cancelled" });
+      } else {
+        const message = timeoutError?.message || response?.error || result?.message || result?.error || "Could not complete the email report action.";
+        setPendingEmailDraft((prev) => (prev?.draftId === draftId ? { ...prev, status: "error", error: message } : prev));
+        resolve({ success: false, error: message });
+      }
     });
-  }, []);
+  }), []);
 
   const interrupt = useCallback(() => {
     if (playerRef.current) {
