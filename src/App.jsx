@@ -34,6 +34,9 @@ import OrganizationProfile from "./pages/OrganizationProfile.jsx";
 import BIAnalyst from "./pages/BIAnalyst.jsx";
 import EventDashboard from "./pages/EventDashboard.jsx";
 import TargetIntelligence from "./pages/TargetIntelligence.jsx";
+import MarketingROI from "./pages/MarketingROI.jsx";
+import PaymentStatus from "./pages/PaymentStatus.jsx";
+import BillingAdmin from "./pages/BillingAdmin.jsx";
 
 import Sidebar from "./components/Sidebar.jsx";
 import Header from "./components/Header.jsx";
@@ -239,6 +242,8 @@ export default function App() {
           />
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/marketing-roi" element={<MarketingROI />} />
+            <Route path="/payment/status" element={<PaymentStatus />} />
             <Route path="/events" element={<EventDashboard />} />
 
             <Route
@@ -269,6 +274,14 @@ export default function App() {
               element={
                 <ManagerRoute>
                   <OrganizationProfile />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/billing"
+              element={
+                <ManagerRoute>
+                  <BillingAdmin />
                 </ManagerRoute>
               }
             />

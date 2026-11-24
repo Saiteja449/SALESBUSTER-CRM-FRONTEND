@@ -42,7 +42,42 @@ import { API_ENDPOINTS, BACKEND_URL } from "../utils/constants.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLeads } from "../context/LeadsContext.jsx";
 import WhatsAppConnectButton from "../components/whatsapp/WhatsAppConnectButton.jsx";
+import InstagramConnectButton from "../components/instagram/InstagramConnectButton.jsx";
 import { getLocalTodayDateString } from "../utils/helpers.js";
+
+const InstagramIcon = ({ className = "w-4 h-4" }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+  </svg>
+);
+
+const InstagramCommentIcon = ({ className = "w-4 h-4" }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  </svg>
+);
 
 export default function WhatsAppChat() {
   const { currentUser, organization, allUsers } = useAuth();
@@ -53,6 +88,9 @@ export default function WhatsAppChat() {
   const navigate = useNavigate();
   const location = useLocation();
   const messagesEndRef = useRef(null);
+
+  // Unified Channel Filter State ("all" | "whatsapp" | "instagram")
+  const [channelFilter, setChannelFilter] = useState("all");
 
   // Connection & Session States
   const [sessions, setSessions] = useState([]);
@@ -353,11 +391,16 @@ export default function WhatsAppChat() {
       }
     });
 
+    socket.on("instagram_new_message", (data) => {
+      fetchConversations();
+    });
+
     return () => {
       socket.off("whatsapp_status");
       socket.off("conversation_updated");
       socket.off("ai_status_updated");
       socket.off("organization_updated");
+      socket.off("instagram_new_message");
     };
   }, [orgId, isManager, isSalesRep, currentUser?.id, currentUser?._id]);
 
@@ -390,10 +433,13 @@ export default function WhatsAppChat() {
     // Reset unread count locally when active chat changes
     setConversations((prev) =>
       prev.map((c) => {
-        const cLeadId = c.leadId?._id || c.leadId?.id || c.leadId;
-        return String(cLeadId) === String(currentLeadId)
-          ? { ...c, unreadCount: 0 }
-          : c;
+        const isMatch =
+          (selectedConv.id && (c.id === selectedConv.id || c._id === selectedConv.id)) ||
+          (selectedConv._id && (c.id === selectedConv._id || c._id === selectedConv._id)) ||
+          (selectedConv.instagramContactId && c.instagramContactId === selectedConv.instagramContactId) ||
+          (selectedConv.instagramIgsid && c.instagramIgsid === selectedConv.instagramIgsid) ||
+          (currentLeadId && (c.leadId?._id === currentLeadId || c.leadId?.id === currentLeadId));
+        return isMatch ? { ...c, unreadCount: 0 } : c;
       })
     );
 
@@ -499,10 +545,117 @@ export default function WhatsAppChat() {
         params.userId = activeRep;
       }
 
-      const res = await axios.get(API_ENDPOINTS.WHATSAPP.CONVERSATIONS, { params });
-      const rawData = res.data;
-      const list = Array.isArray(rawData) ? rawData : (rawData?.conversations || []);
-      const total = typeof rawData?.total === "number" ? rawData.total : list.length;
+      const [whatsappRes, instagramRes] = await Promise.allSettled([
+        axios.get(API_ENDPOINTS.WHATSAPP.CONVERSATIONS, { params }),
+        axios.get(API_ENDPOINTS.INSTAGRAM.CONVERSATIONS),
+      ]);
+
+      const rawData = whatsappRes.status === "fulfilled" ? whatsappRes.value.data : [];
+      const waList = Array.isArray(rawData) ? rawData : (rawData?.conversations || []);
+      const formattedWaList = waList.map((c) => ({
+        ...c,
+        channel: c.channel || "whatsapp",
+      }));
+
+      const igRaw = instagramRes.status === "fulfilled" ? instagramRes.value.data : [];
+      const igList = Array.isArray(igRaw) ? igRaw : [];
+      const formattedIgList = igList.map((c) => ({
+        ...c,
+        channel: "instagram",
+      }));
+
+      // 1. Smart Merge: formattedWaList has full Conversation documents (with unreadCount, channel, etc.)
+      // formattedIgList has InstagramContact documents from Meta
+      const mergedList = [...formattedWaList];
+
+      for (const ig of formattedIgList) {
+        const igContactId = String(ig.id || ig._id || "");
+        const igsid = ig.igsid ? String(ig.igsid) : null;
+        const igUsername = (ig.username || ig.instagramUsername)?.toLowerCase()?.trim();
+        const igLeadId = ig.leadId?._id || ig.leadId?.id || (typeof ig.leadId === "string" ? ig.leadId : null);
+
+        // Find if this Instagram contact is already represented in mergedList
+        const existingConv = mergedList.find((c) => {
+          if (c.channel?.startsWith("instagram")) {
+            if (c.instagramContactId && String(c.instagramContactId) === igContactId) return true;
+            if (String(c.id || c._id) === igContactId) return true;
+            if (c.instagramIgsid && igsid && String(c.instagramIgsid) === igsid) return true;
+            if (c.igsid && igsid && String(c.igsid) === igsid) return true;
+            if (igUsername && c.instagramUsername && c.instagramUsername.toLowerCase().trim() === igUsername) return true;
+            if (igUsername && c.username && c.username.toLowerCase().trim() === igUsername) return true;
+            if (igLeadId && c.leadId && String(c.leadId?._id || c.leadId?.id || c.leadId) === String(igLeadId)) return true;
+          }
+          return false;
+        });
+
+        if (existingConv) {
+          // Enrich existing Conversation document without duplicating it
+          existingConv.instagramContactId = existingConv.instagramContactId || igContactId;
+          existingConv.instagramIgsid = existingConv.instagramIgsid || igsid;
+          existingConv.username = existingConv.username || ig.username;
+          existingConv.instagramUsername = existingConv.instagramUsername || ig.username;
+          existingConv.profilePic = existingConv.profilePic || ig.profilePic;
+          if (!existingConv.customerName || existingConv.customerName === "Instagram User") {
+            existingConv.customerName = ig.customerName || ig.name || existingConv.customerName;
+          }
+        } else {
+          // Instagram contact does not have a Conversation document yet, add it
+          mergedList.push({
+            ...ig,
+            channel: ig.channel || "instagram",
+            instagramContactId: igContactId,
+            instagramIgsid: igsid,
+          });
+        }
+      }
+
+      // 2. Strict Secondary Deduplication Pass (ensures 100% zero duplicate conversations)
+      const seenKeys = new Set();
+      const uniqueList = [];
+
+      for (const conv of mergedList) {
+        let uniqueKey = null;
+
+        if (conv.channel?.startsWith("instagram")) {
+          const igsid = conv.instagramIgsid || conv.igsid;
+          const contactId = conv.instagramContactId || (conv.channel === "instagram" ? conv.id || conv._id : null);
+          const uname = (conv.instagramUsername || conv.username)?.toLowerCase()?.trim();
+
+          if (igsid) {
+            uniqueKey = `ig_igsid_${igsid}`;
+          } else if (contactId) {
+            uniqueKey = `ig_contact_${contactId}`;
+          } else if (uname) {
+            uniqueKey = `ig_user_${uname}`;
+          } else {
+            uniqueKey = `ig_id_${conv.id || conv._id}`;
+          }
+        } else {
+          const leadId = conv.leadId?._id || conv.leadId?.id || (typeof conv.leadId === "string" ? conv.leadId : null);
+          const cleanPhone = (conv.leadId?.phone || conv.phone || "").replace(/\D/g, "");
+
+          if (leadId) {
+            uniqueKey = `wa_lead_${leadId}`;
+          } else if (cleanPhone) {
+            uniqueKey = `wa_phone_${cleanPhone}`;
+          } else {
+            uniqueKey = `wa_id_${conv.id || conv._id}`;
+          }
+        }
+
+        if (seenKeys.has(uniqueKey)) {
+          continue;
+        }
+
+        seenKeys.add(uniqueKey);
+        uniqueList.push(conv);
+      }
+
+      const list = uniqueList.sort(
+        (a, b) => new Date(b.lastMessageTime || 0) - new Date(a.lastMessageTime || 0)
+      );
+
+      const total = list.length;
       const more = typeof rawData?.hasMore === "boolean" ? rawData.hasMore : false;
 
       setTotalConversations(total);
@@ -512,7 +665,18 @@ export default function WhatsAppChat() {
       setConversations((prev) => {
         if (append && pageNum > 1) {
           const existingIds = new Set(prev.map((c) => String(c.id || c._id)));
-          const freshItems = list.filter((c) => !existingIds.has(String(c.id || c._id)));
+          const existingIgSids = new Set(
+            prev
+              .filter((c) => c.channel?.startsWith("instagram"))
+              .map((c) => c.instagramIgsid || c.igsid)
+              .filter(Boolean)
+          );
+          const freshItems = list.filter((c) => {
+            if (existingIds.has(String(c.id || c._id))) return false;
+            const igsid = c.instagramIgsid || c.igsid;
+            if (igsid && existingIgSids.has(igsid)) return false;
+            return true;
+          });
           return [...prev, ...freshItems];
         }
         return list;
@@ -645,10 +809,15 @@ export default function WhatsAppChat() {
     }
 
     try {
-      const res = await axios.get(
-        API_ENDPOINTS.WHATSAPP.CONVERSATION(conv.leadId?.id)
-      );
-      setMessages(res.data);
+      let res;
+      if (conv.channel === "instagram" || conv.channel === "instagram_comment" || conv.channel === "instagram_dm") {
+        const contactId = conv.instagramContactId || conv.id || conv._id;
+        res = await axios.get(API_ENDPOINTS.INSTAGRAM.MESSAGES(contactId));
+      } else {
+        const targetId = conv.leadId?.id || conv.leadId?._id || conv.id || conv._id;
+        res = await axios.get(API_ENDPOINTS.WHATSAPP.CONVERSATION(targetId));
+      }
+      setMessages(Array.isArray(res.data) ? res.data : []);
       setMessagesLoading(false);
       scrollToBottom();
     } catch (err) {
@@ -800,15 +969,25 @@ export default function WhatsAppChat() {
     }
 
     try {
-      await axios.post(API_ENDPOINTS.WHATSAPP.SEND_MESSAGE, {
-        leadId,
-        text: messageText,
-        senderName: currentUser?.name || "System",
-      });
+      if (selectedConv?.channel === "instagram" || selectedConv?.channel === "instagram_comment" || selectedConv?.channel === "instagram_dm") {
+        const contactId = selectedConv.instagramContactId || selectedConv.id || selectedConv._id;
+        await axios.post(API_ENDPOINTS.INSTAGRAM.SEND_MESSAGE, {
+          contactId,
+          igsid: selectedConv.instagramIgsid,
+          leadId,
+          text: messageText,
+        });
+      } else {
+        await axios.post(API_ENDPOINTS.WHATSAPP.SEND_MESSAGE, {
+          leadId,
+          text: messageText,
+          senderName: currentUser?.name || "System",
+        });
+      }
     } catch (err) {
       setSendError(
         err.response?.data?.message ||
-          "Failed to send message. Please verify your WhatsApp connection and try again."
+          "Failed to send message. Please verify your connection and try again."
       );
     } finally {
       setSendingMessage(false);
@@ -1011,15 +1190,61 @@ export default function WhatsAppChat() {
     }
   };
 
+  const channelCounts = useMemo(() => {
+    let whatsapp = 0;
+    let instagram = 0;
+    let instagramComments = 0;
+    conversations.forEach((c) => {
+      const isComment =
+        c.channel === "instagram_comment" ||
+        c.subChannel === "comment" ||
+        c.triggerSource === "comment_to_dm" ||
+        (c.lastMessage && c.lastMessage.startsWith("[Comment"));
+
+      if (isComment) {
+        instagramComments++;
+      } else if (c.channel === "instagram" || c.channel === "instagram_dm") {
+        instagram++;
+      } else {
+        whatsapp++;
+      }
+    });
+    return {
+      all: conversations.length,
+      whatsapp,
+      instagram,
+      instagramComments,
+    };
+  }, [conversations]);
+
   const filteredConversations = useMemo(() => {
     return conversations.filter((c) => {
-      const name = c.leadId?.name || "Unknown";
-      const phone = c.leadId?.phone || "";
+      const isComment =
+        c.channel === "instagram_comment" ||
+        c.subChannel === "comment" ||
+        c.triggerSource === "comment_to_dm" ||
+        (c.lastMessage && c.lastMessage.startsWith("[Comment"));
+
+      // Channel Filter (All vs WhatsApp vs Instagram vs Instagram Comments)
+      if (channelFilter === "whatsapp" && (c.channel === "instagram" || c.channel === "instagram_dm" || isComment)) {
+        return false;
+      }
+      if (channelFilter === "instagram" && ((c.channel !== "instagram" && c.channel !== "instagram_dm") || isComment)) {
+        return false;
+      }
+      if (channelFilter === "instagram_comments" && !isComment) {
+        return false;
+      }
+
+      const name = c.leadId?.name || c.customerName || c.username || "Unknown";
+      const phone = c.leadId?.phone || c.phone || "";
+      const username = c.username || c.instagramUsername || "";
       const cleanQuery = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !cleanQuery ||
         name.toLowerCase().includes(cleanQuery) ||
-        phone.includes(cleanQuery);
+        phone.includes(cleanQuery) ||
+        username.toLowerCase().includes(cleanQuery);
 
       if (!matchesSearch) return false;
 
@@ -1060,7 +1285,7 @@ export default function WhatsAppChat() {
           String(assignedTo).toLowerCase() === selectedRep.name.toLowerCase())
       );
     });
-  }, [conversations, searchQuery, unreadOnly, dateFilter, isManager, repFilterUserId, teamStatuses]);
+  }, [conversations, searchQuery, unreadOnly, dateFilter, isManager, repFilterUserId, teamStatuses, channelFilter]);
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() ||
@@ -1077,6 +1302,56 @@ export default function WhatsAppChat() {
     fetchConversations(1, false, { search: "", unreadOnly: false, repFilterUserId: "all" });
   };
 
+  const [isSyncingComments, setIsSyncingComments] = useState(false);
+
+  const handleSyncComments = async () => {
+    setIsSyncingComments(true);
+    try {
+      const token =
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token") ||
+        localStorage.getItem("token") ||
+        "";
+      const res = await axios.post(
+        `${BACKEND_URL}/api/instagram/sync-comments`,
+        {},
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      if (res.data?.success) {
+        await fetchConversations();
+      }
+    } catch (err) {
+      console.warn("[InstagramSync] Failed to sync comments:", err?.message);
+    } finally {
+      setIsSyncingComments(false);
+    }
+  };
+
+  const handleTabChange = (newFilter) => {
+    setChannelFilter(newFilter);
+    if (newFilter === "instagram_comments") {
+      handleSyncComments();
+    }
+    if (selectedConv && newFilter !== "all") {
+      const isComment =
+        selectedConv.channel === "instagram_comment" ||
+        selectedConv.subChannel === "comment" ||
+        selectedConv.triggerSource === "comment_to_dm" ||
+        (selectedConv.lastMessage && selectedConv.lastMessage.startsWith("[Comment"));
+      const isInstagramDM =
+        (selectedConv.channel === "instagram" || selectedConv.channel === "instagram_dm") && !isComment;
+      const isWhatsApp = !isComment && !isInstagramDM;
+
+      if (newFilter === "whatsapp" && !isWhatsApp) {
+        setSelectedConv(null);
+      } else if (newFilter === "instagram" && !isInstagramDM) {
+        setSelectedConv(null);
+      } else if (newFilter === "instagram_comments" && !isComment) {
+        setSelectedConv(null);
+      }
+    }
+  };
+
   // Channel Connection status helpers (Strictly 1 line per manager/rep)
   const isConnected = primarySession.status === "connected";
   const isQR = primarySession.status === "qr";
@@ -1089,16 +1364,16 @@ export default function WhatsAppChat() {
       <div className="flex items-center justify-between px-4 py-2.5 bg-bg-card border-b border-border-main shrink-0 z-10">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#00a884]/15 text-[#00a884] flex items-center justify-center shrink-0">
-              <MessageSquare className="w-4 h-4 fill-current" />
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500/20 via-pink-500/10 to-purple-500/20 text-[#00a884] flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4 h-4 text-text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-sm text-text-primary tracking-tight">
-                  WhatsApp Hub
+                  Unified Inbox
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#00a884]/10 text-[#00a884] border border-[#00a884]/25">
-                  1 Channel
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-500/10 to-pink-500/10 text-text-primary border border-border-main">
+                  WhatsApp & Instagram
                 </span>
               </div>
             </div>
@@ -1113,9 +1388,97 @@ export default function WhatsAppChat() {
             onConnected={() => fetchSessionStatus()}
             onDisconnect={() => fetchSessionStatus()}
           />
-
-
+          {/* Instagram Auto DM & Lead Capture */}
+          <InstagramConnectButton
+            onConnected={() => fetchConversations()}
+            onDisconnect={() => fetchConversations()}
+          />
         </div>
+      </div>
+
+      {/* Meta Business Suite Style Tabs Strip (Full Width, Completely Eliminates Left/Right Scrolling) */}
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-bg-card border-b border-border-main shrink-0 z-10 overflow-x-hidden">
+        <button
+          type="button"
+          onClick={() => handleTabChange("all")}
+          className={`py-1.5 px-3.5 rounded-lg text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
+            channelFilter === "all"
+              ? "bg-bg-secondary text-text-primary border border-border-main font-semibold shadow-xs"
+              : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50"
+          }`}
+        >
+          <span>All messages</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-bg-main text-text-secondary font-mono">
+            {channelCounts.all}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange("instagram")}
+          className={`py-1.5 px-3.5 rounded-lg text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
+            channelFilter === "instagram"
+              ? "bg-gradient-to-r from-pink-500/15 to-purple-500/15 text-pink-500 dark:text-pink-400 border border-pink-500/30 font-semibold shadow-xs"
+              : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50"
+          }`}
+        >
+          <InstagramIcon className="w-3.5 h-3.5 text-pink-500" />
+          <span>Instagram</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-500 dark:text-pink-300 font-mono">
+            {channelCounts.instagram}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange("whatsapp")}
+          className={`py-1.5 px-3.5 rounded-lg text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
+            channelFilter === "whatsapp"
+              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-semibold shadow-xs"
+              : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50"
+          }`}
+        >
+          <MessageSquare className="w-3.5 h-3.5 text-emerald-500" />
+          <span>WhatsApp</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono">
+            {channelCounts.whatsapp}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange("instagram_comments")}
+          className={`py-1.5 px-3.5 rounded-lg text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
+            channelFilter === "instagram_comments"
+              ? "bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/30 font-semibold shadow-xs"
+              : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50"
+          }`}
+        >
+          <InstagramCommentIcon className="w-3.5 h-3.5 text-rose-500" />
+          <span>Instagram comments</span>
+          {channelCounts.instagramComments > 0 ? (
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-500 text-white font-mono font-bold">
+              {channelCounts.instagramComments}
+            </span>
+          ) : (
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 font-mono">
+              0
+            </span>
+          )}
+        </button>
+
+        {channelFilter === "instagram_comments" && (
+          <button
+            type="button"
+            onClick={handleSyncComments}
+            disabled={isSyncingComments}
+            title="Fetch recent comments from Instagram Reels & Posts"
+            className="ml-auto py-1.5 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400 border border-rose-500/30 transition cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingComments ? "animate-spin" : ""}`} />
+            <span>{isSyncingComments ? "Syncing..." : "Sync Comments"}</span>
+          </button>
+        )}
       </div>
 
       {/* Main Two-Panel Workspace */}
@@ -1249,13 +1612,34 @@ export default function WhatsAppChat() {
                   <MessageSquare className="w-6 h-6 opacity-60" />
                 </div>
                 <h4 className="text-sm font-semibold text-text-primary mb-1">
-                  {hasActiveFilters ? "No chats match your filter" : "No chats yet"}
+                  {hasActiveFilters
+                    ? "No chats match your filter"
+                    : channelFilter === "instagram_comments"
+                    ? "No Instagram comments yet"
+                    : channelFilter === "instagram"
+                    ? "No Instagram messages yet"
+                    : "No chats yet"}
                 </h4>
                 <p className="text-xs text-text-secondary max-w-xs mb-3">
                   {hasActiveFilters
                     ? "Try adjusting your search terms or resetting filters."
+                    : channelFilter === "instagram_comments"
+                    ? "When customers comment on your Instagram Reels or Posts, conversations and comment threads appear here."
+                    : channelFilter === "instagram"
+                    ? "When customer leads send an Instagram Direct message, conversations appear here."
                     : "When customer leads send a WhatsApp message, conversations appear here."}
                 </p>
+                {channelFilter === "instagram_comments" && !hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleSyncComments}
+                    disabled={isSyncingComments}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 border border-rose-500/30 transition disabled:opacity-50 mb-3 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isSyncingComments ? "animate-spin" : ""}`} />
+                    <span>{isSyncingComments ? "Syncing Comments..." : "Sync Comments from Instagram"}</span>
+                  </button>
+                )}
                 {hasActiveFilters && (
                   <button
                     type="button"
@@ -1269,14 +1653,21 @@ export default function WhatsAppChat() {
             ) : (
               <ul className="divide-y divide-border-main/40" role="list">
                 {filteredConversations.map((conv) => {
+                  const isInstagramComment =
+                    conv.channel === "instagram_comment" ||
+                    conv.subChannel === "comment" ||
+                    conv.triggerSource === "comment_to_dm" ||
+                    (conv.lastMessage && conv.lastMessage.startsWith("[Comment"));
+                  const isInstagramDM = (conv.channel === "instagram" || conv.channel === "instagram_dm") && !isInstagramComment;
+                  const isInstagram = isInstagramDM || isInstagramComment;
                   const lead = conv.leadId;
                   const isSelected = selectedConv?.id === conv.id;
-                  const leadName = lead?.name || "Unknown Customer";
+                  const leadName = lead?.name || conv.customerName || (conv.username ? `@${conv.username}` : "Unknown Customer");
                   const status = lead?.status || "New";
                   const hasUnread = (conv.unreadCount || 0) > 0;
 
                   return (
-                    <li key={conv.id}>
+                    <li key={conv.id || conv._id}>
                       <button
                         onClick={() => handleSelectConversation(conv)}
                         className={`w-full flex items-start gap-3 px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:bg-bg-secondary ${
@@ -1285,11 +1676,38 @@ export default function WhatsAppChat() {
                             : "hover:bg-bg-secondary/60 dark:hover:bg-[#202c33]"
                         }`}
                       >
-                        {/* Circular WhatsApp Avatar */}
+                        {/* Circular Avatar with Channel Badge */}
                         <div className="relative shrink-0">
-                          <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-[#374248] text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold text-sm">
-                            {leadName.substring(0, 2).toUpperCase()}
+                          <div
+                            className={`w-12 h-12 rounded-full ${
+                              isInstagramComment
+                                ? "bg-gradient-to-tr from-rose-500 to-pink-600 text-white"
+                                : isInstagramDM
+                                ? "bg-gradient-to-tr from-pink-500 to-purple-600 text-white"
+                                : "bg-slate-200 dark:bg-[#374248] text-slate-700 dark:text-slate-200"
+                            } flex items-center justify-center font-bold text-sm`}
+                          >
+                            {leadName.replace(/^@/, "").substring(0, 2).toUpperCase()}
                           </div>
+                          {/* Channel Badge */}
+                          <span
+                            className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border border-bg-card flex items-center justify-center ${
+                              isInstagramComment
+                                ? "bg-rose-500 text-white"
+                                : isInstagramDM
+                                ? "bg-gradient-to-tr from-pink-500 to-purple-500 text-white"
+                                : "bg-emerald-500 text-white"
+                            }`}
+                            title={isInstagramComment ? "Instagram Comment" : isInstagramDM ? "Instagram DM" : "WhatsApp"}
+                          >
+                            {isInstagramComment ? (
+                              <InstagramCommentIcon className="w-2.5 h-2.5" />
+                            ) : isInstagramDM ? (
+                              <InstagramIcon className="w-2.5 h-2.5" />
+                            ) : (
+                              <MessageSquare className="w-2.5 h-2.5" />
+                            )}
+                          </span>
                           {lead?.aiEnabled && (
                             <span
                               className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-bg-card flex items-center justify-center ${
@@ -1309,12 +1727,24 @@ export default function WhatsAppChat() {
                         {/* Middle & Right Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-1">
-                            <h3
-                              className="font-semibold text-sm text-text-primary truncate"
-                              title={leadName}
-                            >
-                              {leadName}
-                            </h3>
+                            <div className="flex items-center gap-1.5 min-w-0 truncate">
+                              <h3
+                                className="font-semibold text-sm text-text-primary truncate"
+                                title={leadName}
+                              >
+                                {leadName}
+                              </h3>
+                              {isInstagramDM && (
+                                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-pink-500/10 text-pink-400 border border-pink-500/20 shrink-0">
+                                  Instagram
+                                </span>
+                              )}
+                              {isInstagramComment && (
+                                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20 shrink-0">
+                                  Comment
+                                </span>
+                              )}
+                            </div>
                             <span
                               className={`text-[11px] font-medium whitespace-nowrap shrink-0 ${
                                 hasUnread
@@ -1427,11 +1857,37 @@ export default function WhatsAppChat() {
                     <ChevronLeft className="w-5 h-5" />
                   </button>
 
-                  {/* Header Avatar */}
-                  <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-[#374248] text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold text-sm shrink-0">
-                    {(selectedConv.leadId?.name || "Unknown")
-                      .substring(0, 2)
-                      .toUpperCase()}
+                  {/* Header Avatar with Channel Badge */}
+                  <div className="relative shrink-0">
+                    <div className={`w-10 h-10 rounded-full ${
+                      selectedConv.channel === 'instagram_comment' || selectedConv.subChannel === 'comment'
+                        ? 'bg-gradient-to-tr from-rose-500 to-pink-600 text-white'
+                        : (selectedConv.channel === 'instagram' || selectedConv.channel === 'instagram_dm')
+                        ? 'bg-gradient-to-tr from-pink-500 to-purple-600 text-white'
+                        : 'bg-slate-200 dark:bg-[#374248] text-slate-700 dark:text-slate-200'
+                    } flex items-center justify-center font-bold text-sm shrink-0`}>
+                      {(selectedConv.leadId?.name || selectedConv.customerName || selectedConv.username || "Unknown")
+                        .replace(/^@/, "")
+                        .substring(0, 2)
+                        .toUpperCase()}
+                    </div>
+                    <span
+                      className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border border-bg-card flex items-center justify-center ${
+                        selectedConv.channel === 'instagram_comment' || selectedConv.subChannel === 'comment'
+                          ? "bg-rose-500 text-white"
+                          : (selectedConv.channel === 'instagram' || selectedConv.channel === 'instagram_dm')
+                          ? "bg-gradient-to-tr from-pink-500 to-purple-500 text-white"
+                          : "bg-emerald-500 text-white"
+                      }`}
+                    >
+                      {selectedConv.channel === 'instagram_comment' || selectedConv.subChannel === 'comment' ? (
+                        <InstagramCommentIcon className="w-2.5 h-2.5" />
+                      ) : (selectedConv.channel === 'instagram' || selectedConv.channel === 'instagram_dm') ? (
+                        <InstagramIcon className="w-2.5 h-2.5" />
+                      ) : (
+                        <MessageSquare className="w-2.5 h-2.5" />
+                      )}
+                    </span>
                   </div>
 
                   {/* Contact Info */}
@@ -1439,10 +1895,27 @@ export default function WhatsAppChat() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2
                         className="font-semibold text-sm text-text-primary truncate max-w-[160px] sm:max-w-xs"
-                        title={selectedConv.leadId?.name || "Customer"}
+                        title={selectedConv.leadId?.name || selectedConv.customerName || selectedConv.username || "Customer"}
                       >
-                        {selectedConv.leadId?.name || "Customer"}
+                        {selectedConv.leadId?.name || selectedConv.customerName || (selectedConv.username ? `@${selectedConv.username}` : "Customer")}
                       </h2>
+                      {/* Channel Badge */}
+                      {selectedConv.channel === "instagram_comment" || selectedConv.subChannel === "comment" ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                          <InstagramCommentIcon className="w-2.5 h-2.5 text-rose-500" />
+                          <span>Instagram Comment</span>
+                        </span>
+                      ) : (selectedConv.channel === "instagram" || selectedConv.channel === "instagram_dm") ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                          <InstagramIcon className="w-2.5 h-2.5 text-pink-500" />
+                          <span>Instagram</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <MessageSquare className="w-2.5 h-2.5 text-emerald-500" />
+                          <span>WhatsApp</span>
+                        </span>
+                      )}
                       {/* Assigned Rep Badge */}
                       <span
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-bg-secondary text-text-secondary border border-border-main truncate max-w-[140px]"
@@ -1455,7 +1928,9 @@ export default function WhatsAppChat() {
 
                     <div className="flex items-center gap-1.5 text-xs text-text-secondary">
                       <span>
-                        {formatPhoneNumber(selectedConv.leadId?.phone) || selectedConv.leadId?.phone || "N/A"}
+                        {selectedConv.channel === "instagram" && selectedConv.username
+                          ? `@${selectedConv.username}`
+                          : formatPhoneNumber(selectedConv.leadId?.phone) || selectedConv.leadId?.phone || (selectedConv.channel === "instagram" ? "Instagram Direct" : "N/A")}
                       </span>
                       {selectedConv.leadId?.phone && (
                         <button
@@ -1625,11 +2100,27 @@ export default function WhatsAppChat() {
                               className={`max-w-[85%] sm:max-w-[72%] rounded-lg p-2.5 px-3 shadow-xs relative group break-words [overflow-wrap:anywhere] ${
                                 isIncoming
                                   ? "bg-white dark:bg-[#202c33] text-gray-900 dark:text-[#e9edef] rounded-tl-none border border-black/5 dark:border-white/5"
+                                  : selectedConv?.channel === "instagram"
+                                  ? "bg-gradient-to-r from-pink-500/15 to-purple-500/15 dark:from-pink-950/40 dark:to-purple-950/40 text-gray-900 dark:text-[#e9edef] rounded-tr-none border border-pink-500/25"
                                   : "bg-[#d9fdd3] dark:bg-[#005c4b] text-gray-900 dark:text-[#e9edef] rounded-tr-none border border-black/5 dark:border-white/5"
                               }`}
                             >
+                              {/* Instagram Auto DM or Comment Reply Indicator */}
+                              {msg.isAutoDM && (
+                                <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-500 text-[9px] font-semibold mb-1">
+                                  <InstagramIcon className="w-2.5 h-2.5" />
+                                  <span>Instagram Auto DM</span>
+                                </div>
+                              )}
+                              {msg.triggerComment && (
+                                <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400 text-[9px] font-semibold mb-1">
+                                  <Sparkles className="w-2.5 h-2.5" />
+                                  <span>Reel Comment Reply</span>
+                                </div>
+                              )}
+
                               {/* AI Reply Tag */}
-                              {!isIncoming && msg.aiGenerated && (
+                              {!isIncoming && !msg.isAutoDM && msg.aiGenerated && (
                                 <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#00a884]/15 text-[#00a884] text-[9px] font-semibold mb-1">
                                   <Bot className="w-2.5 h-2.5" />
                                   <span>SalesBuster AI</span>
@@ -1820,10 +2311,12 @@ export default function WhatsAppChat() {
                 <div className="border-t border-border-main bg-bg-card shrink-0">
                   {/* 24-hour Meta Customer Service Window Indicator */}
                   {(() => {
-                    const isWindowExpired = Boolean(
-                      selectedConv?.leadId?.serviceWindowExpiresAt &&
-                      new Date() > new Date(selectedConv.leadId.serviceWindowExpiresAt)
-                    );
+                    const isWindowExpired =
+                      selectedConv?.channel !== "instagram" &&
+                      Boolean(
+                        selectedConv?.leadId?.serviceWindowExpiresAt &&
+                        new Date() > new Date(selectedConv.leadId.serviceWindowExpiresAt)
+                      );
                     if (!isWindowExpired) return null;
                     return (
                       <div className="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -1889,10 +2382,17 @@ export default function WhatsAppChat() {
                   )}
 
                   {(() => {
-                    const isWindowExpired = Boolean(
-                      selectedConv?.leadId?.serviceWindowExpiresAt &&
-                      new Date() > new Date(selectedConv.leadId.serviceWindowExpiresAt)
-                    );
+                    const isInstagramConv =
+                      selectedConv?.channel === "instagram" ||
+                      selectedConv?.channel === "instagram_comment" ||
+                      selectedConv?.channel === "instagram_dm";
+                    const isWindowExpired =
+                      !isInstagramConv &&
+                      Boolean(
+                        selectedConv?.leadId?.serviceWindowExpiresAt &&
+                        new Date() > new Date(selectedConv.leadId.serviceWindowExpiresAt)
+                      );
+                    const isInstagram = isInstagramConv;
                     return (
                   <form
                     onSubmit={(e) => {
@@ -1949,7 +2449,9 @@ export default function WhatsAppChat() {
                             ? "24-hour service window expired. Click 'Send Template' to initiate contact."
                             : selectedFile
                             ? "Add a caption for this document..."
-                            : "Type a message (Press Enter to send)"
+                            : isInstagram
+                            ? "Send an Instagram direct message (Press Enter to send)..."
+                            : "Type a WhatsApp message (Press Enter to send)..."
                         }
                         value={inputValue}
                         onChange={(e) => {
@@ -1979,15 +2481,17 @@ export default function WhatsAppChat() {
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleOpenTemplateModal}
-                      className="p-2 rounded-lg text-text-secondary hover:text-[#00a884] hover:bg-bg-secondary transition-colors cursor-pointer shrink-0"
-                      title="Send Approved Template"
-                      aria-label="Send Approved Template"
-                    >
-                      <FileText className="w-4 h-4" />
-                    </button>
+                    {!isInstagram && (
+                      <button
+                        type="button"
+                        onClick={handleOpenTemplateModal}
+                        className="p-2 rounded-lg text-text-secondary hover:text-[#00a884] hover:bg-bg-secondary transition-colors cursor-pointer shrink-0"
+                        title="Send Approved Template"
+                        aria-label="Send Approved Template"
+                      >
+                        <FileText className="w-4 h-4" />
+                      </button>
+                    )}
 
                     {isWindowExpired ? (
                       <button
@@ -2003,9 +2507,19 @@ export default function WhatsAppChat() {
                       <button
                         type="submit"
                         disabled={(!inputValue.trim() && !selectedFile) || sendingMessage}
-                        className="p-2.5 bg-[#00a884] hover:bg-[#008f72] disabled:opacity-40 disabled:hover:bg-[#00a884] disabled:cursor-not-allowed rounded-full text-white transition-all shrink-0 shadow-xs focus-visible:ring-2 focus-visible:ring-[#00a884] cursor-pointer"
-                        title={inputValue.trim() || selectedFile ? "Send message" : "Type a message or attach a document"}
-                        aria-label="Send WhatsApp message"
+                        className={`p-2.5 ${
+                          isInstagram
+                            ? "bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 focus-visible:ring-pink-500"
+                            : "bg-[#00a884] hover:bg-[#008f72] focus-visible:ring-[#00a884]"
+                        } disabled:opacity-40 disabled:cursor-not-allowed rounded-full text-white transition-all shrink-0 shadow-xs focus-visible:ring-2 cursor-pointer`}
+                        title={
+                          inputValue.trim() || selectedFile
+                            ? isInstagram
+                              ? "Send Instagram message"
+                              : "Send WhatsApp message"
+                            : "Type a message"
+                        }
+                        aria-label={isInstagram ? "Send Instagram message" : "Send WhatsApp message"}
                       >
                         {sendingMessage ? (
                           <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2021,38 +2535,52 @@ export default function WhatsAppChat() {
               )}
             </>
           ) : (
-            /* WhatsApp Web Styled Splash / Empty State */
+            /* Unified Inbox Splash / Empty State */
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 sm:p-8 bg-bg-main">
               {primarySession.status === "disconnected" ? (
                 <div className="max-w-md w-full p-6 sm:p-8 rounded-2xl bg-bg-card border border-border-main flex flex-col items-center shadow-sm text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-[#00a884]/10 text-[#00a884] flex items-center justify-center mb-4">
-                    <QrCode className="w-7 h-7" />
+                  <div className="flex items-center justify-center gap-3 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-[#00a884]/10 text-[#00a884] flex items-center justify-center">
+                      <MessageSquare className="w-6 h-6" />
+                    </div>
+                    <div className="w-12 h-12 rounded-2xl bg-pink-500/10 text-pink-400 flex items-center justify-center">
+                      <InstagramIcon className="w-6 h-6" />
+                    </div>
                   </div>
                   <h2 className="text-lg font-bold text-text-primary mb-2">
-                    {isSalesRep ? "Connect Your WhatsApp" : "Connect WhatsApp"}
+                    Connect Channels to Unified Inbox
                   </h2>
                   <p className="text-xs text-text-secondary mb-5 leading-relaxed max-w-sm">
-                    {isSalesRep
-                      ? "Link your mobile WhatsApp account to engage with leads directly and leverage automated CRM logging."
-                      : "Connect your organization WhatsApp account to activate real-time chat sync and automated AI qualification."}
+                    Connect your official WhatsApp Business line and Instagram Professional account to manage conversations, sync leads, and trigger automated AI replies all in one workspace.
                   </p>
 
-                  <WhatsAppConnectButton
-                    connectedAccount={primarySession?.isCoexistence ? primarySession : null}
-                    onConnected={() => fetchSessionStatus()}
-                    onDisconnect={() => fetchSessionStatus()}
-                  />
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <WhatsAppConnectButton
+                      connectedAccount={primarySession?.isCoexistence ? primarySession : null}
+                      onConnected={() => fetchSessionStatus()}
+                      onDisconnect={() => fetchSessionStatus()}
+                    />
+                    <InstagramConnectButton
+                      onConnected={() => fetchConversations()}
+                      onDisconnect={() => fetchConversations()}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="max-w-sm flex flex-col items-center">
-                  <div className="w-16 h-16 rounded-full bg-[#00a884]/10 text-[#00a884] flex items-center justify-center mb-4">
-                    <MessageSquare className="w-8 h-8 fill-current" />
+                  <div className="flex items-center justify-center gap-3 mb-4">
+                    <div className="w-14 h-14 rounded-full bg-[#00a884]/10 text-[#00a884] flex items-center justify-center">
+                      <MessageSquare className="w-7 h-7" />
+                    </div>
+                    <div className="w-14 h-14 rounded-full bg-pink-500/10 text-pink-400 flex items-center justify-center">
+                      <InstagramIcon className="w-7 h-7" />
+                    </div>
                   </div>
                   <h2 className="text-xl font-bold text-text-primary mb-2">
-                    WhatsApp Web for SalesBuster
+                    Unified Inbox (WhatsApp & Instagram)
                   </h2>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    Select a conversation from the left to start chatting with customer leads, view AI suggestions, and manage qualifications.
+                    Select a conversation from the left to start chatting with customer leads across WhatsApp and Instagram, view AI suggestions, and manage qualifications.
                   </p>
                 </div>
               )}

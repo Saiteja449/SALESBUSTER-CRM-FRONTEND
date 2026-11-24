@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Sparkles,
@@ -16,8 +16,9 @@ import {
   Calendar,
   Layers,
   Target,
+  CreditCard,
 } from "lucide-react";
-import { useSupportModal } from "../context/SupportModalContext.jsx";
+import CheckoutModal from "./payment/CheckoutModal.jsx";
 
 const ADDON_CONFIGS = {
   whatsappCampaigns: {
@@ -130,9 +131,15 @@ const ADDON_CONFIGS = {
   },
 };
 
+const ADDON_TO_SELECTION = {
+  whatsappCampaigns: "whatsapp_campaigns",
+  biAnalyst: "bi_analyst",
+  targetIntelligence: "target_intelligence",
+};
+
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
   const navigate = useNavigate();
-  const { openSupportModal } = useSupportModal();
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const config = ADDON_CONFIGS[addon] || ADDON_CONFIGS.whatsappCampaigns;
 
@@ -189,20 +196,20 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
           <div className="mt-8 flex flex-wrap items-center gap-3.5 pt-6 border-t border-brand-secondary/40">
             <button
               type="button"
-              onClick={() => openSupportModal(config.meetingContext)}
+              onClick={() => setCheckoutOpen(true)}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-extrabold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer ${config.buttonClass}`}
             >
-              <Headphones className="w-4 h-4" />
-              <span>Upgrade & Activate Add-on</span>
+              <CreditCard className="w-4 h-4" />
+              <span>Checkout &amp; Activate Add-on</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <button
               type="button"
-              onClick={() => navigate("/organization")}
+              onClick={() => navigate("/billing")}
               className="flex items-center gap-2 px-4 py-3 rounded-xl text-xs font-bold text-brand-primary bg-brand-light hover:bg-brand-secondary/40 border border-brand-secondary transition-colors cursor-pointer"
             >
-              <span>Manage Organization Add-ons</span>
+              <span>Manage Billing &amp; Invoices</span>
             </button>
           </div>
         </div>
@@ -245,12 +252,23 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
         </div>
         <button
           type="button"
-          onClick={() => openSupportModal(config.meetingContext)}
+          onClick={() => navigate("/billing")}
           className="text-xs font-bold text-pilot-blue hover:underline cursor-pointer"
         >
-          Talk to Sales Support &rarr;
+          View Plans &amp; Billing &rarr;
         </button>
       </div>
+
+      <CheckoutModal
+        isOpen={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        initialTab="addons"
+        initialSelection={ADDON_TO_SELECTION[addon] || "whatsapp_campaigns"}
+        onSuccess={() => {
+          setCheckoutOpen(false);
+          window.location.reload();
+        }}
+      />
     </div>
   );
 }

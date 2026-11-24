@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
+import CheckoutModal from "../components/payment/CheckoutModal.jsx";
 import {
   Building2,
   Mail,
@@ -752,6 +753,7 @@ export default function OrganizationProfile() {
   // Primary Navigation: "wizard" | "billing"
   const [activeTab, setActiveTab] = useState("wizard");
   const [currentStep, setCurrentStep] = useState(1);
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const stepperScrollRef = useRef(null);
 
   useEffect(() => {
@@ -2687,6 +2689,24 @@ export default function OrganizationProfile() {
                 {formatDate(org.subscriptionStartDate)} &rarr;{" "}
                 {formatDate(org.subscriptionEndDate)}
               </span>
+            </div>
+            <div className="pt-3 border-t border-border-main/50 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setCheckoutModalOpen(true)}
+                className="flex-1 py-2 px-3 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Zap size={13} />
+                <span>Upgrade / Renew</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/billing")}
+                className="py-2 px-3 rounded-xl border border-border-main hover:bg-bg-secondary text-text-primary font-bold text-xs transition-colors cursor-pointer"
+                title="View Invoices & Orders"
+              >
+                Invoices
+              </button>
             </div>
           </div>
         </div>
@@ -6692,6 +6712,16 @@ export default function OrganizationProfile() {
           </div>
         </div>
       )}
+      {/* Cashfree Checkout Modal */}
+      <CheckoutModal
+        isOpen={checkoutModalOpen}
+        onClose={() => setCheckoutModalOpen(false)}
+        initialTab="plans"
+        onSuccess={() => {
+          setCheckoutModalOpen(false);
+          if (fetchOrganization) fetchOrganization();
+        }}
+      />
     </div>
   );
 }

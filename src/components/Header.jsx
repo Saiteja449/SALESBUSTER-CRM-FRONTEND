@@ -14,6 +14,7 @@ import {
   Phone,
   AlertCircle,
   Bot,
+  CreditCard,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
@@ -74,6 +75,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
     if (path.startsWith("/performance")) return "Sales Leaderboard";
     if (path.startsWith("/bi-analyst")) return "BI Analyst";
     if (path.startsWith("/organization")) return "Organization Profile";
+    if (path.startsWith("/billing")) return "Billing & Payments";
     if (path.startsWith("/notifications")) return "Alerts Panel";
     if (path.startsWith("/settings")) return "CRM Preferences";
     if (path.startsWith("/salesperson")) return "Representative Details";
@@ -276,6 +278,28 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                           </div>
                           <div className="text-[10px] text-text-secondary truncate mt-0.5">
                             Workspace, AI prompts &amp; team seats
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          navigate("/billing");
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <CreditCard className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold leading-tight group-hover:text-emerald-600 transition-colors">
+                            Billing & Plans
+                          </div>
+                          <div className="text-[10px] text-text-secondary truncate mt-0.5">
+                            Subscription, add-ons &amp; invoices
                           </div>
                         </div>
                       </button>

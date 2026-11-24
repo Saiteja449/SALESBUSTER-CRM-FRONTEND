@@ -2,6 +2,7 @@ import React, { useState, useEffect, createContext, useContext } from "react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useAuth } from "./AuthContext.jsx";
+import { socket } from "../utils/socket.js";
 
 const NotificationContext = createContext(null);
 
@@ -72,6 +73,25 @@ export function NotificationProvider({ children }) {
       }
     }, 60000);
     return () => clearInterval(interval);
+  }, [isAuthenticated, currentUser?.token]);
+
+  // Real-time synchronization when a new notification or lead is created
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser?.token) return;
+
+    const handleRealtimeSync = () => {
+      fetchNotifications(1, true);
+    };
+
+    socket.on("new_notification", handleRealtimeSync);
+    socket.on("new_lead", handleRealtimeSync);
+    socket.on("whatsapp_new_lead", handleRealtimeSync);
+
+    return () => {
+      socket.off("new_notification", handleRealtimeSync);
+      socket.off("new_lead", handleRealtimeSync);
+      socket.off("whatsapp_new_lead", handleRealtimeSync);
+    };
   }, [isAuthenticated, currentUser?.token]);
 
   const markAsRead = async (id) => {
