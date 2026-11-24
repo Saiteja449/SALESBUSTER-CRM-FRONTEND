@@ -1,0 +1,1069 @@
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import axios from "axios";
+import {
+  TrendingUp,
+  RefreshCw,
+  Plus,
+  FileDown,
+  Calendar,
+  Filter,
+  Search,
+  ArrowUpRight,
+  ArrowDownRight,
+  CheckCircle2,
+  DollarSign,
+  Users,
+  UserCheck,
+  Percent,
+  Layers,
+  ArrowUpDown,
+  Trash2,
+  Edit2,
+  AlertCircle,
+  BarChart3,
+  ExternalLink,
+  ChevronDown,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  BarChart,
+  Bar,
+  Legend,
+} from "recharts";
+import { API_ENDPOINTS } from "../utils/constants.js";
+import AddCampaignModal from "../components/marketing/AddCampaignModal.jsx";
+
+// Helper: Format Currency in Indian numbering format
+const formatCurrency = (val) => {
+  const num = Number(val) || 0;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(num);
+};
+
+// Helper: Format Number with commas
+const formatNumber = (val) => {
+  const num = Number(val) || 0;
+  return new Intl.NumberFormat("en-IN").format(num);
+};
+
+// Helper: Date string offset
+const getDateOffset = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split("T")[0];
+};
+
+export default function MarketingROI() {
+  // Filter States
+  const [datePreset, setDatePreset] = useState("30days");
+  const [fromDate, setFromDate] = useState(getDateOffset(-30));
+  const [toDate, setToDate] = useState(getDateOffset(0));
+  const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [campaignFilter, setCampaignFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [comparePeriod, setComparePeriod] = useState(true);
+
+  // Data States
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncedTime, setLastSyncedTime] = useState(null);
+  const [dashboardData, setDashboardData] = useState({
+    metrics: {},
+    deltas: {},
+    prevMetrics: {},
+    timeline: [],
+    platforms: [],
+    filterOptions: { sources: [], campaigns: [] },
+    totalRecords: 0,
+  });
+
+  // Table Data States
+  const [campaignsList, setCampaignsList] = useState([]);
+  const [tableTotals, setTableTotals] = useState({});
+  const [sortColumn, setSortColumn] = useState("date");
+  const [sortDir, setSortDir] = useState("desc");
+
+  // Modal States
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
+
+  // Active Chart Metric Toggle ("spend" | "leads" | "converted" | "cpl" | "revenue")
+  const [activeChartMetric, setActiveChartMetric] = useState("spend");
+
+  // 1. Fetch Dashboard Analytics Data
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token");
+
+      const params = {
+        fromDate,
+        toDate,
+        source: sourceFilter,
+        campaign: campaignFilter,
+        search: searchQuery,
+        compare: comparePeriod ? "true" : "false",
+      };
+
+      const res = await axios.get(API_ENDPOINTS.MARKETING_ROI.DASHBOARD, {
+        params,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (res.data?.success) {
+        setDashboardData(res.data.data);
+      }
+    } catch (err) {
+      console.error("Failed to load ROI dashboard metrics:", err);
+    }
+  }, [fromDate, toDate, sourceFilter, campaignFilter, searchQuery, comparePeriod]);
+
+  // 2. Fetch Table Records
+  const fetchTableRecords = useCallback(async () => {
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token");
+
+      const params = {
+        fromDate,
+        toDate,
+        source: sourceFilter,
+        campaign: campaignFilter,
+        search: searchQuery,
+        sortColumn,
+        sortDir,
+      };
+
+      const res = await axios.get(API_ENDPOINTS.MARKETING_ROI.CAMPAIGNS, {
+        params,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (res.data?.success) {
+        setCampaignsList(res.data.records || []);
+        setTableTotals(res.data.totals || {});
+      }
+    } catch (err) {
+      console.error("Failed to load campaign records:", err);
+    }
+  }, [fromDate, toDate, sourceFilter, campaignFilter, searchQuery, sortColumn, sortDir]);
+
+  // Combined Initial Load
+  const refreshAll = useCallback(async () => {
+    setIsLoading(true);
+    await Promise.all([fetchDashboardData(), fetchTableRecords()]);
+    setIsLoading(false);
+  }, [fetchDashboardData, fetchTableRecords]);
+
+  useEffect(() => {
+    refreshAll();
+  }, [refreshAll]);
+
+  // Quick Preset Date Ranges
+  const handleSelectPreset = (preset) => {
+    setDatePreset(preset);
+    const today = new Date();
+    if (preset === "today") {
+      const d = getDateOffset(0);
+      setFromDate(d);
+      setToDate(d);
+    } else if (preset === "7days") {
+      setFromDate(getDateOffset(-7));
+      setToDate(getDateOffset(0));
+    } else if (preset === "30days") {
+      setFromDate(getDateOffset(-30));
+      setToDate(getDateOffset(0));
+    } else if (preset === "thisMonth") {
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1)
+        .toISOString()
+        .split("T")[0];
+      setFromDate(firstDay);
+      setToDate(getDateOffset(0));
+    } else if (preset === "all") {
+      setFromDate("");
+      setToDate("");
+    }
+  };
+
+  // Trigger Platform & CRM Sync
+  const handleTriggerSync = async () => {
+    setIsSyncing(true);
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token");
+
+      await axios.post(
+        API_ENDPOINTS.MARKETING_ROI.SYNC,
+        { fromDate, toDate },
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      setLastSyncedTime(new Date());
+      await refreshAll();
+    } catch (err) {
+      alert("Failed to sync marketing data. Please try again.");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // CSV Export
+  const handleExportCSV = async () => {
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token");
+
+      const params = new URLSearchParams({
+        fromDate,
+        toDate,
+        source: sourceFilter,
+        campaign: campaignFilter,
+      }).toString();
+
+      window.open(
+        `${API_ENDPOINTS.MARKETING_ROI.EXPORT}?${params}&token=${token}`,
+        "_blank"
+      );
+    } catch {
+      alert("Failed to download CSV report.");
+    }
+  };
+
+  // Delete Campaign Record
+  const handleDeleteRecord = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this campaign performance record?")) {
+      return;
+    }
+    try {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token");
+
+      await axios.delete(API_ENDPOINTS.MARKETING_ROI.CAMPAIGN_ITEM(id), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      refreshAll();
+    } catch {
+      alert("Failed to delete record.");
+    }
+  };
+
+  // Table Column Sort Click
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDir(sortDir === "asc" ? "desc" : "asc");
+    } else {
+      setSortColumn(column);
+      setSortDir("desc");
+    }
+  };
+
+  // Platform Branded Badges
+  const renderSourceBadge = (source) => {
+    switch (source) {
+      case "Google Ads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            Google Ads
+          </span>
+        );
+      case "Meta Ads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-pink-500/10 to-purple-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />
+            Meta Ads (IG/FB)
+          </span>
+        );
+      case "YouTube":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+            YouTube
+          </span>
+        );
+      case "Justdial":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            Justdial
+          </span>
+        );
+      case "LinkedIn Ads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+            LinkedIn Ads
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+            {source}
+          </span>
+        );
+    }
+  };
+
+  // Delta comparison pill (Google Analytics Style)
+  const renderDelta = (delta, invertColor = false) => {
+    if (delta === null || delta === undefined || !comparePeriod) return null;
+    const isPositive = delta > 0;
+    const isNeutral = delta === 0;
+
+    // For cost metrics like CPL/CPCL, negative delta is good (green)
+    const isGreen = invertColor ? !isPositive : isPositive;
+
+    return (
+      <span
+        className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+          isNeutral
+            ? "bg-slate-500/10 text-slate-500"
+            : isGreen
+            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            : "bg-red-500/10 text-red-600 dark:text-red-400"
+        }`}
+      >
+        {!isNeutral && (
+          isPositive ? (
+            <ArrowUpRight className="w-3 h-3" />
+          ) : (
+            <ArrowDownRight className="w-3 h-3" />
+          )
+        )}
+        <span>
+          {isPositive ? "+" : ""}
+          {delta}%
+        </span>
+      </span>
+    );
+  };
+
+  const metrics = dashboardData.metrics || {};
+  const deltas = dashboardData.deltas || {};
+  const timeline = dashboardData.timeline || [];
+  const platforms = dashboardData.platforms || [];
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 antialiased selection:bg-indigo-500 selection:text-white">
+      {/* 1. TOP HEADER STRIP (GA4 AESTHETIC) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-bg-card p-5 rounded-2xl border border-border-main shadow-xs">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold text-text-primary tracking-tight">
+                  Marketing Investment ROI
+                </h1>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live Attribution
+                </span>
+              </div>
+              <p className="text-xs text-text-secondary mt-0.5">
+                Google Analytics style performance tracking, ad platform auto-fetch & CRM conversion metrics
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Top Actions */}
+        <div className="flex items-center flex-wrap gap-2">
+          {/* Live Sync Button */}
+          <button
+            type="button"
+            onClick={handleTriggerSync}
+            disabled={isSyncing}
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Auto-fetch ad platform metrics and sync CRM lead conversions"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-indigo-500" : ""}`} />
+            <span>{isSyncing ? "Syncing..." : "Sync Platforms"}</span>
+          </button>
+
+          {/* Export CSV Button */}
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
+          >
+            <FileDown className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Export CSV</span>
+          </button>
+
+          {/* Add Campaign Data (Manual Entry/Override) */}
+          <button
+            type="button"
+            onClick={() => {
+              setEditingRecord(null);
+              setIsAddModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Campaign Data</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. GA4 FILTER & DATE SELECTOR BAR */}
+      <div className="bg-bg-card p-4 sm:p-5 rounded-2xl border border-border-main shadow-xs space-y-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Quick Preset Date Buttons */}
+          <div className="flex items-center flex-wrap gap-1.5">
+            <span className="text-xs font-medium text-text-secondary mr-1">Date Range:</span>
+            {[
+              { id: "today", label: "Today" },
+              { id: "7days", label: "Last 7 Days" },
+              { id: "30days", label: "Last 30 Days" },
+              { id: "thisMonth", label: "This Month" },
+              { id: "all", label: "All Time" },
+            ].map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleSelectPreset(preset.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  datePreset === preset.id
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "bg-bg-secondary hover:bg-border-main text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Custom Date Inputs */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <Calendar className="w-3.5 h-3.5" />
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setDatePreset("custom");
+                  setFromDate(e.target.value);
+                }}
+                className="px-2.5 py-1 bg-bg-secondary border border-border-main rounded-lg text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              <span>to</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => {
+                  setDatePreset("custom");
+                  setToDate(e.target.value);
+                }}
+                className="px-2.5 py-1 bg-bg-secondary border border-border-main rounded-lg text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+
+            {/* Compare Toggle */}
+            <label className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer select-none ml-2">
+              <input
+                type="checkbox"
+                checked={comparePeriod}
+                onChange={(e) => setComparePeriod(e.target.checked)}
+                className="rounded border-border-main text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>Compare vs prior period</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Secondary Filter Row: Source, Campaign, Search Keyword */}
+        <div className="pt-3 border-t border-border-main/50 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Source Dropdown */}
+          <div>
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="w-full px-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+            >
+              <option value="ALL">All Advertising Sources</option>
+              <option value="Google Ads">Google Ads</option>
+              <option value="Meta Ads">Meta Ads (Instagram & FB)</option>
+              <option value="YouTube">YouTube</option>
+              <option value="Justdial">Justdial</option>
+              <option value="LinkedIn Ads">LinkedIn Ads</option>
+              <option value="Custom">Custom / Offline</option>
+            </select>
+          </div>
+
+          {/* Campaign Dropdown */}
+          <div>
+            <select
+              value={campaignFilter}
+              onChange={(e) => setCampaignFilter(e.target.value)}
+              className="w-full px-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+            >
+              <option value="ALL">All Campaigns</option>
+              {(dashboardData.filterOptions?.campaigns || []).map((cmp) => (
+                <option key={cmp} value={cmp}>
+                  {cmp}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Search Keyword */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-text-secondary pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Filter by campaign name or keyword..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-text-secondary"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 3. GA4 STYLE SCORECARD CARDS (TOP METRIC GRID) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+        {/* Card 1: Total Spend */}
+        <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
+          <div className="flex items-center justify-between text-text-secondary">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total Spend</span>
+            <div className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+              <DollarSign className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-text-primary tracking-tight">
+              {formatCurrency(metrics.totalSpend || 0)}
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-secondary">
+              {renderDelta(deltas.spendDelta)}
+              <span>vs prior period</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 2: Total CRM Leads */}
+        <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
+          <div className="flex items-center justify-between text-text-secondary">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total Leads</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
+              <Users className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-text-primary tracking-tight">
+              {formatNumber(metrics.totalLeads || 0)}
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-secondary">
+              {renderDelta(deltas.leadsDelta)}
+              <span>Inquiries generated</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Converted Leads (Customers) */}
+        <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
+          <div className="flex items-center justify-between text-text-secondary">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Converted</span>
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+              <UserCheck className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-text-primary tracking-tight">
+              {formatNumber(metrics.totalConverted || 0)}
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-secondary">
+              {renderDelta(deltas.convertedDelta)}
+              <span>Qualified deals</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 4: Conversion Rate % */}
+        <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
+          <div className="flex items-center justify-between text-text-secondary">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Conv. Rate</span>
+            <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <Percent className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-text-primary tracking-tight">
+              {metrics.conversionRate || 0}%
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-secondary">
+              {renderDelta(deltas.convRateDelta)}
+              <span>Lead to deal ratio</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 5: Average Cost Per Lead (CPL) */}
+        <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
+          <div className="flex items-center justify-between text-text-secondary">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Avg. CPL</span>
+            <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center">
+              <DollarSign className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-text-primary tracking-tight">
+              {formatCurrency(metrics.avgCPL || 0)}
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-secondary">
+              {renderDelta(deltas.cplDelta, true)}
+              <span>Cost per inquiry</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 6: Cost Per Converted Lead (CPCL) */}
+        <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
+          <div className="flex items-center justify-between text-text-secondary">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Avg. CPCL</span>
+            <div className="w-7 h-7 rounded-lg bg-teal-500/10 text-teal-500 flex items-center justify-center">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-text-primary tracking-tight">
+              {formatCurrency(metrics.avgCPCL || 0)}
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-text-secondary">
+              {renderDelta(deltas.cpclDelta, true)}
+              <span>Acquisition cost</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bonus Summary Strip: Revenue Generated & ROAS */}
+      <div className="p-3.5 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-border-main rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold">
+            ₹
+          </div>
+          <span className="text-text-secondary">
+            Closed Deal Revenue:{" "}
+            <strong className="text-text-primary text-sm">
+              {formatCurrency(metrics.totalRevenue || 0)}
+            </strong>
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-text-secondary">
+            Return on Ad Spend (ROAS):{" "}
+            <strong className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+              {metrics.roas || 0}%
+            </strong>
+          </span>
+          {renderDelta(deltas.roasDelta)}
+        </div>
+      </div>
+
+      {/* 4. GA4 INTERACTIVE TIMELINE CHART & PLATFORM BREAKDOWN */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Left: Recharts Area Chart (GA4 Timeline) */}
+        <div className="bg-bg-card p-5 rounded-2xl border border-border-main shadow-xs lg:col-span-2 flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-indigo-500" />
+                Performance Timeline Explorer
+              </h2>
+              <p className="text-[11px] text-text-secondary">
+                Daily trend analysis across advertising platforms
+              </p>
+            </div>
+
+            {/* Metric Switcher Tabs */}
+            <div className="flex items-center gap-1 p-1 bg-bg-secondary rounded-xl text-xs border border-border-main">
+              {[
+                { id: "spend", label: "Spend (₹)" },
+                { id: "leads", label: "Leads" },
+                { id: "converted", label: "Converted" },
+                { id: "cpl", label: "CPL (₹)" },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setActiveChartMetric(m.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                    activeChartMetric === m.id
+                      ? "bg-bg-card text-text-primary shadow-xs"
+                      : "text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Area Chart Container */}
+          <div className="w-full h-56 pt-2">
+            {timeline.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-text-secondary">
+                No timeline data available for selected period.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={timeline} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(150,150,150,0.15)" />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 10, fill: "currentColor" }}
+                    stroke="rgba(150,150,150,0.3)"
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10, fill: "currentColor" }}
+                    stroke="rgba(150,150,150,0.3)"
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--color-bg-card, #ffffff)",
+                      borderColor: "var(--color-border-main, #e2e8f0)",
+                      borderRadius: "12px",
+                      fontSize: "12px",
+                      boxShadow: "0 10px 25px -5px rgba(0,0,0,0.1)",
+                    }}
+                    formatter={(val) => [
+                      activeChartMetric === "spend" || activeChartMetric === "cpl"
+                        ? formatCurrency(val)
+                        : formatNumber(val),
+                      activeChartMetric.toUpperCase(),
+                    ]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey={
+                      activeChartMetric === "spend"
+                        ? "spend"
+                        : activeChartMetric === "leads"
+                        ? "leads"
+                        : activeChartMetric === "converted"
+                        ? "convertedLeads"
+                        : "cpl"
+                    }
+                    stroke="#6366f1"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#colorMetric)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Spend Share & Platform Efficiency Breakdown */}
+        <div className="bg-bg-card p-5 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-text-primary flex items-center justify-between mb-1">
+              <span>Platform Budget Share</span>
+              <span className="text-[11px] font-normal text-text-secondary">% of Total</span>
+            </h2>
+            <p className="text-[11px] text-text-secondary mb-4">
+              Budget allocation and CPL efficiency
+            </p>
+
+            <div className="space-y-3.5">
+              {platforms.map((p) => {
+                let barColor = "bg-slate-500";
+                if (p.source === "Google Ads") barColor = "bg-blue-500";
+                if (p.source === "Meta Ads") barColor = "bg-pink-500";
+                if (p.source === "YouTube") barColor = "bg-red-500";
+                if (p.source === "Justdial") barColor = "bg-amber-500";
+                if (p.source === "LinkedIn Ads") barColor = "bg-sky-500";
+
+                return (
+                  <div key={p.source} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-1.5 font-medium text-text-primary">
+                        <span>{p.source}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-bold text-text-primary">{p.shareOfSpend}%</span>
+                        <span className="text-text-secondary text-[11px] ml-1">
+                          ({formatCurrency(p.spend)})
+                        </span>
+                      </div>
+                    </div>
+                    {/* Progress Bar */}
+                    <div className="w-full bg-bg-secondary rounded-full h-2 overflow-hidden">
+                      <div
+                        className={`${barColor} h-2 rounded-full transition-all duration-500`}
+                        style={{ width: `${Math.min(p.shareOfSpend, 100)}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-text-secondary pt-0.5">
+                      <span>{p.leads} Leads</span>
+                      <span>Avg. CPL: {formatCurrency(p.cpl)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-border-main text-[11px] text-text-secondary text-center">
+            Attributed across {campaignsList.length} campaign entries
+          </div>
+        </div>
+      </div>
+
+      {/* 5. CAMPAIGN PERFORMANCE TABLE */}
+      <div className="bg-bg-card rounded-2xl border border-border-main shadow-xs overflow-hidden">
+        {/* Table Header Controls */}
+        <div className="p-4 sm:p-5 border-b border-border-main flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-text-primary">Campaign Performance Details</h2>
+            <p className="text-xs text-text-secondary">
+              Daily spend, CRM leads generated, conversion cost, and deal closing revenue
+            </p>
+          </div>
+          <div className="text-xs text-text-secondary">
+            Showing <strong className="text-text-primary">{campaignsList.length}</strong> matching entries
+          </div>
+        </div>
+
+        {/* Scrollable Table */}
+        <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+          <table className="w-full text-left text-xs text-text-primary border-collapse">
+            <thead className="bg-bg-secondary/70 text-text-secondary font-semibold sticky top-0 z-10 border-b border-border-main backdrop-blur-xs">
+              <tr>
+                <th
+                  onClick={() => handleSort("date")}
+                  className="py-3 px-4 cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Date</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort("source")}
+                  className="py-3 px-4 cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Source</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort("campaignName")}
+                  className="py-3 px-4 cursor-pointer hover:text-text-primary select-none"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Campaign Name</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort("spend")}
+                  className="py-3 px-4 text-right cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>Amount Spent</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort("leads")}
+                  className="py-3 px-4 text-right cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>Leads</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort("converted")}
+                  className="py-3 px-4 text-right cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>Converted</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th className="py-3 px-4 text-right select-none whitespace-nowrap">Conv. %</th>
+                <th
+                  onClick={() => handleSort("cpl")}
+                  className="py-3 px-4 text-right cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>CPL</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th
+                  onClick={() => handleSort("cpcl")}
+                  className="py-3 px-4 text-right cursor-pointer hover:text-text-primary select-none whitespace-nowrap"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>CPCL</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </th>
+                <th className="py-3 px-4 text-right select-none whitespace-nowrap">Revenue</th>
+                <th className="py-3 px-4 text-center select-none whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-border-main/50">
+              {campaignsList.length === 0 ? (
+                <tr>
+                  <td colSpan={11} className="py-12 text-center text-text-secondary">
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <Layers className="w-8 h-8 text-text-secondary/40 mx-auto" />
+                      <p className="font-semibold text-text-primary">No campaigns found</p>
+                      <p className="text-[11px]">
+                        Try adjusting your date range, search query, or add a new campaign entry.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                campaignsList.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-bg-secondary/50 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-mono text-text-secondary whitespace-nowrap">
+                      {item.date}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {renderSourceBadge(item.source)}
+                    </td>
+                    <td className="py-3 px-4 font-medium text-text-primary max-w-xs truncate">
+                      {item.campaignName}
+                    </td>
+                    <td className="py-3 px-4 text-right font-semibold text-text-primary whitespace-nowrap">
+                      {formatCurrency(item.spend)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-medium text-text-primary whitespace-nowrap">
+                      {formatNumber(item.leads)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-medium text-text-primary whitespace-nowrap">
+                      {formatNumber(item.convertedLeads)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-medium text-text-secondary whitespace-nowrap">
+                      {item.leads > 0 ? `${item.convRate}%` : "-"}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-purple-600 dark:text-purple-400 whitespace-nowrap">
+                      {item.cpl !== null ? formatCurrency(item.cpl) : "-"}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-teal-600 dark:text-teal-400 whitespace-nowrap">
+                      {item.cpcl !== null ? formatCurrency(item.cpcl) : "-"}
+                    </td>
+                    <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                      {item.revenue > 0 ? formatCurrency(item.revenue) : "-"}
+                    </td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingRecord(item);
+                            setIsAddModalOpen(true);
+                          }}
+                          className="p-1.5 rounded-lg text-text-secondary hover:text-indigo-600 hover:bg-indigo-500/10 transition cursor-pointer"
+                          title="Edit"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRecord(item.id)}
+                          className="p-1.5 rounded-lg text-text-secondary hover:text-red-500 hover:bg-red-500/10 transition cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+
+            {/* Totals / Weighted Average Foot Row */}
+            {campaignsList.length > 0 && (
+              <tfoot className="bg-bg-secondary font-bold text-text-primary border-t-2 border-border-main sticky bottom-0 z-10 shadow-xs">
+                <tr>
+                  <td colSpan={3} className="py-3 px-4 text-[11px] uppercase tracking-wider">
+                    Totals / Weighted Avg
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    {formatCurrency(tableTotals.totalSpend || 0)}
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    {formatNumber(tableTotals.totalLeads || 0)}
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    {formatNumber(tableTotals.totalConverted || 0)}
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    {tableTotals.conversionRate || 0}%
+                  </td>
+                  <td className="py-3 px-4 text-right text-purple-600 dark:text-purple-400 whitespace-nowrap">
+                    {formatCurrency(tableTotals.avgCPL || 0)}
+                  </td>
+                  <td className="py-3 px-4 text-right text-teal-600 dark:text-teal-400 whitespace-nowrap">
+                    {formatCurrency(tableTotals.avgCPCL || 0)}
+                  </td>
+                  <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                    {formatCurrency(tableTotals.totalRevenue || 0)}
+                  </td>
+                  <td className="py-3 px-4" />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </div>
+
+      {/* Add / Edit Campaign Modal */}
+      <AddCampaignModal
+        isOpen={isAddModalOpen}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingRecord(null);
+        }}
+        initialData={editingRecord}
+        onSaved={refreshAll}
+        availableCampaigns={dashboardData.filterOptions?.campaigns || []}
+      />
+    </div>
+  );
+}

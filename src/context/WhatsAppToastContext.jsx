@@ -168,10 +168,12 @@ export function WhatsAppToastProvider({ children }) {
     };
 
     socket.on("whatsapp_new_lead", handleWhatsAppNewLead);
+    socket.on("new_lead", handleWhatsAppNewLead);
     socket.on("ai_new_followup", handleAiNewFollowup);
 
     return () => {
       socket.off("whatsapp_new_lead", handleWhatsAppNewLead);
+      socket.off("new_lead", handleWhatsAppNewLead);
       socket.off("ai_new_followup", handleAiNewFollowup);
     };
   }, [isAuthenticated, addLeadToast, addAiFollowupToast]);

@@ -36,6 +36,16 @@ export const API_ENDPOINTS = {
     // Admin team WhatsApp status overview
     TEAM_STATUS: `${API_BASE_URL}/whatsapp/team-status`,
   },
+  INSTAGRAM: {
+    STATUS: `${API_BASE_URL}/instagram/status`,
+    ONBOARD: `${API_BASE_URL}/instagram/onboard`,
+    DISCONNECT: `${API_BASE_URL}/instagram/disconnect`,
+    RULES: `${API_BASE_URL}/instagram/rules`,
+    RULE: (id) => `${API_BASE_URL}/instagram/rules/${id}`,
+    CONVERSATIONS: `${API_BASE_URL}/instagram/conversations`,
+    MESSAGES: (contactId) => `${API_BASE_URL}/instagram/conversation/${contactId}/messages`,
+    SEND_MESSAGE: `${API_BASE_URL}/instagram/message/send`,
+  },
   WHATSAPP_CLOUD: {
     STATUS: `${API_BASE_URL}/whatsapp/cloud/status`,
     CONNECT: `${API_BASE_URL}/whatsapp/cloud/connect`,
@@ -94,6 +104,20 @@ export const API_ENDPOINTS = {
     AI_CHAT: `${API_BASE_URL}/support/ai-chat`,
     TICKETS: `${API_BASE_URL}/support/tickets`,
     TICKET: (id) => `${API_BASE_URL}/support/tickets/${id}`,
+  },
+  MARKETING_ROI: {
+    DASHBOARD: `${API_BASE_URL}/marketing-roi/dashboard`,
+    CAMPAIGNS: `${API_BASE_URL}/marketing-roi/campaigns`,
+    CAMPAIGN: `${API_BASE_URL}/marketing-roi/campaign`,
+    CAMPAIGN_ITEM: (id) => `${API_BASE_URL}/marketing-roi/campaign/${id}`,
+    SYNC: `${API_BASE_URL}/marketing-roi/sync`,
+    EXPORT: `${API_BASE_URL}/marketing-roi/export`,
+  },
+  PAYMENT: {
+    CREATE_ORDER: `${API_BASE_URL}/payment/cashfree/create-order`,
+    ORDER_STATUS: (orderId) => `${API_BASE_URL}/payment/cashfree/order/${orderId}`,
+    HISTORY: `${API_BASE_URL}/payment/cashfree/history`,
+    ADMIN_ORDERS: `${API_BASE_URL}/payment/cashfree/admin/orders`,
   },
 };
 

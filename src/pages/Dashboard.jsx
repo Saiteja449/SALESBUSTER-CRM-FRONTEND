@@ -1411,7 +1411,7 @@ export default function Dashboard() {
               </span>
               <div className="text-xs font-semibold text-brand-primary flex items-center gap-1 truncate">
                 <Clock className="w-3 h-3 text-brand-primary/40 shrink-0" />
-                <span>{getLatestEnquiryTime(["Meta Ads"])}</span>
+                <span>{getLatestEnquiryTime(["Meta Ads", "Instagram"])}</span>
               </div>
             </div>
           </div>

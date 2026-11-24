@@ -198,9 +198,16 @@ export function AuthProvider({ children }) {
         const errData = error.response?.data;
         const url = error.config?.url || "";
 
-        // Auto-logout when user or organization was deleted from DB or token is no longer valid
+        // Auto-logout when user or organization was deleted from DB or core auth session expired
+        // Do NOT log the whole CRM out if a secondary integration (e.g. Instagram/Cashfree) returns 401
+        const isCoreAuthRequest =
+          url.includes("/organizations/my-org") ||
+          url.includes("/auth/me") ||
+          url.includes("/users/profile") ||
+          (url.includes("/auth/") && !url.includes("/auth/login"));
+
         const isAuthError =
-          status === 401 ||
+          (status === 401 && isCoreAuthRequest) ||
           errData?.organizationDeleted ||
           (status === 404 && url.includes("/organizations/my-org")) ||
           (status === 404 && typeof errData?.message === "string" && errData.message.toLowerCase().includes("organization not found"));

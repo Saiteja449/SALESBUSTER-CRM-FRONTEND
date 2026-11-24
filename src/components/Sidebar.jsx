@@ -15,6 +15,8 @@ import {
   X,
   LifeBuoy,
   Target,
+  TrendingUp,
+  CreditCard,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -60,6 +62,11 @@ export default function Sidebar({
           icon: <LayoutDashboard className="w-5 h-5" />,
           path: "/dashboard",
         },
+        {
+          text: "Marketing ROI",
+          icon: <TrendingUp className="w-5 h-5 text-indigo-500" />,
+          path: "/marketing-roi",
+        },
       ],
     },
     {
@@ -98,6 +105,11 @@ export default function Sidebar({
                 icon: <BarChart2 className="w-5 h-5" />,
                 path: "/performance",
               },
+              {
+                text: "Billing & Plans",
+                icon: <CreditCard className="w-5 h-5 text-indigo-500" />,
+                path: "/billing",
+              },
             ]
           : []),
       ],
@@ -106,7 +118,7 @@ export default function Sidebar({
       title: "Communications & AI",
       items: [
         {
-          text: "WhatsApp Chat",
+          text: "Unified Inbox",
           icon: <FaWhatsapp className="w-5 h-5 text-green-500" />,
           path: "/whatsapp",
         },

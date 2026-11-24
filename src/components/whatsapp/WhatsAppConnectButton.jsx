@@ -31,6 +31,7 @@ export default function WhatsAppConnectButton({
   const metaAppId = import.meta.env.VITE_META_APP_ID || "";
   const metaConfigId = import.meta.env.VITE_META_EMBEDDED_SIGNUP_CONFIG_ID || "";
   const metaGraphVersion = import.meta.env.VITE_META_GRAPH_API_VERSION || "v21.0";
+  const enableCoexistence = import.meta.env.VITE_WHATSAPP_ENABLE_COEXISTENCE !== "false";
 
   // 1. Initialize Facebook JS SDK v4
   useEffect(() => {
@@ -214,6 +215,12 @@ export default function WhatsAppConnectButton({
           override_default_response_type: true,
           auth_type: "rerequest",
           extras: {
+            ...(enableCoexistence
+              ? {
+                  featureType: "whatsapp_business_app_onboarding",
+                  sessionInfoVersion: "3",
+                }
+              : {}),
             setup: {},
           },
         }
