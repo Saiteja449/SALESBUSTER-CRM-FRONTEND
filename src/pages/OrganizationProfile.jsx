@@ -64,6 +64,7 @@ import {
   Send,
   BarChart3,
   Brain,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
@@ -738,11 +739,13 @@ export default function OrganizationProfile() {
     isManager: authIsManager,
   } = useAuth();
 
+  const roleLower = String(currentUser?.role || "").toLowerCase();
   const isAuthorized =
     authIsManager ||
-    currentUser?.role === "Sales Manager" ||
-    currentUser?.role === "Super Admin" ||
-    currentUser?.isOrgOwner;
+    Boolean(currentUser?.isOrgOwner) ||
+    roleLower === "sales manager" ||
+    roleLower === "super admin" ||
+    roleLower === "super_admin";
 
   if (!isAuthorized) {
     return <Navigate to="/dashboard" replace />;
@@ -880,6 +883,22 @@ export default function OrganizationProfile() {
       .replace(/\{\{number\}\}/gi, phone);
   };
 
+  // Workflow & Automation Settings State
+  const [workflowSettings, setWorkflowSettings] = useState({
+    leadAttendanceSlaHours: 24,
+    enableAutoAttendanceEscalation: true,
+    callerReminderMinutesBefore: 30,
+    clientReminderMinutesBefore: 0,
+    callerOverdueThresholdMinutes: 120,
+    notRespondingMaxFollowups: 5,
+    notRespondingWindowDays: 15,
+    futureLeadsDripIntervalDays: 15,
+    collabNotificationPhone: "",
+    jobNotificationPhone: "",
+  });
+  const [savingWorkflow, setSavingWorkflow] = useState(false);
+  const [workflowSavedToast, setWorkflowSavedToast] = useState(false);
+
   // Modals
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
   const [editingServiceIndex, setEditingServiceIndex] = useState(null);
@@ -986,11 +1005,43 @@ export default function OrganizationProfile() {
         if (res.data.data.aiSettings) {
           syncAiSettingsState(res.data.data.aiSettings, res.data.data.name);
         }
+
+        if (res.data.data.workflowSettings) {
+          setWorkflowSettings((prev) => ({
+            ...prev,
+            ...res.data.data.workflowSettings,
+          }));
+        }
       }
     } catch (err) {
       if (cachedOrg) setOrgData(cachedOrg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveWorkflowSettings = async (e) => {
+    if (e) e.preventDefault();
+    setSavingWorkflow(true);
+    try {
+      const token =
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token") ||
+        localStorage.getItem("token");
+      const res = await axios.put(
+        API_ENDPOINTS.ORGANIZATIONS.WORKFLOW_SETTINGS,
+        workflowSettings,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data?.success) {
+        setWorkflowSavedToast(true);
+        setTimeout(() => setWorkflowSavedToast(false), 3500);
+      }
+    } catch (err) {
+      console.error("Error saving workflow settings:", err);
+      alert(err.response?.data?.message || "Failed to update workflow settings");
+    } finally {
+      setSavingWorkflow(false);
     }
   };
 
@@ -2845,94 +2896,50 @@ export default function OrganizationProfile() {
 
   return (
     <div className="w-full max-w-7xl mx-auto min-w-0 p-3.5 sm:p-6 lg:p-8 space-y-6">
-      {/* ── Top Header with Brand Details & Clean Tab Switcher ───────────── */}
+      {/* ── Top Header: Organization Profile Hero Bar ───────────────────── */}
       <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs w-full min-w-0">
-        <div className="flex flex-col 2xl:flex-row justify-between items-start 2xl:items-center gap-5">
-          {/* Org Identification */}
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+          {/* Organization Details */}
+          <div className="flex items-center gap-4 min-w-0 flex-1">
             <button
               onClick={() => navigate(-1)}
-              className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary hover:border-pilot-blue/40 transition-colors shrink-0 cursor-pointer"
+              className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary hover:border-pilot-blue/40 transition-colors shrink-0 cursor-pointer shadow-2xs"
               title="Go Back"
+              aria-label="Go back"
             >
               <ArrowLeft size={18} />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pilot-blue to-blue-700 text-white flex items-center justify-center font-black text-xl shadow-sm shrink-0">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#154C60] via-teal-700 to-pilot-blue text-white flex items-center justify-center font-black text-2xl shadow-md shrink-0">
               {(org.name || "S").charAt(0).toUpperCase()}
             </div>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-black text-text-primary tracking-tight truncate max-w-[260px] sm:max-w-md">
-                  {org.name || "Organization"}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
+                  {org.name || "Organization Profile"}
                 </h1>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   {org.status ? org.status.toUpperCase() : "ACTIVE"}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pilot-blue/10 text-pilot-blue border border-pilot-blue/20 shrink-0">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#154C60]/10 text-[#154C60] dark:text-cyan-300 border border-[#154C60]/20 shrink-0">
                   Multi-Tenant
                 </span>
+                {org.subscriptionPlan && (
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0 capitalize">
+                    {org.subscriptionPlan} Plan
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-text-secondary mt-0.5 line-clamp-1 sm:line-clamp-none">
-                Customize your AI sales pilot, products catalog, qualification
-                schema, and knowledge documents.
+              <p className="text-xs sm:text-sm text-text-secondary mt-1 max-w-3xl leading-relaxed">
+                Configure your AI sales assistant, products catalog, qualification rules, API webhooks, and team settings.
               </p>
             </div>
           </div>
 
-          {/* Primary View Switcher Tabs */}
-          <div className="flex items-center p-1.5 bg-bg-secondary border border-border-main rounded-2xl gap-1.5 w-full 2xl:w-auto flex-wrap sm:flex-nowrap">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("wizard");
-                if (currentStep === 8) setCurrentStep(1);
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "wizard" && currentStep !== 8
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Bot size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">AI Setup Wizard</span>
-              <span className="hidden xl:inline text-[10px] opacity-80">(Steps 1–7)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("billing");
-                setCurrentStep(8);
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "billing" || currentStep === 8
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Building2 size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Subscription & Seats</span>
-              <span className="hidden xl:inline text-[10px] opacity-80">(Step 8)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("integrations");
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "integrations"
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Globe size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Website & Webhooks</span>
-            </button>
-
+          {/* Quick Action Support Button */}
+          <div className="shrink-0 flex items-center gap-2.5 w-full lg:w-auto justify-end">
             <button
               type="button"
               onClick={() =>
@@ -2940,13 +2947,98 @@ export default function OrganizationProfile() {
                   "Book 1-on-1 Human Assistance & Consultation Session for AI Pilot Setup."
                 )
               }
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-              title="Schedule a 1-on-1 support meeting via Calendly"
+              className="flex-1 lg:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/40 border border-purple-200 dark:border-purple-800/50 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              title="Schedule a 1-on-1 consultation session"
             >
-              <Headphones size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Human Assistance</span>
+              <Headphones size={15} className="text-purple-600 dark:text-purple-400 shrink-0" />
+              <span>Human Assistance</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ── Dedicated Navigation Tabs Bar ───────────────────────────────── */}
+      <div className="bg-bg-card border border-border-main rounded-2xl p-1.5 shadow-xs w-full min-w-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+          {/* Tab 1: AI Setup Wizard */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("wizard");
+              if (currentStep === 8) setCurrentStep(1);
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "wizard" && currentStep !== 8
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <Bot size={16} className={activeTab === "wizard" && currentStep !== 8 ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>AI Setup Wizard</span>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                activeTab === "wizard" && currentStep !== 8
+                  ? "bg-[#154C60] text-white"
+                  : "bg-bg-secondary text-text-secondary"
+              }`}
+            >
+              Steps 1–7
+            </span>
+          </button>
+
+          {/* Tab 2: Subscription & Seats */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("billing");
+              setCurrentStep(8);
+            }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "billing" || currentStep === 8
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <CreditCard size={16} className={activeTab === "billing" || currentStep === 8 ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>Subscription & Seats</span>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                activeTab === "billing" || currentStep === 8
+                  ? "bg-[#154C60] text-white"
+                  : "bg-bg-secondary text-text-secondary"
+              }`}
+            >
+              Step 8
+            </span>
+          </button>
+
+          {/* Tab 3: Website & Webhooks */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("integrations")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "integrations"
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <Globe size={16} className={activeTab === "integrations" ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>Website & Webhooks</span>
+          </button>
+
+          {/* Tab 4: Lead Automation & Timers */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("automation")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === "automation"
+                ? "bg-[#E6F3F7] dark:bg-[#154C60]/30 text-[#154C60] dark:text-cyan-300 shadow-2xs font-black border border-[#154C60]/20"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
+            }`}
+          >
+            <Sliders size={16} className={activeTab === "automation" ? "text-[#154C60] dark:text-cyan-300" : "text-text-secondary"} />
+            <span>Lead Automation & Timers</span>
+          </button>
         </div>
       </div>
 
@@ -6361,6 +6453,324 @@ export default function OrganizationProfile() {
             </div>
           </section>
         </div>
+      )}
+
+      {activeTab === "automation" && (
+        <form onSubmit={handleSaveWorkflowSettings} className="space-y-6 animate-fadeIn">
+          {/* Header Card */}
+          <div className="bg-bg-card border border-border-main rounded-3xl p-6 sm:p-8 shadow-xs">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center font-black text-2xl shadow-sm">
+                  <Sliders size={28} />
+                </div>
+                <div>
+                  <h2 className="text-xl font-black text-text-primary">
+                    Lead Lifecycle & Automation Rules
+                  </h2>
+                  <p className="text-xs text-text-secondary mt-0.5">
+                    Configure SLA timers, reminder intervals, and multi-stage follow-up cadences.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingWorkflow}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-black transition-all shadow-md shadow-pilot-blue/20 cursor-pointer disabled:opacity-50"
+              >
+                {savingWorkflow ? (
+                  <RefreshCw size={14} className="animate-spin text-white" />
+                ) : (
+                  <Save size={14} />
+                )}
+                <span>{savingWorkflow ? "Saving Changes..." : "Save Workflow Settings"}</span>
+              </button>
+            </div>
+
+            {workflowSavedToast && (
+              <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 size={16} />
+                <span>Workflow settings successfully updated and live!</span>
+              </div>
+            )}
+          </div>
+
+          {/* Config Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* 1. SLA & Attendance */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Clock className="w-4 h-4 text-amber-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  1. Lead Attendance SLA (New &rarr; Not Attended)
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                If no call, note, or status setup is performed within this duration, the lead is automatically marked as <span className="font-semibold text-amber-500">Not Attended</span> and re-triggers escalation.
+              </p>
+
+              <div>
+                <label className="block text-xs font-bold text-text-primary mb-1">
+                  SLA Threshold (Hours)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    max="168"
+                    value={workflowSettings.leadAttendanceSlaHours || 24}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        leadAttendanceSlaHours: parseInt(e.target.value) || 24,
+                      })
+                    }
+                    className="w-32 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                  />
+                  <span className="text-xs text-text-secondary font-medium">Hours (Default: 24h)</span>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <label className="flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={workflowSettings.enableAutoAttendanceEscalation !== false}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        enableAutoAttendanceEscalation: e.target.checked,
+                      })
+                    }
+                    className="rounded border-border-main text-pilot-blue focus:ring-0 w-4 h-4 cursor-pointer"
+                  />
+                  <span className="text-xs text-text-primary font-medium">
+                    Automatically move untouched leads to Not Attended
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* 2. Scheduled Follow-up Reminders */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Calendar className="w-4 h-4 text-sky-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  2. "Take Up Later" Reminders & Reporting
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Configures pre-call alerts to telecallers and the grace window before flagging overdue calls in the Caller Accountability Report.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Caller Reminder Before
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max="1440"
+                      value={workflowSettings.callerReminderMinutesBefore ?? 30}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          callerReminderMinutesBefore: parseInt(e.target.value) || 0,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Minutes (Default: 30m)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Caller Overdue Grace Window
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="15"
+                      max="1440"
+                      value={workflowSettings.callerOverdueThresholdMinutes || 120}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          callerOverdueThresholdMinutes: parseInt(e.target.value) || 120,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Minutes (120m = 2h)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Not Responding Cadence */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <RefreshCw className="w-4 h-4 text-indigo-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  3. "Not Responding" Follow-up Cadence
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                When a telecaller sets status to <span className="font-semibold text-indigo-500">Not Responding</span>, automated AI follow-ups are triggered over this timeframe.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Maximum Follow-up Attempts
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      max="20"
+                      value={workflowSettings.notRespondingMaxFollowups || 5}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          notRespondingMaxFollowups: parseInt(e.target.value) || 5,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Attempts (Default: 5)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Cadence Window Days
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      max="90"
+                      value={workflowSettings.notRespondingWindowDays || 15}
+                      onChange={(e) =>
+                        setWorkflowSettings({
+                          ...workflowSettings,
+                          notRespondingWindowDays: parseInt(e.target.value) || 15,
+                        })
+                      }
+                      className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                    />
+                    <span className="text-xs text-text-secondary">Days (Default: 15)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-bg-secondary/50 border border-border-main text-[11px] text-text-secondary">
+                Leads that remain unanswered after completing all attempts will automatically be transferred to <span className="font-bold text-text-primary">Future Leads</span>.
+              </div>
+            </div>
+
+            {/* 4. Future Leads Drip */}
+            <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Target className="w-4 h-4 text-purple-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  4. "Future Leads" Nurturing Drip
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Frequency of value-add marketing broadcasts sent to leads in the <span className="font-semibold text-purple-500">Future Leads</span> bucket.
+              </p>
+
+              <div>
+                <label className="block text-xs font-bold text-text-primary mb-1">
+                  Broadcast Drip Interval
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    max="90"
+                    value={workflowSettings.futureLeadsDripIntervalDays || 15}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        futureLeadsDripIntervalDays: parseInt(e.target.value) || 15,
+                      })
+                    }
+                    className="w-24 bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue font-bold"
+                  />
+                  <span className="text-xs text-text-secondary">Days (Default: Every 15 Days)</span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-bg-secondary/50 border border-border-main text-[11px] text-text-secondary">
+                If the lead replies "Stop" or "Unsubscribe", they are instantly filed to <span className="font-bold text-text-primary">DND</span>. If they reply "Yes", they are reactivated to Priority.
+              </div>
+            </div>
+
+            {/* 5. Target Alert Numbers */}
+            <div className="md:col-span-2 bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-border-main">
+                <Phone className="w-4 h-4 text-emerald-500" />
+                <h3 className="font-bold text-sm text-text-primary">
+                  5. Instant Alert Target Phone Numbers
+                </h3>
+              </div>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                Direct external notifications are dispatched immediately to these numbers when leads are classified into special routing buckets.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    Collaboration Opportunity Alert Phone
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +91 9876543210"
+                    value={workflowSettings.collabNotificationPhone || ""}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        collabNotificationPhone: e.target.value,
+                      })
+                    }
+                    className="w-full bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue"
+                  />
+                  <span className="text-[11px] text-text-secondary mt-1 block">
+                    Notified automatically when a lead replies with partnership / collab intent.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-text-primary mb-1">
+                    HR / Job Applicant Alert Phone
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +91 9876543210"
+                    value={workflowSettings.jobNotificationPhone || ""}
+                    onChange={(e) =>
+                      setWorkflowSettings({
+                        ...workflowSettings,
+                        jobNotificationPhone: e.target.value,
+                      })
+                    }
+                    className="w-full bg-bg-secondary/60 border border-border-main text-text-primary text-sm rounded-xl px-3 py-2 outline-none focus:border-pilot-blue"
+                  />
+                  <span className="text-[11px] text-text-secondary mt-1 block">
+                    Target HR contact notified when leads are categorized as Job Seekers.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
       )}
 
       {showEditLimitModal && (

@@ -121,13 +121,14 @@ function TargetIntelligenceRoute({ children }) {
 }
 
 function ManagerRoute({ children }) {
-  const { isSalesPerson, isManager, currentUser } = useAuth();
+  const { isManager, currentUser } = useAuth();
+  const roleLower = String(currentUser?.role || "").toLowerCase();
   const isAuthorized =
-    !isSalesPerson &&
-    (isManager ||
-      currentUser?.role === "Sales Manager" ||
-      currentUser?.role === "Super Admin" ||
-      currentUser?.isOrgOwner);
+    isManager ||
+    Boolean(currentUser?.isOrgOwner) ||
+    roleLower === "sales manager" ||
+    roleLower === "super admin" ||
+    roleLower === "super_admin";
 
   if (!isAuthorized) {
     return <Navigate to="/dashboard" replace />;
@@ -284,6 +285,10 @@ export default function App() {
                   <BillingAdmin />
                 </ManagerRoute>
               }
+            />
+            <Route
+              path="/organization-profile"
+              element={<Navigate to="/organization" replace />}
             />
             <Route path="/salesperson/:id" element={<SalesPersonDetails />} />
             <Route

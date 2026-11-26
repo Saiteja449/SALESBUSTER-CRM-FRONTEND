@@ -266,24 +266,41 @@ async function submitLeadToCRM(formData) {
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* ── HEADER BANNER ──────────────────────────────────────────────── */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-pilot-blue/15 via-indigo-600/10 to-bg-card border border-pilot-blue/30 shadow-sm relative overflow-hidden">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10">
-          <div className="space-y-1.5">
+      <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-[#E6F3F7] via-sky-500/5 to-bg-card dark:from-[#154C60]/20 dark:via-pilot-blue/10 dark:to-bg-card border border-[#154C60]/20 shadow-xs relative overflow-hidden">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5 relative z-10">
+          <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-pilot-blue text-white shadow-xs">
-                <Globe size={11} className="animate-spin" style={{ animationDuration: "12s" }} />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#154C60] text-white shadow-2xs">
+                <Globe size={13} className="shrink-0" />
                 External Integrations
               </span>
-              <span className="text-[11px] font-bold text-text-secondary">
-                REST APIs & Webhooks
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-bg-card border border-border-main text-text-secondary">
+                REST APIs &amp; Webhooks
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
-              Website Lead Capture & Status Update Webhook
+              Website Lead Capture &amp; Status Update Webhook
             </h2>
-            <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
-              Connect external contact forms to automatically capture incoming leads in your CRM, and use our secured status webhook to update lead stages directly using the customer's phone number.
+            <p className="text-xs sm:text-sm text-text-secondary max-w-3xl leading-relaxed">
+              Connect external contact forms to automatically ingest incoming leads into your CRM pipeline, and use the secured status webhook to sync pipeline stages directly via customer mobile numbers.
             </p>
+          </div>
+
+          <div className="shrink-0 flex items-center gap-3">
+            <div className="p-3.5 rounded-2xl bg-bg-card border border-border-main shadow-2xs flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                <ShieldCheck size={20} />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-text-primary flex items-center gap-1.5">
+                  <span>Endpoints Live</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                </div>
+                <div className="text-[11px] text-text-secondary">
+                  Secured with SHA-256 Secret
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
