@@ -18,7 +18,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 export default function PaymentStatus() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, fetchOrganization } = useAuth();
 
   const orderId = searchParams.get("order_id");
 
@@ -50,6 +50,9 @@ export default function PaymentStatus() {
         if (currentStatus === "PAID") {
           setStatus("PAID");
           setLoading(false);
+          if (typeof fetchOrganization === "function") {
+            fetchOrganization().catch(() => {});
+          }
         } else if (currentStatus === "ACTIVE" || currentStatus === "PENDING") {
           setStatus("ACTIVE");
           // If still pending, auto-poll up to 5 times (waiting for Cashfree webhook/capture)
@@ -140,10 +143,28 @@ export default function PaymentStatus() {
                   {orderData.orderId}
                 </span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500 dark:text-slate-400">Amount Paid</span>
-                <span className="text-lg font-bold text-slate-900 dark:text-white">
-                  ₹{Number(orderData.orderAmount || 0).toLocaleString("en-IN")}
+              {orderData.baseAmount ? (
+                <>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500 dark:text-slate-400">Base Amount</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      ₹{Number(orderData.baseAmount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500 dark:text-slate-400">{orderData.gstRate ?? 18}% GST</span>
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                      ₹{Number(orderData.gstAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </>
+              ) : null}
+              <div className="flex justify-between items-center border-t border-slate-200 dark:border-slate-700/60 pt-2">
+                <span className="font-medium text-slate-700 dark:text-slate-300">
+                  {status === "PAID" ? "Total Amount Paid" : "Total Amount Due"}
+                </span>
+                <span className="text-lg font-black text-slate-900 dark:text-white">
+                  ₹{Number(orderData.orderAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                 </span>
               </div>
               <div className="flex justify-between items-center">
@@ -188,6 +209,14 @@ export default function PaymentStatus() {
                 >
                   View Subscription & Seats
                 </button>
+                <a
+                  href={`${API_ENDPOINTS.PAYMENT.ORDER_STATUS(orderData?.orderId || orderId).replace("/order/", "/public/order/")}/invoice`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 px-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-sm font-semibold text-center transition-colors"
+                >
+                  Download Tax Invoice (PDF)
+                </a>
               </>
             ) : status === "ACTIVE" ? (
               <>

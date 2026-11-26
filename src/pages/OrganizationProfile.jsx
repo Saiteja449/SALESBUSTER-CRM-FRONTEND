@@ -757,6 +757,13 @@ export default function OrganizationProfile() {
   const [activeTab, setActiveTab] = useState("wizard");
   const [currentStep, setCurrentStep] = useState(1);
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [checkoutInitialTab, setCheckoutInitialTab] = useState("plans");
+  const [checkoutInitialSelection, setCheckoutInitialSelection] = useState(null);
+  const openCheckout = (tab = "plans", selection = null) => {
+    setCheckoutInitialTab(tab);
+    setCheckoutInitialSelection(selection);
+    setCheckoutModalOpen(true);
+  };
   const stepperScrollRef = useRef(null);
 
   useEffect(() => {
@@ -2744,11 +2751,19 @@ export default function OrganizationProfile() {
             <div className="pt-3 border-t border-border-main/50 flex gap-2">
               <button
                 type="button"
-                onClick={() => setCheckoutModalOpen(true)}
+                onClick={() => openCheckout("plans")}
                 className="flex-1 py-2 px-3 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <Zap size={13} />
                 <span>Upgrade / Renew</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openCheckout("extra_reps")}
+                className="py-2 px-3 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs transition-colors cursor-pointer"
+                title="Purchase Additional Sales Rep Seats"
+              >
+                + Add Reps
               </button>
               <button
                 type="button"
@@ -2829,13 +2844,19 @@ export default function OrganizationProfile() {
                   Bulk messaging, template sync, & audience batches
                 </div>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                org.addons?.whatsappCampaigns
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "bg-slate-500/10 text-slate-500"
-              }`}>
-                {org.addons?.whatsappCampaigns ? "Active" : "Not Active"}
-              </span>
+              {org.addons?.whatsappCampaigns ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
+                  Active
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openCheckout("addons", "whatsapp_campaigns")}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
+                >
+                  Unlock
+                </button>
+              )}
             </div>
 
             {/* BI Analyst Add-on */}
@@ -2849,13 +2870,19 @@ export default function OrganizationProfile() {
                   AI CRM intelligence & Multimodal Live voice analytics
                 </div>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                org.addons?.biAnalyst
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "bg-slate-500/10 text-slate-500"
-              }`}>
-                {org.addons?.biAnalyst ? "Active" : "Not Active"}
-              </span>
+              {org.addons?.biAnalyst ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
+                  Active
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openCheckout("addons", "bi_analyst")}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
+                >
+                  Unlock
+                </button>
+              )}
             </div>
 
             <div className="flex items-center justify-between p-3 rounded-2xl bg-bg-secondary/40 border border-border-main/50">
@@ -2868,15 +2895,30 @@ export default function OrganizationProfile() {
                   Natural language ICP discovery, match scoring & CRM lead import
                 </div>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                org.addons?.targetIntelligence
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "bg-slate-500/10 text-slate-500"
-              }`}>
-                {org.addons?.targetIntelligence ? "Active" : "Not Active"}
-              </span>
+              {org.addons?.targetIntelligence ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
+                  Active
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openCheckout("addons", "target_intelligence")}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
+                >
+                  Unlock
+                </button>
+              )}
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => openCheckout("addons")}
+            className="w-full py-2 px-3 rounded-xl bg-pilot-blue/10 hover:bg-pilot-blue/20 text-pilot-blue font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Purchase Features &amp; Add-ons</span>
+          </button>
 
           <div className="flex items-start gap-2 p-2.5 rounded-xl bg-bg-secondary/50 border border-border-main">
             <Info className="w-3.5 h-3.5 text-text-secondary shrink-0 mt-0.5" />
@@ -7126,7 +7168,8 @@ export default function OrganizationProfile() {
       <CheckoutModal
         isOpen={checkoutModalOpen}
         onClose={() => setCheckoutModalOpen(false)}
-        initialTab="plans"
+        initialTab={checkoutInitialTab}
+        initialSelection={checkoutInitialSelection}
         onSuccess={() => {
           setCheckoutModalOpen(false);
           if (fetchOrganization) fetchOrganization();

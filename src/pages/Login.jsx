@@ -1,5 +1,7 @@
 import React, { useState } from "react";
+import axios from "axios";
 import { useNavigate, useLocation, Navigate } from "react-router-dom";
+import { API_ENDPOINTS } from "../utils/constants.js";
 import {
   Mail,
   Lock,
@@ -14,7 +16,7 @@ import {
 import { useAuth } from "../context/AuthContext.jsx";
 import crmLogo from "../assets/images/Logo.png";
 
-export default function Login() {
+export default function Login({ initialForgot = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, isAuthenticated } = useAuth();
@@ -32,7 +34,11 @@ export default function Login() {
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [showForgotModal, setShowForgotModal] = useState(initialForgot);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+  const [forgotSuccess, setForgotSuccess] = useState("");
 
   if (isAuthenticated) {
     return <Navigate to={from} replace />;
@@ -523,41 +529,87 @@ export default function Login() {
               </button>
             </div>
 
-            <div className="text-xs sm:text-sm text-slate-600 space-y-2.5 leading-relaxed">
-              <p>
-                For security reasons, password resets are managed directly within your organization's CRM workspace.
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setForgotError("");
+                setForgotSuccess("");
+                if (!forgotEmail.trim()) {
+                  setForgotError("Please enter your registered email address.");
+                  return;
+                }
+                try {
+                  setForgotLoading(true);
+                  const res = await axios.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, {
+                    email: forgotEmail.trim(),
+                  });
+                  setForgotSuccess(
+                    res.data?.message ||
+                      "If an account exists with this email, a password reset link has been sent."
+                  );
+                } catch (err) {
+                  setForgotError(
+                    err.response?.data?.message ||
+                      "Failed to send reset link. Please try again."
+                  );
+                } finally {
+                  setForgotLoading(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Enter your registered CRM email address and we will send you a password reset link (valid for 15 minutes).
               </p>
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5">
-                <p className="font-semibold text-slate-800">
-                  How to regain access:
-                </p>
-                <ul className="list-disc list-inside space-y-1 text-slate-600">
-                  <li>
-                    <strong>Sales Representatives:</strong> Ask your Sales Manager or Organization Owner to reset your password via Organization Profile &gt; Team Members.
-                  </li>
-                  <li>
-                    <strong>Organization Owners:</strong> If you are the owner and need credential recovery, please email support at{" "}
-                    <a
-                      href="mailto:support@salesbuster.ai"
-                      className="text-[#28a0a4] font-semibold hover:underline"
-                    >
-                      support@salesbuster.ai
-                    </a>
-                    .
-                  </li>
-                </ul>
-              </div>
-            </div>
 
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowForgotModal(false)}
-                className="px-4 py-2 bg-[#28a0a4] hover:bg-[#1e8b90] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#28a0a4] focus-visible:outline-none"
-              >
-                Understood
-              </button>
-            </div>
+              {forgotError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{forgotError}</span>
+                </div>
+              )}
+
+              {forgotSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{forgotSuccess}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Registered Email *
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#28a0a4]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-1 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="px-4 py-2 bg-[#28a0a4] hover:bg-[#1e8b90] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {forgotLoading ? "Sending..." : "Send Reset Link"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

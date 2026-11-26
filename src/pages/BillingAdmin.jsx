@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Copy,
   Check,
+  FileDown,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -53,6 +54,15 @@ export default function BillingAdmin() {
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [checkoutInitialTab, setCheckoutInitialTab] = useState("plans");
 
+  // Pricing & GST Configuration State
+  const [pricingSettings, setPricingSettings] = useState({
+    gstRate: 18,
+    extraRepMonthlyPriceYearly: 899,
+    extraRepMonthlyPriceQuarterly: 1199,
+  });
+  const [savingPricing, setSavingPricing] = useState(false);
+  const [pricingFeedback, setPricingFeedback] = useState(null);
+
   const getAuthToken = () => {
     return (
       localStorage.getItem("salesbuster_token") ||
@@ -81,12 +91,13 @@ export default function BillingAdmin() {
       });
 
       if (res.data?.success) {
-        setOrders(res.data.orders || []);
-        if (res.data.metrics) {
-          setMetrics(res.data.metrics);
+        const payload = res.data.data || res.data;
+        setOrders(payload.orders || []);
+        if (payload.metrics) {
+          setMetrics(payload.metrics);
         }
-        if (res.data.pagination) {
-          setPagination(res.data.pagination);
+        if (payload.pagination) {
+          setPagination(payload.pagination);
         }
       }
     } catch (err) {
@@ -99,6 +110,57 @@ export default function BillingAdmin() {
   useEffect(() => {
     fetchOrdersAndMetrics(1);
   }, [statusFilter]);
+
+  useEffect(() => {
+    const fetchPricing = async () => {
+      try {
+        const token = getAuthToken();
+        const res = await axios.get(API_ENDPOINTS.PAYMENT.ADMIN_PRICING_SETTINGS, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.data?.success && res.data?.settings) {
+          setPricingSettings({
+            gstRate: res.data.settings.gstRate ?? 18,
+            extraRepMonthlyPriceYearly: res.data.settings.extraRepMonthlyPriceYearly ?? 899,
+            extraRepMonthlyPriceQuarterly: res.data.settings.extraRepMonthlyPriceQuarterly ?? 1199,
+          });
+        }
+      } catch (err) {
+        console.warn("[BillingAdmin] Pricing settings fetch warning:", err.message);
+      }
+    };
+    fetchPricing();
+  }, []);
+
+  const handleSavePricingSettings = async (e) => {
+    e.preventDefault();
+    try {
+      setSavingPricing(true);
+      setPricingFeedback(null);
+      const token = getAuthToken();
+      const res = await axios.put(
+        API_ENDPOINTS.PAYMENT.ADMIN_PRICING_SETTINGS,
+        {
+          gstRate: Number(pricingSettings.gstRate),
+          extraRepMonthlyPriceYearly: Number(pricingSettings.extraRepMonthlyPriceYearly),
+          extraRepMonthlyPriceQuarterly: Number(pricingSettings.extraRepMonthlyPriceQuarterly),
+        },
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      if (res.data?.success) {
+        setPricingFeedback({ type: "success", text: res.data.message || "Pricing & GST settings saved." });
+      } else {
+        setPricingFeedback({ type: "error", text: res.data?.message || "Failed to save settings." });
+      }
+    } catch (err) {
+      setPricingFeedback({
+        type: "error",
+        text: err.response?.data?.message || "Failed to update pricing settings.",
+      });
+    } finally {
+      setSavingPricing(false);
+    }
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -452,6 +514,44 @@ export default function BillingAdmin() {
                         />
                         <span>Verify</span>
                       </button>
+                      {ord.orderStatus === "PAID" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const token = getAuthToken();
+                              const res = await axios.get(
+                                API_ENDPOINTS.PAYMENT.INVOICE(ord.orderId),
+                                {
+                                  responseType: "blob",
+                                  headers: token ? { Authorization: `Bearer ${token}` } : {},
+                                }
+                              );
+                              const contentType = res.headers?.["content-type"] || "";
+                              if (!contentType.includes("application/pdf")) {
+                                throw new Error("Server did not return a valid PDF document.");
+                              }
+                              const blobUrl = window.URL.createObjectURL(
+                                new Blob([res.data], { type: "application/pdf" })
+                              );
+                              const a = document.createElement("a");
+                              a.href = blobUrl;
+                              a.download = `Invoice_${ord.orderId}.pdf`;
+                              document.body.appendChild(a);
+                              a.click();
+                              a.remove();
+                              window.URL.revokeObjectURL(blobUrl);
+                            } catch (err) {
+                              console.error("Failed to download invoice PDF:", err);
+                            }
+                          }}
+                          className="ml-1.5 px-2.5 py-1 text-[11px] font-bold rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          title="Download PDF Tax Invoice"
+                        >
+                          <FileDown className="w-3 h-3" />
+                          <span>Invoice</span>
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))

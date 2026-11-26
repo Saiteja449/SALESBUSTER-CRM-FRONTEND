@@ -157,9 +157,10 @@ const getAuthToken = () => {
  * 3. Launches payment modal/redirect
  */
 export const initiateCashfreeCheckout = async ({
-  purpose = "plan", // "plan" | "addon"
+  purpose = "plan", // "plan" | "addon" | "extra_reps"
   planId,
   addonType,
+  additionalReps = 0,
   clientAmount,
   customerDetails = {},
   orderNote = "",
@@ -179,9 +180,10 @@ export const initiateCashfreeCheckout = async ({
 
   // 2. Call SalesBuster backend to generate order
   const payload = {
-    purpose,
+    purpose: purpose === "plan" ? "subscription" : purpose,
     planId: planId || undefined,
     addonType: addonType || undefined,
+    additionalReps: Number(additionalReps) || 0,
     orderAmount: clientAmount,
     orderNote,
     customerDetails: {
@@ -205,16 +207,21 @@ export const initiateCashfreeCheckout = async ({
     throw new Error(response.data?.message || "Failed to create payment session.");
   }
 
-  const { paymentSessionId, orderId } = response.data.order;
+  const { paymentSessionId, orderId, environment } = response.data.order;
+
+  const resolvedMode =
+    (environment || response.data.environment || mode || "sandbox").toLowerCase() === "production"
+      ? "production"
+      : "sandbox";
 
   // 3. Load Cashfree SDK v3
   const Cashfree = await loadCashfreeScript();
   const cashfreeInstance = new Cashfree({
-    mode,
+    mode: resolvedMode,
   });
 
   // 4. Trigger Cashfree Web Checkout (using self redirect or popup checkout)
-  cashfreeInstance.checkout({
+  await cashfreeInstance.checkout({
     paymentSessionId,
     redirectTarget: "_self",
   });

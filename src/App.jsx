@@ -14,6 +14,7 @@ import RootProvider from "./context/RootProvider.jsx";
 import useThemeStore from "./store/themeStore.js";
 
 import Login from "./pages/Login.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Leads from "./pages/Leads.jsx";
 import LeadDetails from "./pages/LeadDetails.jsx";
@@ -241,6 +242,15 @@ export default function App() {
               </PublicRoute>
             }
           />
+          <Route
+            path="/forgot-password"
+            element={
+              <PublicRoute>
+                <Login initialForgot={true} />
+              </PublicRoute>
+            }
+          />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/marketing-roi" element={<MarketingROI />} />

@@ -241,6 +241,7 @@ export default function Leads() {
   const sources = [
     "Email",
     "WhatsApp",
+    "Instagram",
     "Meta Ads",
     "Website Form",
     "Website Chat",
@@ -1398,19 +1399,27 @@ export default function Leads() {
 
                       {/* 3. Source */}
                       <td className="px-4 py-3.5">
-                        <Badge
-                          colorClass={
-                            lead.source === "Website Chat"
-                              ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30"
-                              : lead.source === "WhatsApp"
-                                ? "bg-green-500/15 text-green-600 dark:text-green-400 border border-green-500/30"
-                                : lead.source === "Meta Ads"
-                                  ? "bg-pink-500/15 text-pink-600 dark:text-pink-400 border border-pink-500/30"
-                                  : "bg-brand-secondary/40 text-brand-primary border border-brand-secondary/60"
-                          }
-                        >
-                          {lead.source || "Direct"}
-                        </Badge>
+                        {(() => {
+                          const isIgSource =
+                            lead.source?.toLowerCase().includes("instagram") ||
+                            Boolean(lead.instagramIgsid || lead.instagramUsername);
+                          const displaySource = isIgSource ? "Instagram" : lead.source || "Direct";
+                          return (
+                            <Badge
+                              colorClass={
+                                displaySource === "Website Chat"
+                                  ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30"
+                                  : displaySource === "WhatsApp"
+                                    ? "bg-green-500/15 text-green-600 dark:text-green-400 border border-green-500/30"
+                                    : displaySource === "Instagram" || displaySource === "Meta Ads"
+                                      ? "bg-pink-500/15 text-pink-600 dark:text-pink-400 border border-pink-500/30"
+                                      : "bg-brand-secondary/40 text-brand-primary border border-brand-secondary/60"
+                              }
+                            >
+                              {displaySource}
+                            </Badge>
+                          );
+                        })()}
                       </td>
 
                       {/* 4. Status (Multi-modal) */}

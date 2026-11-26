@@ -36,6 +36,9 @@ import {
   Filter,
   Paperclip,
   Smartphone,
+  Mail,
+  MailOpen,
+  MailCheck,
 } from "lucide-react";
 import { socket } from "../utils/socket.js";
 import { API_ENDPOINTS, BACKEND_URL } from "../utils/constants.js";
@@ -78,6 +81,110 @@ const InstagramCommentIcon = ({ className = "w-4 h-4" }) => (
     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
   </svg>
 );
+
+const isSameConversation = (a, b) => {
+  if (!a || !b) return false;
+  const aId = String(a.id || a._id || "");
+  const bId = String(b.id || b._id || "");
+  if (aId && bId && aId === bId) return true;
+
+  const isAIg = a.channel?.startsWith("instagram");
+  const isBIg = b.channel?.startsWith("instagram");
+  if (isAIg || isBIg) {
+    const aIgsid = a.instagramIgsid || a.igsid;
+    const bIgsid = b.instagramIgsid || b.igsid;
+    if (
+      aIgsid &&
+      bIgsid &&
+      !String(aIgsid).startsWith("commenter_") &&
+      !String(bIgsid).startsWith("commenter_") &&
+      String(aIgsid) === String(bIgsid)
+    ) {
+      return true;
+    }
+
+    const aContactId = String(a.instagramContactId || a.contactId || "");
+    const bContactId = String(b.instagramContactId || b.contactId || "");
+    if (aContactId && bContactId && aContactId === bContactId) return true;
+
+    // Check allContactIds array if present from backend
+    if (Array.isArray(a.allContactIds) && bContactId && a.allContactIds.includes(bContactId)) return true;
+    if (Array.isArray(b.allContactIds) && aContactId && b.allContactIds.includes(aContactId)) return true;
+    if (Array.isArray(a.allContactIds) && b.id && a.allContactIds.includes(String(b.id))) return true;
+    if (Array.isArray(b.allContactIds) && a.id && b.allContactIds.includes(String(a.id))) return true;
+
+    const aUname = (a.instagramUsername || a.username)?.toLowerCase()?.trim();
+    const bUname = (b.instagramUsername || b.username)?.toLowerCase()?.trim();
+    if (
+      aUname &&
+      bUname &&
+      aUname !== "instagram_user" &&
+      aUname !== "instagram user" &&
+      aUname !== "unknown" &&
+      aUname === bUname
+    ) {
+      return true;
+    }
+
+    const aName = (a.customerName || a.name)?.toLowerCase()?.trim();
+    const bName = (b.customerName || b.name)?.toLowerCase()?.trim();
+    if (
+      aName &&
+      bName &&
+      aName !== "instagram user" &&
+      bName !== "instagram user" &&
+      aName !== "unknown" &&
+      bName !== "unknown" &&
+      aName === bName
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  const aLeadId = String(a.leadId?._id || a.leadId?.id || (typeof a.leadId === "string" ? a.leadId : ""));
+  const bLeadId = String(b.leadId?._id || b.leadId?.id || (typeof b.leadId === "string" ? b.leadId : ""));
+  if (aLeadId && bLeadId && aLeadId === bLeadId) return true;
+
+  const aPhone = (a.leadId?.phone || a.phone || "").replace(/\D/g, "");
+  const bPhone = (b.leadId?.phone || b.phone || "").replace(/\D/g, "");
+  if (aPhone && bPhone && aPhone === bPhone) return true;
+
+  return false;
+};
+
+const getCanonicalKey = (conv) => {
+  if (!conv) return "unknown";
+  if (conv.channel?.startsWith("instagram")) {
+    const cname = (conv.customerName || conv.name)?.toLowerCase()?.trim();
+    if (cname && cname !== "instagram user" && cname !== "unknown") {
+      return `ig_name_${cname}`;
+    }
+
+    const uname = (conv.instagramUsername || conv.username)?.toLowerCase()?.trim();
+    if (uname && uname !== "instagram user" && uname !== "instagram_user" && uname !== "unknown") {
+      return `ig_user_${uname}`;
+    }
+
+    const igsid = conv.instagramIgsid || conv.igsid;
+    if (igsid && !String(igsid).startsWith("commenter_")) {
+      return `ig_igsid_${igsid}`;
+    }
+
+    const contactId = conv.instagramContactId || conv.contactId;
+    if (contactId) {
+      return `ig_contact_${contactId}`;
+    }
+
+    return `ig_id_${conv.id || conv._id}`;
+  }
+  const leadId = conv.leadId?._id || conv.leadId?.id || (typeof conv.leadId === "string" ? conv.leadId : null);
+  if (leadId) return `wa_lead_${leadId}`;
+  const phone = (conv.leadId?.phone || conv.phone || "").replace(/\D/g, "");
+  if (phone) return `wa_phone_${phone}`;
+  return `wa_id_${conv.id || conv._id}`;
+};
 
 export default function WhatsAppChat() {
   const { currentUser, organization, allUsers } = useAuth();
@@ -395,12 +502,56 @@ export default function WhatsAppChat() {
       fetchConversations();
     });
 
+    socket.on("conversation_read_status", (data) => {
+      setConversations((prev) =>
+        prev.map((c) => {
+          const isMatch =
+            (data.contactId && (String(c.instagramContactId) === String(data.contactId) || String(c.id) === String(data.contactId) || String(c._id) === String(data.contactId))) ||
+            (data.igsid && (String(c.instagramIgsid) === String(data.igsid) || String(c.igsid) === String(data.igsid))) ||
+            (data.leadId && (String(c.leadId?._id || c.leadId?.id || c.leadId) === String(data.leadId))) ||
+            isSameConversation(c, data);
+          return isMatch ? { ...c, unreadCount: data.unreadCount } : c;
+        })
+      );
+      setSelectedConv((prev) => {
+        if (!prev) return prev;
+        const isMatch =
+          (data.contactId && (String(prev.instagramContactId) === String(data.contactId) || String(prev.id) === String(data.contactId) || String(prev._id) === String(data.contactId))) ||
+          (data.igsid && (String(prev.instagramIgsid) === String(data.igsid) || String(prev.igsid) === String(data.igsid))) ||
+          (data.leadId && (String(prev.leadId?._id || prev.leadId?.id || prev.leadId) === String(data.leadId))) ||
+          isSameConversation(prev, data);
+        return isMatch ? { ...prev, unreadCount: data.unreadCount } : prev;
+      });
+    });
+
+    socket.on("conversation_read", (data) => {
+      setConversations((prev) =>
+        prev.map((c) => {
+          const isMatch =
+            (data.contactId && (String(c.instagramContactId) === String(data.contactId) || String(c.id) === String(data.contactId) || String(c._id) === String(data.contactId))) ||
+            (data.igsid && (String(c.instagramIgsid) === String(data.igsid) || String(c.igsid) === String(data.igsid))) ||
+            isSameConversation(c, data);
+          return isMatch ? { ...c, unreadCount: 0 } : c;
+        })
+      );
+      setSelectedConv((prev) => {
+        if (!prev) return prev;
+        const isMatch =
+          (data.contactId && (String(prev.instagramContactId) === String(data.contactId) || String(prev.id) === String(data.contactId) || String(prev._id) === String(data.contactId))) ||
+          (data.igsid && (String(prev.instagramIgsid) === String(data.igsid) || String(prev.igsid) === String(data.igsid))) ||
+          isSameConversation(prev, data);
+        return isMatch ? { ...prev, unreadCount: 0 } : prev;
+      });
+    });
+
     return () => {
       socket.off("whatsapp_status");
       socket.off("conversation_updated");
       socket.off("ai_status_updated");
       socket.off("organization_updated");
       socket.off("instagram_new_message");
+      socket.off("conversation_read_status");
+      socket.off("conversation_read");
     };
   }, [orgId, isManager, isSalesRep, currentUser?.id, currentUser?._id]);
 
@@ -432,15 +583,7 @@ export default function WhatsAppChat() {
 
     // Reset unread count locally when active chat changes
     setConversations((prev) =>
-      prev.map((c) => {
-        const isMatch =
-          (selectedConv.id && (c.id === selectedConv.id || c._id === selectedConv.id)) ||
-          (selectedConv._id && (c.id === selectedConv._id || c._id === selectedConv._id)) ||
-          (selectedConv.instagramContactId && c.instagramContactId === selectedConv.instagramContactId) ||
-          (selectedConv.instagramIgsid && c.instagramIgsid === selectedConv.instagramIgsid) ||
-          (currentLeadId && (c.leadId?._id === currentLeadId || c.leadId?.id === currentLeadId));
-        return isMatch ? { ...c, unreadCount: 0 } : c;
-      })
+      prev.map((c) => (isSameConversation(c, selectedConv) ? { ...c, unreadCount: 0 } : c))
     );
 
     return () => {
@@ -561,97 +704,64 @@ export default function WhatsAppChat() {
       const igList = Array.isArray(igRaw) ? igRaw : [];
       const formattedIgList = igList.map((c) => ({
         ...c,
-        channel: "instagram",
+        channel: c.channel || "instagram",
       }));
 
-      // 1. Smart Merge: formattedWaList has full Conversation documents (with unreadCount, channel, etc.)
-      // formattedIgList has InstagramContact documents from Meta
-      const mergedList = [...formattedWaList];
+      // 1. Group & Merge all incoming records into unified conversations
+      const rawCombined = [...formattedWaList, ...formattedIgList];
+      const conversationMap = new Map();
 
-      for (const ig of formattedIgList) {
-        const igContactId = String(ig.id || ig._id || "");
-        const igsid = ig.igsid ? String(ig.igsid) : null;
-        const igUsername = (ig.username || ig.instagramUsername)?.toLowerCase()?.trim();
-        const igLeadId = ig.leadId?._id || ig.leadId?.id || (typeof ig.leadId === "string" ? ig.leadId : null);
-
-        // Find if this Instagram contact is already represented in mergedList
-        const existingConv = mergedList.find((c) => {
-          if (c.channel?.startsWith("instagram")) {
-            if (c.instagramContactId && String(c.instagramContactId) === igContactId) return true;
-            if (String(c.id || c._id) === igContactId) return true;
-            if (c.instagramIgsid && igsid && String(c.instagramIgsid) === igsid) return true;
-            if (c.igsid && igsid && String(c.igsid) === igsid) return true;
-            if (igUsername && c.instagramUsername && c.instagramUsername.toLowerCase().trim() === igUsername) return true;
-            if (igUsername && c.username && c.username.toLowerCase().trim() === igUsername) return true;
-            if (igLeadId && c.leadId && String(c.leadId?._id || c.leadId?.id || c.leadId) === String(igLeadId)) return true;
+      for (const item of rawCombined) {
+        let matchKey = null;
+        for (const [key, existing] of conversationMap.entries()) {
+          if (isSameConversation(existing, item) || getCanonicalKey(existing) === getCanonicalKey(item)) {
+            matchKey = key;
+            break;
           }
-          return false;
-        });
+        }
 
-        if (existingConv) {
-          // Enrich existing Conversation document without duplicating it
-          existingConv.instagramContactId = existingConv.instagramContactId || igContactId;
-          existingConv.instagramIgsid = existingConv.instagramIgsid || igsid;
-          existingConv.username = existingConv.username || ig.username;
-          existingConv.instagramUsername = existingConv.instagramUsername || ig.username;
-          existingConv.profilePic = existingConv.profilePic || ig.profilePic;
-          if (!existingConv.customerName || existingConv.customerName === "Instagram User") {
-            existingConv.customerName = ig.customerName || ig.name || existingConv.customerName;
-          }
-        } else {
-          // Instagram contact does not have a Conversation document yet, add it
-          mergedList.push({
-            ...ig,
-            channel: ig.channel || "instagram",
-            instagramContactId: igContactId,
-            instagramIgsid: igsid,
+        const canonicalKey = matchKey || getCanonicalKey(item);
+
+        if (!conversationMap.has(canonicalKey)) {
+          conversationMap.set(canonicalKey, {
+            ...item,
+            instagramContactId: item.instagramContactId || item.contactId || item.id || item._id,
+            instagramIgsid: item.instagramIgsid || item.igsid,
+            unreadCount: item.unreadCount || 0,
           });
-        }
-      }
-
-      // 2. Strict Secondary Deduplication Pass (ensures 100% zero duplicate conversations)
-      const seenKeys = new Set();
-      const uniqueList = [];
-
-      for (const conv of mergedList) {
-        let uniqueKey = null;
-
-        if (conv.channel?.startsWith("instagram")) {
-          const igsid = conv.instagramIgsid || conv.igsid;
-          const contactId = conv.instagramContactId || (conv.channel === "instagram" ? conv.id || conv._id : null);
-          const uname = (conv.instagramUsername || conv.username)?.toLowerCase()?.trim();
-
-          if (igsid) {
-            uniqueKey = `ig_igsid_${igsid}`;
-          } else if (contactId) {
-            uniqueKey = `ig_contact_${contactId}`;
-          } else if (uname) {
-            uniqueKey = `ig_user_${uname}`;
-          } else {
-            uniqueKey = `ig_id_${conv.id || conv._id}`;
-          }
         } else {
-          const leadId = conv.leadId?._id || conv.leadId?.id || (typeof conv.leadId === "string" ? conv.leadId : null);
-          const cleanPhone = (conv.leadId?.phone || conv.phone || "").replace(/\D/g, "");
-
-          if (leadId) {
-            uniqueKey = `wa_lead_${leadId}`;
-          } else if (cleanPhone) {
-            uniqueKey = `wa_phone_${cleanPhone}`;
-          } else {
-            uniqueKey = `wa_id_${conv.id || conv._id}`;
+          const existing = conversationMap.get(canonicalKey);
+          existing.instagramContactId = existing.instagramContactId || item.instagramContactId || item.contactId || item.id || item._id;
+          existing.instagramIgsid = existing.instagramIgsid || item.instagramIgsid || item.igsid;
+          existing.igsid = existing.igsid || item.igsid || existing.instagramIgsid;
+          existing.username = existing.username || item.username;
+          existing.instagramUsername = existing.instagramUsername || item.instagramUsername || item.username;
+          existing.profilePic = existing.profilePic || item.profilePic;
+          if (!existing.customerName || existing.customerName === "Instagram User" || existing.customerName === "Unknown") {
+            existing.customerName = item.customerName || item.name || existing.customerName;
+          }
+          if (!existing.leadId && item.leadId) {
+            existing.leadId = item.leadId;
+            existing.isLead = true;
+          }
+          if (Array.isArray(item.allContactIds)) {
+            existing.allContactIds = Array.from(new Set([...(existing.allContactIds || []), ...item.allContactIds]));
+          }
+          if (Array.isArray(item.allIgsids)) {
+            existing.allIgsids = Array.from(new Set([...(existing.allIgsids || []), ...item.allIgsids]));
+          }
+          if (item.channel === "instagram_comment" || existing.channel === "instagram_comment") {
+            existing.channel = "instagram_comment";
+          }
+          existing.unreadCount = Math.max(existing.unreadCount || 0, item.unreadCount || 0);
+          if (new Date(item.lastMessageTime || 0) > new Date(existing.lastMessageTime || 0)) {
+            existing.lastMessage = item.lastMessage;
+            existing.lastMessageTime = item.lastMessageTime;
           }
         }
-
-        if (seenKeys.has(uniqueKey)) {
-          continue;
-        }
-
-        seenKeys.add(uniqueKey);
-        uniqueList.push(conv);
       }
 
-      const list = uniqueList.sort(
+      const list = Array.from(conversationMap.values()).sort(
         (a, b) => new Date(b.lastMessageTime || 0) - new Date(a.lastMessageTime || 0)
       );
 
@@ -664,20 +774,18 @@ export default function WhatsAppChat() {
 
       setConversations((prev) => {
         if (append && pageNum > 1) {
-          const existingIds = new Set(prev.map((c) => String(c.id || c._id)));
-          const existingIgSids = new Set(
-            prev
-              .filter((c) => c.channel?.startsWith("instagram"))
-              .map((c) => c.instagramIgsid || c.igsid)
-              .filter(Boolean)
-          );
-          const freshItems = list.filter((c) => {
-            if (existingIds.has(String(c.id || c._id))) return false;
-            const igsid = c.instagramIgsid || c.igsid;
-            if (igsid && existingIgSids.has(igsid)) return false;
-            return true;
-          });
-          return [...prev, ...freshItems];
+          const merged = [...prev];
+          for (const item of list) {
+            const idx = merged.findIndex(
+              (c) => isSameConversation(c, item) || getCanonicalKey(c) === getCanonicalKey(item)
+            );
+            if (idx >= 0) {
+              merged[idx] = { ...merged[idx], ...item };
+            } else {
+              merged.push(item);
+            }
+          }
+          return merged;
         }
         return list;
       });
@@ -732,7 +840,12 @@ export default function WhatsAppChat() {
   };
 
   const handleLoadMore = () => {
-    if (hasMore && !loadingMore && !conversationsLoading) {
+    if (
+      hasMore &&
+      !loadingMore &&
+      !conversationsLoading &&
+      (channelFilter === "all" || channelFilter === "whatsapp")
+    ) {
       fetchConversations(page + 1, true);
     }
   };
@@ -740,7 +853,12 @@ export default function WhatsAppChat() {
   const handleConversationScroll = (e) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
     if (scrollHeight - scrollTop - clientHeight < 60) {
-      if (hasMore && !loadingMore && !conversationsLoading) {
+      if (
+        hasMore &&
+        !loadingMore &&
+        !conversationsLoading &&
+        (channelFilter === "all" || channelFilter === "whatsapp")
+      ) {
         handleLoadMore();
       }
     }
@@ -791,9 +909,25 @@ export default function WhatsAppChat() {
   };
 
   const handleSelectConversation = async (conv) => {
-    setSelectedConv(conv);
+    setSelectedConv({ ...conv, unreadCount: 0 });
     setMessagesLoading(true);
     setMessages([]);
+
+    // Clear unread count locally immediately
+    setConversations((prev) =>
+      prev.map((c) => (isSameConversation(c, conv) ? { ...c, unreadCount: 0 } : c))
+    );
+
+    // If conversation had unread messages, notify backend
+    if ((conv.unreadCount || 0) > 0) {
+      if (conv.channel?.startsWith("instagram")) {
+        const contactId = conv.instagramContactId || conv.id || conv._id || conv.igsid;
+        axios.patch(API_ENDPOINTS.INSTAGRAM.MARK_READ(contactId), { unread: false }).catch(() => {});
+      } else {
+        const targetId = conv.leadId?.id || conv.leadId?._id || conv.id || conv._id;
+        axios.patch(API_ENDPOINTS.WHATSAPP.MARK_READ(targetId), { unread: false }).catch(() => {});
+      }
+    }
 
     const lead = conv.leadId;
     if (lead) {
@@ -811,7 +945,7 @@ export default function WhatsAppChat() {
     try {
       let res;
       if (conv.channel === "instagram" || conv.channel === "instagram_comment" || conv.channel === "instagram_dm") {
-        const contactId = conv.instagramContactId || conv.id || conv._id;
+        const contactId = conv.instagramContactId || conv.id || conv._id || conv.igsid;
         res = await axios.get(API_ENDPOINTS.INSTAGRAM.MESSAGES(contactId));
       } else {
         const targetId = conv.leadId?.id || conv.leadId?._id || conv.id || conv._id;
@@ -823,6 +957,35 @@ export default function WhatsAppChat() {
     } catch (err) {
       console.error("Failed to load message logs", err);
       setMessagesLoading(false);
+    }
+  };
+
+  const handleToggleReadStatus = async (conv, e) => {
+    if (e) e.stopPropagation();
+    const targetConv = conv || selectedConv;
+    if (!targetConv) return;
+    const isCurrentlyUnread = (targetConv.unreadCount || 0) > 0;
+    const nextUnread = !isCurrentlyUnread;
+    const nextCount = nextUnread ? 1 : 0;
+
+    // Optimistically update local state across all representations of this conversation
+    setConversations((prev) =>
+      prev.map((c) => (isSameConversation(c, targetConv) ? { ...c, unreadCount: nextCount } : c))
+    );
+    if (selectedConv && isSameConversation(selectedConv, targetConv)) {
+      setSelectedConv((prev) => (prev ? { ...prev, unreadCount: nextCount } : null));
+    }
+
+    try {
+      if (targetConv.channel?.startsWith("instagram")) {
+        const contactId = targetConv.instagramContactId || targetConv.id || targetConv._id || targetConv.igsid;
+        await axios.patch(API_ENDPOINTS.INSTAGRAM.MARK_READ(contactId), { unread: nextUnread });
+      } else {
+        const targetId = targetConv.leadId?.id || targetConv.leadId?._id || targetConv.id || targetConv._id;
+        await axios.patch(API_ENDPOINTS.WHATSAPP.MARK_READ(targetId), { unread: nextUnread });
+      }
+    } catch (err) {
+      console.warn("Failed to toggle read status", err);
     }
   };
 
@@ -1766,12 +1929,15 @@ export default function WhatsAppChat() {
 
                             {/* Unread Message Counter Badge */}
                             {hasUnread && (
-                              <span
-                                className="min-w-5 h-5 px-1.5 flex items-center justify-center bg-[#00a884] text-white text-[10px] font-bold rounded-full shadow-xs shrink-0"
-                                aria-label={`${conv.unreadCount} unread`}
+                              <button
+                                type="button"
+                                onClick={(e) => handleToggleReadStatus(conv, e)}
+                                title="Click to mark as read"
+                                className="min-w-5 h-5 px-1.5 flex items-center justify-center bg-[#00a884] hover:bg-[#008f6f] text-white text-[10px] font-bold rounded-full shadow-xs shrink-0 cursor-pointer transition-colors"
+                                aria-label={`${conv.unreadCount} unread - Click to mark read`}
                               >
                                 {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
-                              </span>
+                              </button>
                             )}
                           </div>
 
@@ -1807,8 +1973,11 @@ export default function WhatsAppChat() {
               </ul>
             )}
 
-            {/* Pagination Load More Controls */}
-            {hasMore && !conversationsLoading && (
+            {/* Pagination Load More Controls (only shown when more paginated chats exist for active tab) */}
+            {hasMore &&
+              !conversationsLoading &&
+              filteredConversations.length > 0 &&
+              (channelFilter === "all" || channelFilter === "whatsapp") && (
               <div className="p-3 text-center border-t border-border-main/40">
                 <button
                   type="button"
@@ -1827,9 +1996,12 @@ export default function WhatsAppChat() {
                 </button>
               </div>
             )}
-            {!hasMore && !conversationsLoading && conversations.length > 0 && totalConversations > 0 && (
+            {(!hasMore || (channelFilter !== "all" && channelFilter !== "whatsapp")) &&
+              !conversationsLoading &&
+              filteredConversations.length > 0 && (
               <div className="py-3 px-4 text-center text-[11px] text-text-secondary border-t border-border-main/20">
-                All {totalConversations} {totalConversations === 1 ? "chat" : "chats"} loaded
+                All {filteredConversations.length}{" "}
+                {filteredConversations.length === 1 ? "chat" : "chats"} loaded
               </div>
             )}
           </div>
@@ -1957,6 +2129,27 @@ export default function WhatsAppChat() {
 
                 {/* Header Action Tools */}
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {/* Mark as Read / Unread Header Button */}
+                  <button
+                    type="button"
+                    onClick={(e) => handleToggleReadStatus(selectedConv, e)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-bg-secondary border border-border-main transition-colors cursor-pointer"
+                    title={(selectedConv.unreadCount || 0) > 0 ? "Mark conversation as read" : "Mark conversation as unread"}
+                    aria-label={(selectedConv.unreadCount || 0) > 0 ? "Mark conversation as read" : "Mark conversation as unread"}
+                  >
+                    {(selectedConv.unreadCount || 0) > 0 ? (
+                      <>
+                        <MailOpen className="w-3.5 h-3.5 text-[#00a884]" />
+                        <span className="hidden sm:inline">Mark Read</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="w-3.5 h-3.5 text-text-secondary" />
+                        <span className="hidden sm:inline">Mark Unread</span>
+                      </>
+                    )}
+                  </button>
+
                   {/* AI Summarize Chat Button */}
                   <button
                     id="summarize-chat-btn"
