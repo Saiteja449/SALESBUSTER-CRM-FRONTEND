@@ -13,12 +13,14 @@ import {
   Headphones,
   ArrowUpRight,
   Lock,
+  ArrowLeft,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
 import crmLogo from "../assets/images/Logo.png";
+import SubscriptionCheckoutFlow from "./payment/SubscriptionCheckoutFlow.jsx";
 
 export default function AccountSuspended() {
   const { organization, logout, fetchOrganization, isSubscriptionExpired, isManager, currentUser } = useAuth();
@@ -26,6 +28,7 @@ export default function AccountSuspended() {
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showRenewal, setShowRenewal] = useState(false);
 
   const orgName = organization?.name || "Workspace";
   const orgEmail = organization?.email || "N/A";
@@ -120,6 +123,42 @@ export default function AccountSuspended() {
       </div>
 
       {/* Main Card Container */}
+      {showRenewal ? (
+        <div className="max-w-6xl w-full relative z-10 space-y-6 text-left py-4">
+          <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => setShowRenewal(false)}
+                aria-label="Back to workspace status"
+                className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-black text-text-primary">
+                  Renew Subscription for {orgName}
+                </h1>
+                <p className="text-xs text-text-secondary mt-0.5">
+                  Select a quarterly or yearly plan to restore full CRM access immediately.
+                </p>
+              </div>
+            </div>
+          </div>
+          <SubscriptionCheckoutFlow
+            initialTab="plans"
+            hasExplicitIntent={true}
+            allowAddonTab={false}
+            allowExtraRepsTab={false}
+            onSuccess={() => {
+              setShowRenewal(false);
+              if (fetchOrganization) fetchOrganization();
+            }}
+            onCancel={() => setShowRenewal(false)}
+            cancelLabel="Back to Workspace Status"
+          />
+        </div>
+      ) : (
       <div className="max-w-2xl w-full bg-white dark:bg-bg-card border border-slate-200 dark:border-border-main rounded-3xl shadow-xl p-6 sm:p-10 text-center relative z-10 transition-all">
         
         {/* Brand Logo Header - Clean, crisp white badge */}
@@ -152,6 +191,15 @@ export default function AccountSuspended() {
         </p>
 
         {/* Data Security & Safety Reassurance Banner - High Contrast and Clear */}
+        {isExpired && !isSuspended && !isInactive && isManager && (
+          <button
+            type="button"
+            onClick={() => setShowRenewal(true)}
+            className="mb-6 rounded-xl bg-teal-700 hover:bg-teal-800 px-6 py-3 font-bold text-white transition-colors cursor-pointer"
+          >
+            Choose quarterly or yearly plan
+          </button>
+        )}
         <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-200 dark:border-emerald-800/80 text-left flex items-start gap-3.5 shadow-xs">
           <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5">
             <ShieldCheck className="w-5 h-5" />
@@ -350,6 +398,7 @@ export default function AccountSuspended() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Logout Confirmation Modal */}
       <LogoutConfirmModal

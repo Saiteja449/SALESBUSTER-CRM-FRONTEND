@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
-import CheckoutModal from "../components/payment/CheckoutModal.jsx";
 import {
   Building2,
   Mail,
@@ -72,6 +71,14 @@ import { API_ENDPOINTS, BACKEND_URL } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 import KBGeneratorPromptCard from "../components/KBGeneratorPromptCard.jsx";
 import IntegrationsTab from "../components/IntegrationsTab.jsx";
+
+const isAddonActiveForOrg = (org, key, now = new Date()) => {
+  const ids = { whatsappCampaigns: "whatsapp_campaigns", biAnalyst: "bi_analyst", targetIntelligence: "target_intelligence" };
+  const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
+  return entitlement
+    ? Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now)
+    : Boolean(org?.addons?.[key]);
+};
 
 // Wizard steps configuration
 const STEPS = [
@@ -756,13 +763,24 @@ export default function OrganizationProfile() {
   // Primary Navigation: "wizard" | "billing"
   const [activeTab, setActiveTab] = useState("wizard");
   const [currentStep, setCurrentStep] = useState(1);
-  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-  const [checkoutInitialTab, setCheckoutInitialTab] = useState("plans");
-  const [checkoutInitialSelection, setCheckoutInitialSelection] = useState(null);
   const openCheckout = (tab = "plans", selection = null) => {
-    setCheckoutInitialTab(tab);
-    setCheckoutInitialSelection(selection);
-    setCheckoutModalOpen(true);
+    if (tab === "addons") {
+      navigate(
+        selection
+          ? `/billing/addons?addon=${encodeURIComponent(selection)}`
+          : "/billing/addons"
+      );
+      return;
+    }
+    if (tab === "extra_reps") {
+      navigate("/billing/seats");
+      return;
+    }
+    navigate(
+      selection
+        ? `/billing/extend?plan=${encodeURIComponent(selection)}`
+        : "/billing/extend"
+    );
   };
   const stepperScrollRef = useRef(null);
 
@@ -1223,7 +1241,7 @@ export default function OrganizationProfile() {
   }, []);
 
   const openQuotaSplitModal = () => {
-    const isBiActive = Boolean(orgData?.addons?.biAnalyst);
+    const isBiActive = isAddonActiveForOrg(orgData, "biAnalyst");
     const existingSplit = aiSettings.dailyAiUsage?.quotaSplit || (isBiActive ? { whatsappAi: 250, calls: 150, biAnalyst: 100 } : { whatsappAi: 300, calls: 200, biAnalyst: 0 });
     setQuotaSplitState({
       whatsappAi: existingSplit.whatsappAi !== undefined ? Number(existingSplit.whatsappAi) : (isBiActive ? 250 : 300),
@@ -1235,7 +1253,7 @@ export default function OrganizationProfile() {
   };
 
   const handleSaveQuotaSplit = async () => {
-    const isBiActive = Boolean(orgData?.addons?.biAnalyst);
+    const isBiActive = isAddonActiveForOrg(orgData, "biAnalyst");
     const whatsapp = Math.max(0, parseInt(quotaSplitState.whatsappAi, 10) || 0);
     const calls = Math.max(0, parseInt(quotaSplitState.calls, 10) || 0);
     const bi = isBiActive ? Math.max(0, parseInt(quotaSplitState.biAnalyst, 10) || 0) : 0;
@@ -2245,7 +2263,7 @@ export default function OrganizationProfile() {
         : whatsappCalls + callsCalls + biCalls;
 
     const quotaLimit = 500;
-    const isBiActive = Boolean(org.addons?.biAnalyst);
+    const isBiActive = isAddonActiveForOrg(org, "biAnalyst");
     const split = dailyUsage.quotaSplit || (isBiActive ? { whatsappAi: 250, calls: 150, biAnalyst: 100 } : { whatsappAi: 300, calls: 200, biAnalyst: 0 });
     const whatsappLimit = Number(split.whatsappAi) !== undefined ? Number(split.whatsappAi) : (isBiActive ? 250 : 300);
     const callsLimit = Number(split.calls) !== undefined ? Number(split.calls) : (isBiActive ? 150 : 200);
@@ -2712,8 +2730,14 @@ export default function OrganizationProfile() {
                 Billing & Commercial Model
               </h3>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pilot-blue/10 text-pilot-blue uppercase">
-              {org.subscriptionPlan || "MONTHLY"}
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                org.isTrial
+                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  : "bg-pilot-blue/10 text-pilot-blue"
+              }`}
+            >
+              {org.isTrial ? "FREE TRIAL" : org.subscriptionPlan || "MONTHLY"}
             </span>
           </div>
 
@@ -2723,29 +2747,46 @@ export default function OrganizationProfile() {
                 Subscription Plan:
               </span>
               <span className="font-bold text-text-primary uppercase">
-                {org.subscriptionPlan
-                  ? `${org.subscriptionPlan} Seat-Wise`
-                  : "Monthly Seat-Wise"}
+                {org.isTrial
+                  ? "3-Day Free Trial"
+                  : org.subscriptionPlan
+                    ? `${org.subscriptionPlan} Seat-Wise`
+                    : "Monthly Seat-Wise"}
               </span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-border-main/50">
               <span className="text-text-secondary">Rate Per Seat:</span>
               <span className="font-bold text-text-primary">
-                ₹{org.pricingPerSeat || 599} /{" "}
-                {org.subscriptionPlan === "annually"
-                  ? "year"
-                  : org.subscriptionPlan === "quarterly"
-                    ? "quarter"
-                    : "month"}
+                {org.isTrial ? (
+                  "₹0 (Free Trial)"
+                ) : (
+                  <>
+                    ₹{org.pricingPerSeat || 599} /{" "}
+                    {org.subscriptionPlan === "annually"
+                      ? "year"
+                      : org.subscriptionPlan === "quarterly"
+                        ? "quarter"
+                        : "month"}
+                  </>
+                )}
               </span>
             </div>
             <div className="flex justify-between py-1.5">
               <span className="text-text-secondary">
-                Current Cycle:
+                {org.isTrial ? "Trial Period:" : "Current Cycle:"}
               </span>
               <span className="font-medium text-text-primary">
-                {formatDate(org.subscriptionStartDate)} &rarr;{" "}
-                {formatDate(org.subscriptionEndDate)}
+                {formatDate(
+                  org.isTrial
+                    ? org.trialStartDate || org.subscriptionStartDate
+                    : org.subscriptionStartDate
+                )}{" "}
+                &rarr;{" "}
+                {formatDate(
+                  org.isTrial
+                    ? org.trialEndsAt || org.subscriptionEndDate
+                    : org.subscriptionEndDate
+                )}
               </span>
             </div>
             <div className="pt-3 border-t border-border-main/50 flex gap-2">
@@ -2844,7 +2885,7 @@ export default function OrganizationProfile() {
                   Bulk messaging, template sync, & audience batches
                 </div>
               </div>
-              {org.addons?.whatsappCampaigns ? (
+              {isAddonActiveForOrg(org, "whatsappCampaigns") ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
                   Active
                 </span>
@@ -2870,7 +2911,7 @@ export default function OrganizationProfile() {
                   AI CRM intelligence & Multimodal Live voice analytics
                 </div>
               </div>
-              {org.addons?.biAnalyst ? (
+              {isAddonActiveForOrg(org, "biAnalyst") ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
                   Active
                 </span>
@@ -2895,7 +2936,7 @@ export default function OrganizationProfile() {
                   Natural language ICP discovery, match scoring & CRM lead import
                 </div>
               </div>
-              {org.addons?.targetIntelligence ? (
+              {isAddonActiveForOrg(org, "targetIntelligence") ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
                   Active
                 </span>
@@ -2923,7 +2964,7 @@ export default function OrganizationProfile() {
           <div className="flex items-start gap-2 p-2.5 rounded-xl bg-bg-secondary/50 border border-border-main">
             <Info className="w-3.5 h-3.5 text-text-secondary shrink-0 mt-0.5" />
             <p className="text-[10px] text-text-secondary leading-relaxed">
-              Add-ons are managed by your administrator. Contact support to unlock WhatsApp Campaigns, BI Analyst, or AI Target Intelligence for your organization.
+              Add-ons run through your current plan end date. Mid-cycle purchases are prorated, include applicable GST, and activate after payment is confirmed.
             </p>
           </div>
         </div>
@@ -2968,9 +3009,15 @@ export default function OrganizationProfile() {
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#154C60]/10 text-[#154C60] dark:text-cyan-300 border border-[#154C60]/20 shrink-0">
                   Multi-Tenant
                 </span>
-                {org.subscriptionPlan && (
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0 capitalize">
-                    {org.subscriptionPlan} Plan
+                {(org.isTrial || org.subscriptionPlan) && (
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 capitalize ${
+                      org.isTrial
+                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                        : "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                    }`}
+                  >
+                    {org.isTrial ? "Free Trial" : `${org.subscriptionPlan} Plan`}
                   </span>
                 )}
               </div>
@@ -6846,7 +6893,7 @@ export default function OrganizationProfile() {
             <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
               {/* Allocation Summary Meter */}
               {(() => {
-                const isBiActive = Boolean(org.addons?.biAnalyst);
+                const isBiActive = isAddonActiveForOrg(org, "biAnalyst");
                 const whatsapp = Math.max(0, parseInt(quotaSplitState.whatsappAi, 10) || 0);
                 const calls = Math.max(0, parseInt(quotaSplitState.calls, 10) || 0);
                 const bi = isBiActive ? Math.max(0, parseInt(quotaSplitState.biAnalyst, 10) || 0) : 0;
@@ -7148,7 +7195,7 @@ export default function OrganizationProfile() {
                   savingLimit ||
                   Math.max(0, parseInt(quotaSplitState.whatsappAi, 10) || 0) +
                     Math.max(0, parseInt(quotaSplitState.calls, 10) || 0) +
-                    (Boolean(org.addons?.biAnalyst) ? Math.max(0, parseInt(quotaSplitState.biAnalyst, 10) || 0) : 0) >
+                    (isAddonActiveForOrg(org, "biAnalyst") ? Math.max(0, parseInt(quotaSplitState.biAnalyst, 10) || 0) : 0) >
                     500
                 }
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-black transition-all shadow-md shadow-pilot-blue/20 cursor-pointer disabled:opacity-50"
@@ -7164,17 +7211,6 @@ export default function OrganizationProfile() {
           </div>
         </div>
       )}
-      {/* Cashfree Checkout Modal */}
-      <CheckoutModal
-        isOpen={checkoutModalOpen}
-        onClose={() => setCheckoutModalOpen(false)}
-        initialTab={checkoutInitialTab}
-        initialSelection={checkoutInitialSelection}
-        onSuccess={() => {
-          setCheckoutModalOpen(false);
-          if (fetchOrganization) fetchOrganization();
-        }}
-      />
     </div>
   );
 }

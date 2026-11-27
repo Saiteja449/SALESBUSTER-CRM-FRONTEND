@@ -61,7 +61,7 @@ export default function TestAI() {
 
   const API_URL = import.meta.env.VITE_API_BASE_URL
     ? `${import.meta.env.VITE_API_BASE_URL}/whatsapp/test-ai`
-    : "https://betaapi.salesbuster.ai/api/whatsapp/test-ai";
+    : "https://api.holyminicow.com/api/whatsapp/test-ai";
 
   // Fetch organization's active AI settings for context
   const fetchOrgAiSettings = async () => {

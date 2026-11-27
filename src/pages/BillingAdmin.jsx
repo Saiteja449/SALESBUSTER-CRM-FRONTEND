@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
   CreditCard,
@@ -23,9 +24,9 @@ import {
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import CheckoutModal from "../components/payment/CheckoutModal.jsx";
 
 export default function BillingAdmin() {
+  const navigate = useNavigate();
   const { user, currentUser, organization, isOrgOwner } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -49,10 +50,6 @@ export default function BillingAdmin() {
   const [verifyingOrderId, setVerifyingOrderId] = useState(null);
   const [verifyMessage, setVerifyMessage] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
-
-  // Modal State
-  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-  const [checkoutInitialTab, setCheckoutInitialTab] = useState("plans");
 
   // Pricing & GST Configuration State
   const [pricingSettings, setPricingSettings] = useState({
@@ -285,11 +282,8 @@ export default function BillingAdmin() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setCheckoutInitialTab("plans");
-              setCheckoutModalOpen(true);
-            }}
-            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition-all"
+            onClick={() => navigate("/billing/checkout")}
+            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <Zap className="w-4 h-4" />
             <span>Upgrade Plan / Add-on</span>
@@ -585,17 +579,6 @@ export default function BillingAdmin() {
           </div>
         )}
       </div>
-
-      {/* Checkout Modal */}
-      <CheckoutModal
-        isOpen={checkoutModalOpen}
-        onClose={() => setCheckoutModalOpen(false)}
-        initialTab={checkoutInitialTab}
-        onSuccess={() => {
-          setCheckoutModalOpen(false);
-          fetchOrdersAndMetrics(1);
-        }}
-      />
     </div>
   );
 }

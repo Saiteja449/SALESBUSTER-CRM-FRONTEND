@@ -1,11 +1,13 @@
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_BASE_URL || "https://api.holyminicow.com/api";
 
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: `${API_BASE_URL}/auth/login`,
     FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
     RESET_PASSWORD: `${API_BASE_URL}/auth/reset-password`,
+    SEND_OTP: `${API_BASE_URL}/auth/send-otp`,
+    TRIAL_SIGNUP: `${API_BASE_URL}/auth/trial-signup`,
   },
   USERS: {
     BASE: `${API_BASE_URL}/users`,
@@ -126,6 +128,7 @@ export const API_ENDPOINTS = {
     HISTORY: `${API_BASE_URL}/payment/cashfree/history`,
     ADMIN_ORDERS: `${API_BASE_URL}/payment/cashfree/admin/orders`,
     PRICING_CONFIG: `${API_BASE_URL}/payment/cashfree/public/pricing-config`,
+    ADDON_QUOTE: `${API_BASE_URL}/payment/cashfree/addon-quote`,
     ADMIN_PRICING_SETTINGS: `${API_BASE_URL}/payment/cashfree/admin/pricing-settings`,
   },
 };

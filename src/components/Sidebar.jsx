@@ -246,6 +246,12 @@ export default function Sidebar({
     ) {
       return true;
     }
+    if (
+      item.path === "/billing" &&
+      location.pathname.startsWith("/billing")
+    ) {
+      return true;
+    }
     return false;
   };
 
