@@ -498,9 +498,10 @@ export default function WhatsAppChat() {
       }
     });
 
-    socket.on("instagram_new_message", (data) => {
+    const handleInstagramListRefresh = () => {
       fetchConversations();
-    });
+    };
+    socket.on("instagram_new_message", handleInstagramListRefresh);
 
     socket.on("conversation_read_status", (data) => {
       setConversations((prev) =>
@@ -549,7 +550,7 @@ export default function WhatsAppChat() {
       socket.off("conversation_updated");
       socket.off("ai_status_updated");
       socket.off("organization_updated");
-      socket.off("instagram_new_message");
+      socket.off("instagram_new_message", handleInstagramListRefresh);
       socket.off("conversation_read_status");
       socket.off("conversation_read");
     };
@@ -564,16 +565,62 @@ export default function WhatsAppChat() {
       socket.emit("join_lead_chat", currentLeadId);
     }
 
-    socket.on("new_message", (msg) => {
+    const handleNewMessage = (msg) => {
       const msgLeadId = msg.leadId?._id || msg.leadId?.id || msg.leadId;
-      if (String(msgLeadId) === String(currentLeadId)) {
+      const matchesLead = currentLeadId && msgLeadId && String(msgLeadId) === String(currentLeadId);
+      const matchesConv =
+        msg.conversationId && selectedConv._id && String(msg.conversationId) === String(selectedConv._id);
+      if (matchesLead || matchesConv) {
         setMessages((prev) => {
-          if (prev.some((m) => m.messageId === msg.messageId)) return prev;
+          if (prev.some((m) => (m.messageId && m.messageId === msg.messageId) || (m._id && m._id === msg._id))) {
+            return prev;
+          }
           return [...prev, msg];
         });
         scrollToBottom();
       }
-    });
+    };
+
+    const handleActiveInstagramMessage = (data) => {
+      const incoming = data?.message;
+      if (!incoming) return;
+      const msgIgsid = incoming.igsid || data?.contact?.igsid;
+      const msgContactId = incoming.contactId || data?.contact?._id || data?.contact?.id;
+      const convIgsid = selectedConv.instagramIgsid || selectedConv.igsid;
+      const convContactId = selectedConv.instagramContactId || selectedConv.contactId || selectedConv._id;
+      const matches =
+        (msgIgsid && convIgsid && String(msgIgsid) === String(convIgsid)) ||
+        (msgContactId && convContactId && String(msgContactId) === String(convContactId));
+      if (!matches) return;
+
+      const normalizedMsg = {
+        ...incoming,
+        messageId: incoming.messageId || incoming.mid || incoming._id,
+        sender:
+          incoming.sender ||
+          (incoming.direction === "incoming"
+            ? "Client"
+            : incoming.senderType === "ai"
+            ? "AI"
+            : "Agent"),
+      };
+      setMessages((prev) => {
+        if (
+          prev.some(
+            (m) =>
+              (normalizedMsg.messageId && (m.messageId === normalizedMsg.messageId || m.mid === normalizedMsg.messageId)) ||
+              (normalizedMsg._id && m._id === normalizedMsg._id)
+          )
+        ) {
+          return prev;
+        }
+        return [...prev, normalizedMsg];
+      });
+      scrollToBottom();
+    };
+
+    socket.on("new_message", handleNewMessage);
+    socket.on("instagram_new_message", handleActiveInstagramMessage);
 
     socket.on("typing_status", (data) => {
       if (String(data.leadId) === String(currentLeadId)) {
@@ -590,7 +637,8 @@ export default function WhatsAppChat() {
       if (currentLeadId) {
         socket.emit("leave_lead_chat", currentLeadId);
       }
-      socket.off("new_message");
+      socket.off("new_message", handleNewMessage);
+      socket.off("instagram_new_message", handleActiveInstagramMessage);
       socket.off("typing_status");
     };
   }, [selectedConv]);
