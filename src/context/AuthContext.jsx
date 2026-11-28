@@ -11,6 +11,13 @@ const getStoredUser = () =>
 const getStoredOrg = () =>
   localStorage.getItem("salesbuster_session_org") || localStorage.getItem("kranthi_session_org");
 
+const isAddonEnabled = (org, key, now = new Date()) => {
+  const ids = { whatsappCampaigns: "whatsapp_campaigns", biAnalyst: "bi_analyst", targetIntelligence: "target_intelligence" };
+  const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
+  if (entitlement) return Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now);
+  return Boolean(org?.addons?.[key]);
+};
+
 export const isTokenValid = (token) => {
   if (!token || typeof token !== "string" || token === "null" || token === "undefined") {
     return false;
@@ -589,15 +596,15 @@ export function AuthProvider({ children }) {
   const isOrganizationBlocked = isAccountSuspended || isSubscriptionExpired;
 
   const hasWhatsAppCampaignsAddon = Boolean(
-    isSuperAdmin || organization?.addons?.whatsappCampaigns
+    isSuperAdmin || isAddonEnabled(organization, "whatsappCampaigns")
   );
 
   const hasBIAnalystAddon = Boolean(
-    isSuperAdmin || organization?.addons?.biAnalyst
+    isSuperAdmin || isAddonEnabled(organization, "biAnalyst")
   );
 
   const hasTargetIntelligenceAddon = Boolean(
-    isSuperAdmin || organization?.addons?.targetIntelligence
+    isSuperAdmin || isAddonEnabled(organization, "targetIntelligence")
   );
 
   return (

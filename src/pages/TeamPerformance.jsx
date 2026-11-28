@@ -556,6 +556,15 @@ export default function TeamPerformance() {
                 {totalSeats} {totalSeats === 1 ? "Seat" : "Seats"}
               </span>
             </div>
+            {isManager && (
+              <button
+                type="button"
+                onClick={() => navigate("/billing/seats")}
+                className="px-3.5 py-2 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+              >
+                + Add Seats
+              </button>
+            )}
           </div>
         </div>
 
