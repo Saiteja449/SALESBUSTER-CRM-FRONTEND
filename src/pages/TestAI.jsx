@@ -61,7 +61,7 @@ export default function TestAI() {
 
   const API_URL = import.meta.env.VITE_API_BASE_URL
     ? `${import.meta.env.VITE_API_BASE_URL}/whatsapp/test-ai`
-    : "https://api.holyminicow.com/api/whatsapp/test-ai";
+    : "https://betaapi.salesbuster.ai/api/whatsapp/test-ai";
 
   // Fetch organization's active AI settings for context
   const fetchOrgAiSettings = async () => {
@@ -148,7 +148,9 @@ export default function TestAI() {
   }, [messages, loading]);
 
   const handleSend = async (messageToSend) => {
-    const text = (typeof messageToSend === "string" ? messageToSend : inputText).trim();
+    const text = (
+      typeof messageToSend === "string" ? messageToSend : inputText
+    ).trim();
     if (!text || loading) return;
 
     const userMessage = {
@@ -255,12 +257,14 @@ export default function TestAI() {
               </span>
               {orgAiSettings && (
                 <span className="text-[11px] text-text-secondary bg-bg-secondary px-2 py-0.5 rounded-md border border-border-main font-medium">
-                  {orgAiSettings.companyName || "Organization"} &bull; {orgAiSettings.agentPersona || "Helpful"} Tone
+                  {orgAiSettings.companyName || "Organization"} &bull;{" "}
+                  {orgAiSettings.agentPersona || "Helpful"} Tone
                 </span>
               )}
             </div>
             <p className="text-xs text-text-secondary mt-0.5">
-              Simulate customer WhatsApp chats to test automated replies, service suggestions, and real-time lead qualification.
+              Simulate customer WhatsApp chats to test automated replies,
+              service suggestions, and real-time lead qualification.
             </p>
           </div>
         </div>
@@ -297,7 +301,8 @@ export default function TestAI() {
             <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Gemini API Key Missing: </span>
-              Your organization has not saved a validated Gemini API key. AI testing may fail or return fallback messages until configured.
+              Your organization has not saved a validated Gemini API key. AI
+              testing may fail or return fallback messages until configured.
             </div>
           </div>
           <Link
@@ -353,7 +358,8 @@ export default function TestAI() {
                 Customer Conversation Stream
               </span>
               <span className="text-[11px] text-text-secondary hidden sm:inline">
-                &bull; Simulates WhatsApp Test Lead (ID: {leadId ? String(leadId).slice(-6) : "dummy"})
+                &bull; Simulates WhatsApp Test Lead (ID:{" "}
+                {leadId ? String(leadId).slice(-6) : "dummy"})
               </span>
             </div>
 
@@ -389,7 +395,9 @@ export default function TestAI() {
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary bg-bg-secondary hover:bg-bg-secondary/80 border border-border-main rounded-xl transition-colors cursor-pointer disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
                 title="Clear conversation history and restart the qualification simulation"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+                />
                 <span>Reset Conversation</span>
               </button>
             )}
@@ -400,8 +408,12 @@ export default function TestAI() {
             {historyLoading ? (
               <div className="flex flex-col items-center justify-center h-full text-center py-12">
                 <RefreshCw className="w-8 h-8 text-purple-600 animate-spin mb-3" />
-                <p className="text-xs font-bold text-text-primary">Loading test simulation history...</p>
-                <p className="text-[11px] text-text-secondary mt-1">Retrieving previous customer messages and AI replies</p>
+                <p className="text-xs font-bold text-text-primary">
+                  Loading test simulation history...
+                </p>
+                <p className="text-[11px] text-text-secondary mt-1">
+                  Retrieving previous customer messages and AI replies
+                </p>
               </div>
             ) : messages.length === 0 ? (
               /* Empty State with Explanations & Quick Prompts */
@@ -413,7 +425,9 @@ export default function TestAI() {
                   Ready to Test Your WhatsApp AI
                 </h3>
                 <p className="text-xs text-text-secondary mb-6 leading-relaxed">
-                  Type a customer inquiry below or click any of the starter prompts to test how your AI greets customers, presents offerings, and extracts qualification data.
+                  Type a customer inquiry below or click any of the starter
+                  prompts to test how your AI greets customers, presents
+                  offerings, and extracts qualification data.
                 </p>
 
                 <div className="w-full space-y-2 text-left">
@@ -446,7 +460,9 @@ export default function TestAI() {
                     {/* Message Sender Header */}
                     <div
                       className={`flex items-center gap-1.5 mb-1 px-1 text-[11px] ${
-                        isUser ? "text-purple-700 dark:text-purple-300" : "text-text-secondary"
+                        isUser
+                          ? "text-purple-700 dark:text-purple-300"
+                          : "text-text-secondary"
                       }`}
                     >
                       {isUser ? (
@@ -457,7 +473,9 @@ export default function TestAI() {
                       ) : (
                         <>
                           <Bot className="w-3 h-3 text-purple-600" />
-                          <span className="font-bold text-text-primary">Sales AI Agent</span>
+                          <span className="font-bold text-text-primary">
+                            Sales AI Agent
+                          </span>
                           {msg.durationMs !== undefined && (
                             <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-600 dark:text-amber-400 font-mono bg-amber-500/10 px-1.5 py-0.2 rounded">
                               <Zap className="w-2.5 h-2.5" />
@@ -478,7 +496,9 @@ export default function TestAI() {
                             : "bg-bg-secondary text-text-primary border border-border-main rounded-tl-xs"
                       }`}
                     >
-                      <p className="whitespace-pre-wrap font-sans">{msg.text}</p>
+                      <p className="whitespace-pre-wrap font-sans">
+                        {msg.text}
+                      </p>
 
                       {/* Service Images Carousel if sent by AI */}
                       {msg.serviceImages && msg.serviceImages.length > 0 && (
@@ -574,7 +594,13 @@ export default function TestAI() {
 
           {/* Chat Composer at Bottom */}
           <div className="p-3 sm:p-4 bg-bg-secondary/40 border-t border-border-main shrink-0">
-            <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex gap-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend();
+              }}
+              className="flex gap-2"
+            >
               <input
                 ref={inputRef}
                 type="text"
@@ -597,8 +623,13 @@ export default function TestAI() {
               </button>
             </form>
             <div className="flex items-center justify-between text-[11px] text-text-secondary/70 mt-1.5 px-1">
-              <span>Press <strong>Enter</strong> to send &bull; Simulates real WhatsApp Web inbound message</span>
-              <span className="hidden sm:inline">Responses are produced using current organization settings</span>
+              <span>
+                Press <strong>Enter</strong> to send &bull; Simulates real
+                WhatsApp Web inbound message
+              </span>
+              <span className="hidden sm:inline">
+                Responses are produced using current organization settings
+              </span>
             </div>
           </div>
         </div>
@@ -661,7 +692,9 @@ export default function TestAI() {
                   <div className="flex justify-between text-[10px] text-text-secondary mt-1">
                     <span>Cold (0-4)</span>
                     <span>Warm (5-7)</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">Hot (8-10)</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      Hot (8-10)
+                    </span>
                   </div>
                 </div>
 
@@ -673,36 +706,50 @@ export default function TestAI() {
 
                   <div className="p-3 rounded-xl bg-bg-secondary/40 border border-border-main space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-text-secondary">Service / Intent:</span>
+                      <span className="text-text-secondary">
+                        Service / Intent:
+                      </span>
                       <span className="font-bold text-text-primary text-right max-w-[60%] truncate">
                         {aiQualification.intent || aiQualification.service || (
-                          <span className="text-text-secondary/50 font-normal">Not detected yet</span>
+                          <span className="text-text-secondary/50 font-normal">
+                            Not detected yet
+                          </span>
                         )}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-text-secondary">Location / City:</span>
+                      <span className="text-text-secondary">
+                        Location / City:
+                      </span>
                       <span className="font-bold text-text-primary text-right">
                         {aiQualification.city || (
-                          <span className="text-text-secondary/50 font-normal">Not detected yet</span>
+                          <span className="text-text-secondary/50 font-normal">
+                            Not detected yet
+                          </span>
                         )}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-text-secondary">Requested Callback:</span>
+                      <span className="text-text-secondary">
+                        Requested Callback:
+                      </span>
                       <span className="font-bold text-text-primary text-right">
                         {aiQualification.preferredCallTime
                           ? `${aiQualification.preferredCallDate || "Soon"} (${aiQualification.preferredCallTime})`
                           : aiQualification.preferredCallDate || (
-                              <span className="text-text-secondary/50 font-normal">None requested</span>
+                              <span className="text-text-secondary/50 font-normal">
+                                None requested
+                              </span>
                             )}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-text-secondary">Urgency Level:</span>
+                      <span className="text-text-secondary">
+                        Urgency Level:
+                      </span>
                       <span
                         className={`font-bold px-2 py-0.5 rounded text-[10px] ${
                           aiQualification.urgency?.toLowerCase() === "high"
@@ -725,17 +772,30 @@ export default function TestAI() {
                   </h3>
 
                   <div className="p-3 rounded-xl bg-bg-secondary/40 border border-border-main space-y-2">
-                    {(schemaFields?.length ? schemaFields : contextQualFields)?.length > 0 ? (
-                      (schemaFields?.length ? schemaFields : contextQualFields).map((f) => {
+                    {(schemaFields?.length ? schemaFields : contextQualFields)
+                      ?.length > 0 ? (
+                      (schemaFields?.length
+                        ? schemaFields
+                        : contextQualFields
+                      ).map((f) => {
                         const val = aiQualification[f.key];
                         return (
-                          <div key={f.key} className="flex items-center justify-between gap-2">
-                            <span className="text-text-secondary">{f.label || f.key}:</span>
+                          <div
+                            key={f.key}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="text-text-secondary">
+                              {f.label || f.key}:
+                            </span>
                             <span className="font-bold text-text-primary text-right max-w-[55%] truncate">
-                              {val !== undefined && val !== null && val !== "" ? (
+                              {val !== undefined &&
+                              val !== null &&
+                              val !== "" ? (
                                 String(val)
                               ) : (
-                                <span className="text-text-secondary/50 font-normal">-</span>
+                                <span className="text-text-secondary/50 font-normal">
+                                  -
+                                </span>
                               )}
                             </span>
                           </div>
@@ -743,7 +803,8 @@ export default function TestAI() {
                       })
                     ) : (
                       <p className="text-[11px] text-text-secondary">
-                        No custom qualification fields defined. You can add questions in Organization Profile.
+                        No custom qualification fields defined. You can add
+                        questions in Organization Profile.
                       </p>
                     )}
                   </div>
@@ -759,7 +820,9 @@ export default function TestAI() {
                   No Qualification Data Yet
                 </h4>
                 <p className="text-[11px] text-text-secondary leading-relaxed">
-                  As you test conversations with the AI, customer intent, city, urgency, callback schedules, and answers to your qualification questions will be extracted here automatically.
+                  As you test conversations with the AI, customer intent, city,
+                  urgency, callback schedules, and answers to your qualification
+                  questions will be extracted here automatically.
                 </p>
               </div>
             )}
@@ -780,4 +843,3 @@ export default function TestAI() {
     </div>
   );
 }
-

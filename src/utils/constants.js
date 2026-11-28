@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://api.holyminicow.com/api";
+  import.meta.env.VITE_API_BASE_URL || "https://betaapi.salesbuster.ai/api";
 
 export const API_ENDPOINTS = {
   AUTH: {
@@ -30,7 +30,8 @@ export const API_ENDPOINTS = {
     LOGOUT: `${API_BASE_URL}/whatsapp/logout`,
     CONVERSATIONS: `${API_BASE_URL}/whatsapp/conversations`,
     CONVERSATION: (leadId) => `${API_BASE_URL}/whatsapp/conversation/${leadId}`,
-    MARK_READ: (leadId) => `${API_BASE_URL}/whatsapp/conversation/${leadId}/read`,
+    MARK_READ: (leadId) =>
+      `${API_BASE_URL}/whatsapp/conversation/${leadId}/read`,
     SEND_MESSAGE: `${API_BASE_URL}/whatsapp/message/send`,
     AI_TOGGLE: `${API_BASE_URL}/whatsapp/ai/toggle`,
     SETTINGS: `${API_BASE_URL}/whatsapp/settings`,
@@ -48,8 +49,10 @@ export const API_ENDPOINTS = {
     RULES: `${API_BASE_URL}/instagram/rules`,
     RULE: (id) => `${API_BASE_URL}/instagram/rules/${id}`,
     CONVERSATIONS: `${API_BASE_URL}/instagram/conversations`,
-    MESSAGES: (contactId) => `${API_BASE_URL}/instagram/conversation/${contactId}/messages`,
-    MARK_READ: (contactId) => `${API_BASE_URL}/instagram/conversation/${contactId}/read`,
+    MESSAGES: (contactId) =>
+      `${API_BASE_URL}/instagram/conversation/${contactId}/messages`,
+    MARK_READ: (contactId) =>
+      `${API_BASE_URL}/instagram/conversation/${contactId}/read`,
     SEND_MESSAGE: `${API_BASE_URL}/instagram/message/send`,
   },
   WHATSAPP_CLOUD: {
@@ -105,7 +108,8 @@ export const API_ENDPOINTS = {
     BASE: `${API_BASE_URL}/events`,
     EVENT: (id) => `${API_BASE_URL}/events/${id}`,
     CONTACTS: (id) => `${API_BASE_URL}/events/${id}/contacts`,
-    CONTACT_STATUS: (id, contactId) => `${API_BASE_URL}/events/${id}/contacts/${contactId}/status`,
+    CONTACT_STATUS: (id, contactId) =>
+      `${API_BASE_URL}/events/${id}/contacts/${contactId}/status`,
     SUMMARIZE_TEXT: `${API_BASE_URL}/events/summarize-text`,
   },
   SUPPORT: {
@@ -123,8 +127,10 @@ export const API_ENDPOINTS = {
   },
   PAYMENT: {
     CREATE_ORDER: `${API_BASE_URL}/payment/cashfree/create-order`,
-    ORDER_STATUS: (orderId) => `${API_BASE_URL}/payment/cashfree/order/${orderId}`,
-    INVOICE: (orderId) => `${API_BASE_URL}/payment/cashfree/order/${orderId}/invoice`,
+    ORDER_STATUS: (orderId) =>
+      `${API_BASE_URL}/payment/cashfree/order/${orderId}`,
+    INVOICE: (orderId) =>
+      `${API_BASE_URL}/payment/cashfree/order/${orderId}/invoice`,
     HISTORY: `${API_BASE_URL}/payment/cashfree/history`,
     ADMIN_ORDERS: `${API_BASE_URL}/payment/cashfree/admin/orders`,
     PRICING_CONFIG: `${API_BASE_URL}/payment/cashfree/public/pricing-config`,
