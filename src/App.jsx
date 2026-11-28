@@ -124,6 +124,16 @@ function TargetIntelligenceRoute({ children }) {
   return children ? children : <Outlet />;
 }
 
+function MarketingRoiRoute({ children }) {
+  const { hasMarketingRoiAddon } = useAuth();
+
+  if (!hasMarketingRoiAddon) {
+    return <AddonUpgradePrompt addon="marketingRoi" />;
+  }
+
+  return children ? children : <Outlet />;
+}
+
 function ManagerRoute({ children }) {
   const { isManager, currentUser } = useAuth();
   const roleLower = String(currentUser?.role || "").toLowerCase();
@@ -264,7 +274,14 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/marketing-roi" element={<MarketingROI />} />
+            <Route
+              path="/marketing-roi"
+              element={
+                <MarketingRoiRoute>
+                  <MarketingROI />
+                </MarketingRoiRoute>
+              }
+            />
             <Route path="/payment/status" element={<PaymentStatus />} />
             <Route path="/events" element={<EventDashboard />} />
 

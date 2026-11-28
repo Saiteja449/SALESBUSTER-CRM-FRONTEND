@@ -45,6 +45,7 @@ export default function Sidebar({
     hasWhatsAppCampaignsAddon,
     hasBIAnalystAddon,
     hasTargetIntelligenceAddon,
+    hasMarketingRoiAddon,
   } = useAuth();
   const { unreadCount } = useNotifications();
   const { openInstantAiSupport, openMyTickets } = useSupportModal();
@@ -72,6 +73,7 @@ export default function Sidebar({
           text: "Marketing ROI",
           icon: <TrendingUp className="w-5 h-5 text-indigo-500" />,
           path: "/marketing-roi",
+          isUpgradeTab: !hasMarketingRoiAddon,
         },
       ],
     },

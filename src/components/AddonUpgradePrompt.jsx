@@ -128,12 +128,49 @@ const ADDON_CONFIGS = {
       },
     ],
   },
+  marketingRoi: {
+    title: "Marketing ROI & Attribution Dashboard",
+    subtitle:
+      "Track ad spend, campaign-level revenue attribution, cost per lead, and ROAS across Meta, Google, and WhatsApp.",
+    badge: "Analytics Add-on",
+    icon: <TrendingUp className="w-8 h-8 text-indigo-500" />,
+    gradient: "from-indigo-500/15 via-blue-500/10 to-transparent",
+    glowColor: "bg-indigo-500/15",
+    iconContainer: "bg-indigo-500/10 border-indigo-500/30",
+    buttonClass:
+      "bg-indigo-600 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-400",
+    meetingContext:
+      "Upgrade Request: Activate Marketing ROI Dashboard Add-on (Ad Spend & Revenue Attribution).",
+    features: [
+      {
+        icon: <TrendingUp className="w-5 h-5 text-indigo-500" />,
+        title: "End-to-End ROAS & ROI Tracking",
+        desc: "Compare campaign spend directly against converted CRM revenue to identify your highest-return channels.",
+      },
+      {
+        icon: <BarChart3 className="w-5 h-5 text-indigo-500" />,
+        title: "Multi-Platform Campaign Breakdown",
+        desc: "Monitor Meta, Google, and organic lead performance with cost-per-lead and conversion metrics.",
+      },
+      {
+        icon: <Zap className="w-5 h-5 text-indigo-500" />,
+        title: "Live CRM & Ad Platform Sync",
+        desc: "Keep campaign metrics and attributed leads synchronized automatically with one-click CSV exports.",
+      },
+      {
+        icon: <ShieldCheck className="w-5 h-5 text-indigo-500" />,
+        title: "Role-Scoped Executive Reporting",
+        desc: "Share accurate marketing attribution insights securely across your organization.",
+      },
+    ],
+  },
 };
 
 const ADDON_TO_SELECTION = {
   whatsappCampaigns: "whatsapp_campaigns",
   biAnalyst: "bi_analyst",
   targetIntelligence: "target_intelligence",
+  marketingRoi: "marketing_roi",
 };
 
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
