@@ -45,6 +45,7 @@ import { useDashboard } from "../context/DashboardContext.jsx";
 import { useLeads } from "../context/LeadsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatDate, getServiceColor, exportToCSV } from "../utils/helpers.js";
+import { getDashboardSubscriptionSummary } from "../utils/billingPermissions.js";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 
@@ -562,6 +563,11 @@ export default function Dashboard() {
     );
   }, [stats.leadSourceData]);
 
+  const subscriptionSummary = useMemo(
+    () => getDashboardSubscriptionSummary(organization),
+    [organization]
+  );
+
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
       {/* ── 1. Top Header Banner ────────────────────────────────────────── */}
@@ -608,6 +614,122 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {/* ── Subscription Status Banner ─────────────────────────────────── */}
+      {subscriptionSummary && (
+        <section
+          aria-label="Subscription status"
+          className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs ${
+            subscriptionSummary.kind === "trial"
+              ? "bg-amber-500/10 border-amber-500/30"
+              : subscriptionSummary.kind === "expired"
+              ? "bg-rose-500/10 border-rose-500/30"
+              : "bg-brand-light border-brand-secondary"
+          }`}
+        >
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                subscriptionSummary.kind === "trial"
+                  ? "bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400"
+                  : subscriptionSummary.kind === "expired"
+                  ? "bg-rose-500/15 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                  : "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+              }`}
+            >
+              {subscriptionSummary.kind === "trial" ? (
+                <Sparkles className="w-5 h-5" />
+              ) : subscriptionSummary.kind === "expired" ? (
+                <AlertTriangle className="w-5 h-5" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5" />
+              )}
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold text-brand-primary">
+                  {subscriptionSummary.title}
+                </h2>
+                <span
+                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    subscriptionSummary.kind === "trial"
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                      : subscriptionSummary.kind === "expired"
+                      ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                  }`}
+                >
+                  {subscriptionSummary.statusLabel}
+                </span>
+                {subscriptionSummary.daysRemaining !== null &&
+                  subscriptionSummary.kind !== "expired" && (
+                    <span
+                      className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1 ${
+                        subscriptionSummary.daysRemaining <= 7
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                          : "bg-pilot-blue/10 text-pilot-blue border-pilot-blue/25"
+                      }`}
+                    >
+                      <Clock className="w-3 h-3" />
+                      {subscriptionSummary.daysRemaining}{" "}
+                      {subscriptionSummary.daysRemaining === 1 ? "day" : "days"}{" "}
+                      remaining
+                    </span>
+                  )}
+              </div>
+
+              <p className="text-xs text-brand-primary/75">
+                {subscriptionSummary.kind === "trial" ? (
+                  <>
+                    Upgrade your plan to unlock full team capacity and add-ons
+                    {subscriptionSummary.endDate
+                      ? ` · Ends on ${formatDate(subscriptionSummary.endDate)}`
+                      : ""}
+                    .
+                  </>
+                ) : subscriptionSummary.kind === "expired" ? (
+                  <>
+                    Renew your subscription to restore uninterrupted CRM access
+                    {subscriptionSummary.endDate
+                      ? ` · Ended on ${formatDate(subscriptionSummary.endDate)}`
+                      : ""}
+                    .
+                  </>
+                ) : subscriptionSummary.endDate ? (
+                  <>
+                    Renews on{" "}
+                    <span className="font-semibold text-brand-primary">
+                      {formatDate(subscriptionSummary.endDate)}
+                    </span>
+                  </>
+                ) : (
+                  "Subscription is active."
+                )}
+              </p>
+            </div>
+          </div>
+
+          {isManagerRole && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate(subscriptionSummary.actionPath)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:outline-none ${
+                  subscriptionSummary.kind === "trial"
+                    ? "bg-amber-600 hover:bg-amber-700 text-white focus-visible:ring-amber-500"
+                    : subscriptionSummary.kind === "expired"
+                    ? "bg-rose-600 hover:bg-rose-700 text-white focus-visible:ring-rose-500"
+                    : "bg-brand-light hover:bg-brand-secondary/40 border border-brand-secondary text-brand-primary focus-visible:ring-pilot-blue"
+                }`}
+              >
+                <span>{subscriptionSummary.actionLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ── 2. Primary Lead KPIs (Near Top for Immediate Scanability) ─────── */}
       <section aria-label="Key Performance Indicators">

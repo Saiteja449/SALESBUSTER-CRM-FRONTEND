@@ -609,6 +609,9 @@ export function AuthProvider({ children }) {
 
   const isSubscriptionExpired = Boolean(
     organization?.isExpired ||
+      (organization?.isTrial &&
+        organization?.trialEndsAt &&
+        new Date() > new Date(organization.trialEndsAt)) ||
       (organization?.subscriptionEndDate &&
         new Date() > new Date(organization.subscriptionEndDate))
   );

@@ -2,6 +2,11 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
+  canPurchaseExtraSeats,
+  getCheckoutFlowState,
+  calculatePlanBundleTotals,
+} from "../../utils/billingPermissions.js";
+import {
   Check,
   Shield,
   CreditCard,
@@ -80,17 +85,8 @@ export default function SubscriptionCheckoutFlow({
       ? "quarterly"
       : "monthly";
 
-  const hasActivePlan = Boolean(
-    organization &&
-      organization.status === "active" &&
-      !organization.isExpired &&
-      !organization.isTrial &&
-      ["yearly", "annual", "annually", "quarterly"].some((term) =>
-        rawOrgPlan.includes(term)
-      ) &&
-      organization.subscriptionEndDate &&
-      new Date(organization.subscriptionEndDate) > new Date()
-  );
+  const hasActivePlan = canPurchaseExtraSeats(organization);
+  const canBuyExtraReps = allowExtraRepsTab && hasActivePlan;
 
   const isAddonActive = useCallback(
     (addonId) => {
@@ -135,7 +131,7 @@ export default function SubscriptionCheckoutFlow({
       ? initialTab
       : initialDraft?.activeTab || initialTab;
     if (candidate === "addons" && !allowAddonTab) return "plans";
-    if (candidate === "extra_reps" && !allowExtraRepsTab) return "plans";
+    if (candidate === "extra_reps" && !canBuyExtraReps) return "plans";
     return ["plans", "addons", "extra_reps"].includes(candidate)
       ? candidate
       : "plans";
@@ -170,6 +166,11 @@ export default function SubscriptionCheckoutFlow({
     typeof initialDraft?.additionalReps === "number"
       ? initialDraft.additionalReps
       : 0
+  );
+  const [selectedPlanAddonIds, setSelectedPlanAddonIds] = useState(() =>
+    Array.isArray(initialDraft?.selectedPlanAddonIds)
+      ? initialDraft.selectedPlanAddonIds
+      : []
   );
   const [extraRepsToBuy, setExtraRepsToBuy] = useState(() =>
     typeof initialDraft?.extraRepsToBuy === "number"
@@ -353,6 +354,7 @@ export default function SubscriptionCheckoutFlow({
           activeTab,
           selectedPlanId,
           selectedAddonIds,
+          selectedPlanAddonIds,
           additionalReps,
           extraRepsToBuy,
           extraRepCycle,
@@ -480,8 +482,56 @@ export default function SubscriptionCheckoutFlow({
       ? pricingConfig.extraRepMonthlyPriceYearly * 12
       : pricingConfig.extraRepMonthlyPriceQuarterly * 3;
 
-  const effectiveAdditionalReps =
-    lockedTab === "plans" ? 0 : additionalReps;
+  const requestedAddon =
+    lockedTab === "addons" && initialSelection
+      ? catalogAddons.find((a) => a.id === initialSelection) || null
+      : null;
+  const missingOrInvalidAddon =
+    lockedTab === "addons" && (!initialSelection || !requestedAddon);
+  const requestedAddonAlreadyActive =
+    Boolean(requestedAddon) && hasActivePlan && isAddonActive(requestedAddon.id);
+
+  const flowState = getCheckoutFlowState({
+    organization,
+    activeTab,
+    lockedTab,
+    hasActivePlan,
+    hasSelectedPlan: Boolean(activePlan),
+    missingOrInvalidAddon,
+    requestedAddonAlreadyActive,
+  });
+
+  const planSelectableAddons = useMemo(
+    () => catalogAddons.filter((a) => !isAddonActive(a.id)),
+    [catalogAddons, isAddonActive]
+  );
+
+  const effectivePlanAddons = useMemo(
+    () =>
+      flowState.canConfigurePlanExtras
+        ? planSelectableAddons.filter((a) =>
+            selectedPlanAddonIds.includes(a.id)
+          )
+        : [],
+    [flowState.canConfigurePlanExtras, planSelectableAddons, selectedPlanAddonIds]
+  );
+
+  const effectiveAdditionalReps = flowState.canConfigurePlanExtras
+    ? additionalReps
+    : 0;
+
+  const extraRepMonthlyForPlan = activePlanIsYearly
+    ? pricingConfig.extraRepMonthlyPriceYearly
+    : pricingConfig.extraRepMonthlyPriceQuarterly;
+
+  const planBundle = calculatePlanBundleTotals({
+    planPrice: activePlan?.price || 0,
+    durationMonths: activePlanMonths,
+    additionalReps: effectiveAdditionalReps,
+    extraRepMonthlyPrice: extraRepMonthlyForPlan,
+    selectedAddons: effectivePlanAddons,
+    gstRatePercent,
+  });
 
   // Compute totals matching backend resolveAuthoritativePrice
   let currentTitle = "";
@@ -492,21 +542,32 @@ export default function SubscriptionCheckoutFlow({
   let addonCoverageInfo = null;
 
   if (activeTab === "plans") {
-    currentTitle = activePlan ? (
-      effectiveAdditionalReps > 0
-        ? `${activePlan.title} + ${effectiveAdditionalReps} Extra Rep${
-            effectiveAdditionalReps > 1 ? "s" : ""
-          }`
+    const titleExtras = [];
+    if (effectiveAdditionalReps > 0) {
+      titleExtras.push(
+        `${effectiveAdditionalReps} Extra Rep${
+          effectiveAdditionalReps > 1 ? "s" : ""
+        }`
+      );
+    }
+    if (effectivePlanAddons.length > 0) {
+      titleExtras.push(
+        `${effectivePlanAddons.length} Add-on${
+          effectivePlanAddons.length > 1 ? "s" : ""
+        }`
+      );
+    }
+    currentTitle = activePlan
+      ? titleExtras.length > 0
+        ? `${activePlan.title} + ${titleExtras.join(" + ")}`
         : activePlan.title
-    ) : "Plan unavailable";
+      : "Plan unavailable";
     termLabel = activePlanIsYearly
       ? `${activePlanMonths} Months (Yearly)`
       : `${activePlanMonths} Months (Quarterly)`;
-    baseAmount =
-      (activePlan?.price || 0) +
-      effectiveAdditionalReps * planExtraRepCyclePrice;
-    gstAmount = Math.round(baseAmount * GST_RATE * 100) / 100;
-    totalPayable = Math.round((baseAmount + gstAmount) * 100) / 100;
+    baseAmount = planBundle.baseAmount;
+    gstAmount = planBundle.gstAmount;
+    totalPayable = planBundle.totalPayable;
   } else if (activeTab === "addons") {
     currentTitle =
       selectedAddonsList.length > 1
@@ -670,7 +731,12 @@ export default function SubscriptionCheckoutFlow({
             : undefined,
         addonType:
           activeTab === "addons" ? selectedAddonIds[0] : undefined,
-        addonIds: activeTab === "addons" ? selectedAddonIds : [],
+        addonIds:
+          activeTab === "plans"
+            ? effectivePlanAddons.map((a) => a.id)
+            : activeTab === "addons"
+            ? selectedAddonIds
+            : [],
         addonTerm: activeTab === "addons" ? orgCurrentCycle : undefined,
         additionalReps:
           activeTab === "plans"
@@ -705,7 +771,12 @@ export default function SubscriptionCheckoutFlow({
                   : activeTab === "extra_reps"
                   ? extraRepCycle
                   : null,
-              addonIds: activeTab === "addons" ? selectedAddonIds : [],
+              addonIds:
+                activeTab === "plans"
+                  ? effectivePlanAddons.map((a) => a.id)
+                  : activeTab === "addons"
+                  ? selectedAddonIds
+                  : [],
               additionalReps:
                 activeTab === "plans"
                   ? effectiveAdditionalReps
@@ -803,7 +874,11 @@ export default function SubscriptionCheckoutFlow({
       {/* Main 2-column Responsive Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left / Primary Content */}
-        <div className="lg:col-span-2 space-y-6">
+        <div
+          className={`space-y-6 ${
+            flowState.showOrderSummary ? "lg:col-span-2" : "lg:col-span-3"
+          }`}
+        >
           <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
             {/* Category Switcher (shown only when not locked to a dedicated route) */}
             {!lockedTab && (
@@ -852,7 +927,7 @@ export default function SubscriptionCheckoutFlow({
                   </button>
                 )}
 
-                {allowExtraRepsTab && (
+                {canBuyExtraReps && (
                   <button
                     type="button"
                     role="tab"
@@ -985,53 +1060,122 @@ export default function SubscriptionCheckoutFlow({
                     })}
                   </div>
 
-                  {/* Additional Sales Representatives Stepper (hidden in focused plan-only mode) */}
-                  {lockedTab !== "plans" && (
-                    <div className="p-4 sm:p-5 rounded-2xl bg-bg-secondary/50 border border-border-main flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
-                          <Users className="w-5 h-5" />
+                  {/* Additional Sales Representatives & Optional Add-ons for Plan Purchase */}
+                  {flowState.canConfigurePlanExtras && (
+                    <div className="space-y-4">
+                      <div className="p-4 sm:p-5 rounded-2xl bg-bg-secondary/50 border border-border-main flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
+                            <Users className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-text-primary">
+                              Include Additional Sales Representatives
+                            </div>
+                            <div className="text-[11px] text-text-secondary">
+                              5 seats included • +₹
+                              {extraRepMonthlyForPlan.toLocaleString("en-IN")}
+                              /mo per extra rep
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-xs font-bold text-text-primary">
-                            Include Additional Sales Representatives
-                          </div>
-                          <div className="text-[11px] text-text-secondary">
-                            5 seats included • +₹
-                            {(activePlanIsYearly
-                              ? pricingConfig.extraRepMonthlyPriceYearly
-                              : pricingConfig.extraRepMonthlyPriceQuarterly
-                            ).toLocaleString("en-IN")}
-                            /mo per extra rep
-                          </div>
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                          <button
+                            type="button"
+                            aria-label="Decrease additional sales reps"
+                            onClick={() =>
+                              setAdditionalReps((p) => Math.max(0, p - 1))
+                            }
+                            disabled={additionalReps === 0}
+                            className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary disabled:opacity-40 cursor-pointer"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="min-w-16 text-center text-xs font-black text-pilot-blue">
+                            {additionalReps > 0
+                              ? `+${additionalReps} Extra`
+                              : "0 Extra"}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Increase additional sales reps"
+                            onClick={() => setAdditionalReps((p) => p + 1)}
+                            className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                        <button
-                          type="button"
-                          aria-label="Decrease additional sales reps"
-                          onClick={() =>
-                            setAdditionalReps((p) => Math.max(0, p - 1))
-                          }
-                          disabled={additionalReps === 0}
-                          className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary disabled:opacity-40 cursor-pointer"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="min-w-16 text-center text-xs font-black text-pilot-blue">
-                          {additionalReps > 0
-                            ? `+${additionalReps} Extra`
-                            : "0 Extra"}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label="Increase additional sales reps"
-                          onClick={() => setAdditionalReps((p) => p + 1)}
-                          className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+
+                      {planSelectableAddons.length > 0 && (
+                        <div className="p-4 sm:p-5 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <Sparkles className="w-4 h-4 text-pilot-blue" />
+                              <span className="text-xs font-bold text-text-primary">
+                                Optional Add-ons (for {activePlanMonths} months)
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-text-secondary">
+                              Billed with your plan
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {planSelectableAddons.map((addon) => {
+                              const isSelected = selectedPlanAddonIds.includes(
+                                addon.id
+                              );
+                              const termAddonPrice =
+                                Math.round(
+                                  Number(addon.price || 0) *
+                                    activePlanMonths *
+                                    100
+                                ) / 100;
+                              return (
+                                <button
+                                  key={addon.id}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() =>
+                                    setSelectedPlanAddonIds((prev) =>
+                                      prev.includes(addon.id)
+                                        ? prev.filter((id) => id !== addon.id)
+                                        : [...prev, addon.id]
+                                    )
+                                  }
+                                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2 ${
+                                    isSelected
+                                      ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20"
+                                      : "border-border-main bg-bg-card/60 hover:bg-bg-card"
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-text-primary truncate">
+                                      {addon.title}
+                                    </div>
+                                    <div className="text-[11px] text-text-secondary">
+                                      +{formatCurrency(termAddonPrice)} (₹
+                                      {Number(addon.price || 0).toLocaleString(
+                                        "en-IN"
+                                      )}
+                                      /mo)
+                                    </div>
+                                  </div>
+                                  <span
+                                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                                      isSelected
+                                        ? "bg-pilot-blue border-pilot-blue text-white"
+                                        : "border-border-main bg-bg-main"
+                                    }`}
+                                  >
+                                    {isSelected && <Check className="w-3 h-3" />}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1039,14 +1183,6 @@ export default function SubscriptionCheckoutFlow({
 
               {/* Tab 2: Features & Add-ons */}
               {activeTab === "addons" && (() => {
-                const requestedAddon =
-                  lockedTab === "addons" && initialSelection
-                    ? catalogAddons.find((a) => a.id === initialSelection) || null
-                    : null;
-                const missingOrInvalidAddon =
-                  lockedTab === "addons" && (!initialSelection || !requestedAddon);
-                const requestedAddonAlreadyActive =
-                  Boolean(requestedAddon) && hasActivePlan && isAddonActive(requestedAddon.id);
                 const displayedAddons =
                   lockedTab === "addons"
                     ? requestedAddon
@@ -1266,6 +1402,40 @@ export default function SubscriptionCheckoutFlow({
 
               {/* Tab 3: Additional Sales Reps */}
               {activeTab === "extra_reps" && (
+                !hasActivePlan ? (
+                  <div className="p-6 sm:p-8 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center mx-auto">
+                      <Lock className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-base font-black text-text-primary">
+                      Active Paid Plan Required for Extra Seats
+                    </h3>
+                    <p className="text-xs text-text-secondary max-w-md mx-auto leading-relaxed">
+                      {organization?.isTrial
+                        ? "Additional sales rep seats are available after you upgrade from your free trial to a quarterly or yearly subscription plan."
+                        : "Your organization needs an active quarterly or yearly subscription to purchase additional sales rep seats."}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          lockedTab ? navigate("/billing/extend") : setActiveTab("plans")
+                        }
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                      >
+                        <Zap className="w-3.5 h-3.5" />
+                        <span>Choose a Subscription Plan</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => (onCancel ? onCancel() : navigate("/billing"))}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border-main text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer"
+                      >
+                        <span>Back to Billing</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
                 <div className="space-y-5">
                   <div className="p-5 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1339,12 +1509,14 @@ export default function SubscriptionCheckoutFlow({
                     </div>
                   </div>
                 </div>
+                )
               )}
 
           </div>
 
-          {/* Compact Billing Contact Card */}
-          <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+          {/* Compact Billing Contact Card (hidden when purchase is unavailable) */}
+          {flowState.showPaymentControls && (
+            <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-pilot-blue shrink-0" />
@@ -1444,10 +1616,12 @@ export default function SubscriptionCheckoutFlow({
                 </div>
               </div>
             )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Right / Sticky Order Summary */}
+        {/* Right / Sticky Order Summary (hidden when requested purchase is unavailable) */}
+        {flowState.showOrderSummary && (
         <aside
           aria-label="Order summary"
           className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-4 lg:sticky lg:top-6"
@@ -1499,6 +1673,21 @@ export default function SubscriptionCheckoutFlow({
                   </span>
                 </div>
               )}
+
+              {activeTab === "plans" &&
+                planBundle.addonItems.map((addonItem) => (
+                  <div
+                    key={addonItem.id}
+                    className="flex items-start justify-between gap-2"
+                  >
+                    <span className="text-text-secondary">
+                      + {addonItem.title}
+                    </span>
+                    <span className="font-bold text-text-primary shrink-0">
+                      {formatCurrency(addonItem.termPrice)}
+                    </span>
+                  </div>
+                ))}
             </div>
 
             <div>
@@ -1613,6 +1802,7 @@ export default function SubscriptionCheckoutFlow({
             </span>
           </div>
         </aside>
+        )}
       </div>
     </div>
   );

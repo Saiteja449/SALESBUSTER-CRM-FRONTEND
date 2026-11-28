@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
+import { canPurchaseExtraSeats } from "../utils/billingPermissions";
 import {
   Building2,
   Mail,
@@ -2798,14 +2799,16 @@ export default function OrganizationProfile() {
                 <Zap size={13} />
                 <span>Upgrade / Renew</span>
               </button>
-              <button
-                type="button"
-                onClick={() => openCheckout("extra_reps")}
-                className="py-2 px-3 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs transition-colors cursor-pointer"
-                title="Purchase Additional Sales Rep Seats"
-              >
-                + Add Reps
-              </button>
+              {canPurchaseExtraSeats(org) && (
+                <button
+                  type="button"
+                  onClick={() => openCheckout("extra_reps")}
+                  className="py-2 px-3 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs transition-colors cursor-pointer"
+                  title="Purchase Additional Sales Rep Seats"
+                >
+                  + Add Reps
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => navigate("/billing")}

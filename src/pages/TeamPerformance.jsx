@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { canPurchaseExtraSeats } from "../utils/billingPermissions";
 import {
   Trophy,
   Star,
@@ -556,7 +557,7 @@ export default function TeamPerformance() {
                 {totalSeats} {totalSeats === 1 ? "Seat" : "Seats"}
               </span>
             </div>
-            {isManager && (
+            {isManager && canPurchaseExtraSeats(organization) && (
               <button
                 type="button"
                 onClick={() => navigate("/billing/seats")}

@@ -21,6 +21,7 @@ import ThemeToggle from "./ThemeToggle.jsx";
 import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
 import crmLogo from "../assets/images/Logo.png";
 import SubscriptionCheckoutFlow from "./payment/SubscriptionCheckoutFlow.jsx";
+import { getExpiredPopupConfig } from "../utils/billingPermissions.js";
 
 export default function AccountSuspended() {
   const { organization, logout, fetchOrganization, isSubscriptionExpired, isManager, currentUser } = useAuth();
@@ -40,6 +41,8 @@ export default function AccountSuspended() {
   const isSuspended = status === "suspended";
   const isInactive = status === "inactive";
   const isExpired = Boolean(isSubscriptionExpired);
+  const popupMeta = getExpiredPopupConfig(organization, isExpired);
+  const isTrialEnded = popupMeta.variant === "trial_ended";
 
   // Format subscription end date if available
   const formattedEndDate = organization?.subscriptionEndDate
@@ -137,7 +140,7 @@ export default function AccountSuspended() {
               </button>
               <div>
                 <h1 className="text-xl sm:text-2xl font-black text-text-primary">
-                  Renew Subscription for {orgName}
+                  {popupMeta.checkoutTitle} for {orgName}
                 </h1>
                 <p className="text-xs text-text-secondary mt-0.5">
                   Select a quarterly or yearly plan to restore full CRM access immediately.
@@ -157,6 +160,74 @@ export default function AccountSuspended() {
             onCancel={() => setShowRenewal(false)}
             cancelLabel="Back to Workspace Status"
           />
+        </div>
+      ) : isTrialEnded ? (
+        <div className="max-w-md w-full bg-white dark:bg-bg-card border border-slate-200 dark:border-border-main rounded-3xl shadow-xl p-6 sm:p-8 text-center relative z-10 space-y-5">
+          <div className="flex justify-center">
+            <div className="px-4 py-2 rounded-2xl bg-white shadow-xs border border-slate-200/80 inline-flex items-center justify-center">
+              <img
+                src={crmLogo}
+                alt="SalesBuster AI"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800">
+              <Clock className="w-3.5 h-3.5" />
+              Free Trial Ended
+            </span>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+              Your Free Trial Has Ended
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Your leads and workspace data for <strong>{orgName}</strong> are safely preserved.{" "}
+              {isManager
+                ? "Choose a plan to continue right where you left off."
+                : "Please ask your workspace manager to choose a plan."}
+            </p>
+          </div>
+
+          {feedback && (
+            <div className="p-3 rounded-xl text-xs border bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-left">
+              {feedback.message}
+            </div>
+          )}
+
+          <div className="space-y-2.5 pt-1">
+            {isManager && (
+              <button
+                type="button"
+                onClick={() => setShowRenewal(true)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Choose a Plan</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={handleCheckStatus}
+                disabled={checking}
+                className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-border-main bg-slate-50 dark:bg-bg-secondary hover:bg-slate-100 dark:hover:bg-bg-main text-slate-700 dark:text-slate-200 transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${checking ? "animate-spin" : ""}`} />
+                <span>{checking ? "Checking..." : "Recheck Status"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowLogoutModal(true)}
+                className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-border-main hover:bg-slate-50 dark:hover:bg-bg-secondary text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
         </div>
       ) : (
       <div className="max-w-2xl w-full bg-white dark:bg-bg-card border border-slate-200 dark:border-border-main rounded-3xl shadow-xl p-6 sm:p-10 text-center relative z-10 transition-all">
