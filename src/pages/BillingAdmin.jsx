@@ -51,15 +51,6 @@ export default function BillingAdmin() {
   const [verifyMessage, setVerifyMessage] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
 
-  // Pricing & GST Configuration State
-  const [pricingSettings, setPricingSettings] = useState({
-    gstRate: 18,
-    extraRepMonthlyPriceYearly: 899,
-    extraRepMonthlyPriceQuarterly: 1199,
-  });
-  const [savingPricing, setSavingPricing] = useState(false);
-  const [pricingFeedback, setPricingFeedback] = useState(null);
-
   const getAuthToken = () => {
     return (
       localStorage.getItem("salesbuster_token") ||
@@ -107,57 +98,6 @@ export default function BillingAdmin() {
   useEffect(() => {
     fetchOrdersAndMetrics(1);
   }, [statusFilter]);
-
-  useEffect(() => {
-    const fetchPricing = async () => {
-      try {
-        const token = getAuthToken();
-        const res = await axios.get(API_ENDPOINTS.PAYMENT.ADMIN_PRICING_SETTINGS, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.data?.success && res.data?.settings) {
-          setPricingSettings({
-            gstRate: res.data.settings.gstRate ?? 18,
-            extraRepMonthlyPriceYearly: res.data.settings.extraRepMonthlyPriceYearly ?? 899,
-            extraRepMonthlyPriceQuarterly: res.data.settings.extraRepMonthlyPriceQuarterly ?? 1199,
-          });
-        }
-      } catch (err) {
-        console.warn("[BillingAdmin] Pricing settings fetch warning:", err.message);
-      }
-    };
-    fetchPricing();
-  }, []);
-
-  const handleSavePricingSettings = async (e) => {
-    e.preventDefault();
-    try {
-      setSavingPricing(true);
-      setPricingFeedback(null);
-      const token = getAuthToken();
-      const res = await axios.put(
-        API_ENDPOINTS.PAYMENT.ADMIN_PRICING_SETTINGS,
-        {
-          gstRate: Number(pricingSettings.gstRate),
-          extraRepMonthlyPriceYearly: Number(pricingSettings.extraRepMonthlyPriceYearly),
-          extraRepMonthlyPriceQuarterly: Number(pricingSettings.extraRepMonthlyPriceQuarterly),
-        },
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
-      );
-      if (res.data?.success) {
-        setPricingFeedback({ type: "success", text: res.data.message || "Pricing & GST settings saved." });
-      } else {
-        setPricingFeedback({ type: "error", text: res.data?.message || "Failed to save settings." });
-      }
-    } catch (err) {
-      setPricingFeedback({
-        type: "error",
-        text: err.response?.data?.message || "Failed to update pricing settings.",
-      });
-    } finally {
-      setSavingPricing(false);
-    }
-  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();

@@ -24,8 +24,6 @@ import {
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import {
-  CASHFREE_PLANS,
-  CASHFREE_ADDONS,
   initiateCashfreeCheckout,
   getAuthToken,
   saveActiveCheckoutOrder,
@@ -306,18 +304,12 @@ export default function SubscriptionCheckoutFlow({
   }, []);
 
   const catalogPlans = useMemo(() => {
-    const list =
-      Array.isArray(pricingConfig.plans) && pricingConfig.plans.length > 0
-        ? pricingConfig.plans
-        : CASHFREE_PLANS;
+    const list = Array.isArray(pricingConfig.plans) ? pricingConfig.plans : [];
     return list.filter((p) => p.isActive !== false);
   }, [pricingConfig.plans]);
 
   const catalogAddons = useMemo(() => {
-    const list =
-      Array.isArray(pricingConfig.addons) && pricingConfig.addons.length > 0
-        ? pricingConfig.addons
-        : CASHFREE_ADDONS;
+    const list = Array.isArray(pricingConfig.addons) ? pricingConfig.addons : [];
     return list.filter((a) => a.isActive !== false);
   }, [pricingConfig.addons]);
 
@@ -366,7 +358,7 @@ export default function SubscriptionCheckoutFlow({
     customerPhone,
   ]);
 
-  // Fetch prorated add-on quotes for all selected add-ons
+  // Fetch authoritative plan-duration and mid-term prorated add-on quotes.
   useEffect(() => {
     if (
       activeTab !== "addons" ||
@@ -427,7 +419,7 @@ export default function SubscriptionCheckoutFlow({
   }, [activeTab, hasActivePlan, selectedAddonIds]);
 
   const activePlan =
-    catalogPlans.find((p) => p.id === selectedPlanId) || catalogPlans[0] || CASHFREE_PLANS[0];
+    catalogPlans.find((p) => p.id === selectedPlanId) || catalogPlans[0] || null;
 
   const selectedAddonsList = availableAddons.filter((a) =>
     selectedAddonIds.includes(a.id)
@@ -477,12 +469,13 @@ export default function SubscriptionCheckoutFlow({
   let addonCoverageInfo = null;
 
   if (activeTab === "plans") {
-    currentTitle =
+    currentTitle = activePlan ? (
       effectiveAdditionalReps > 0
         ? `${activePlan.title} + ${effectiveAdditionalReps} Extra Rep${
             effectiveAdditionalReps > 1 ? "s" : ""
           }`
-        : activePlan.title;
+        : activePlan.title
+    ) : "Plan unavailable";
     termLabel =
       selectedPlanId === "yearly"
         ? "12 Months (Yearly)"
@@ -499,10 +492,7 @@ export default function SubscriptionCheckoutFlow({
             .map((a) => a.title)
             .join(", ")})`
         : selectedAddonsList[0]?.title || "Feature Add-on";
-    termLabel =
-      orgCurrentCycle === "yearly"
-        ? "Aligned to Yearly Plan"
-        : "Aligned to Quarterly Plan";
+    termLabel = "Prorated to plan renewal";
     const quoteList = selectedAddonIds
       .map((id) => addonQuotes[id])
       .filter(Boolean);
@@ -899,6 +889,9 @@ export default function SubscriptionCheckoutFlow({
                   )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {catalogPlans.length === 0 && !pricingLoading && (
+                      <p className="col-span-full py-8 text-center text-sm text-text-secondary">Plans are not available right now. Please check back later.</p>
+                    )}
                     {catalogPlans.map((plan) => {
                       const isSelected = selectedPlanId === plan.id;
                       const isCurrentOrgPlan =
@@ -1041,6 +1034,9 @@ export default function SubscriptionCheckoutFlow({
 
                 return (
                 <div className="space-y-4">
+                  {displayedAddons.length === 0 && !missingOrInvalidAddon && !pricingLoading && (
+                    <p className="py-8 text-center text-sm text-text-secondary">No add-ons are available right now. Please check back later.</p>
+                  )}
                   {missingOrInvalidAddon ? (
                     <div className="p-6 sm:p-8 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center space-y-3">
                       <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center mx-auto">
@@ -1116,6 +1112,8 @@ export default function SubscriptionCheckoutFlow({
                         <span>Back to Billing</span>
                       </button>
                     </div>
+                  ) : catalogAddons.length === 0 && !pricingLoading ? (
+                    <p className="py-8 text-center text-sm text-text-secondary">Add-ons are not available right now. Please check back later.</p>
                   ) : availableAddons.length === 0 && lockedTab !== "addons" ? (
                     <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2">
                       <div className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto">
@@ -1134,12 +1132,8 @@ export default function SubscriptionCheckoutFlow({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
                         <span>
                           {lockedTab === "addons"
-                            ? "Price is prorated to your current "
-                            : "Select one or more add-ons. Prices are prorated to your current "}
-                          <strong className="text-text-primary">
-                            {orgCurrentCycle}
-                          </strong>{" "}
-                          plan cycle.
+                            ? "The monthly rate is prorated for the time left in your plan. "
+                            : "Add-ons use a monthly rate and follow your plan renewal date. "}
                         </span>
                         {pricingLoading && (
                           <span className="inline-flex items-center gap-1 text-[11px]">
@@ -1155,10 +1149,7 @@ export default function SubscriptionCheckoutFlow({
                           const isSelected = selectedAddonIds.includes(addon.id);
                           const IconComp = ADDON_ICONS[addon.id] || Sparkles;
                           const quote = addonQuotes[addon.id];
-                          const cyclePrice =
-                            orgCurrentCycle === "yearly"
-                              ? addon.yearlyPrice
-                              : addon.quarterlyPrice;
+                          const monthlyPrice = Number(addon.price || 0);
 
                           return (
                             <button
@@ -1187,13 +1178,10 @@ export default function SubscriptionCheckoutFlow({
                                       </h3>
                                       <div className="text-[11px] font-bold text-text-secondary">
                                         ₹
-                                        {Number(cyclePrice || 0).toLocaleString(
+                                        {Number(monthlyPrice).toLocaleString(
                                           "en-IN"
                                         )}{" "}
-                                        /{" "}
-                                        {orgCurrentCycle === "yearly"
-                                          ? "year"
-                                          : "3 months"}
+                                        / month
                                       </div>
                                     </div>
                                   </div>
@@ -1465,7 +1453,7 @@ export default function SubscriptionCheckoutFlow({
             <div className="space-y-1.5">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-text-secondary">
-                  {activeTab === "plans"
+                  {activeTab === "plans" && activePlan
                     ? `${activePlan.title} (5 seats)`
                     : currentTitle}
                 </span>
