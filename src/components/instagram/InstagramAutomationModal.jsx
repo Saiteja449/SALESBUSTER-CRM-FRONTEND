@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import {
   X,
@@ -199,8 +200,8 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
       <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 text-white shadow-2xl animate-in fade-in zoom-in-95 flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
@@ -498,6 +499,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

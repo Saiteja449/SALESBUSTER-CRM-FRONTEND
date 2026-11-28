@@ -22,9 +22,9 @@ export default function TargetIntelligence() {
 
   // Quota & Usage
   const [quota, setQuota] = useState({
-    isConfigured: false,
+    isConfigured: true,
     searchesUsedThisMonth: 0,
-    searchesLimit: null,
+    searchesLimit: 100,
     resetDate: null,
   });
 
@@ -88,20 +88,28 @@ export default function TargetIntelligence() {
       setProviderStatuses(result.providerStatuses || null);
       setSearchOutcome(result.outcome || "success");
       setHasSearched(true);
+      if (result.quota) {
+        setQuota(result.quota);
+      }
       loadSearches();
       loadResolvedHistory();
-      const cachedCount = (result.prospects || []).filter((p) => p.cached).length;
-      if (result.excludedResolvedCount > 0 && cachedCount > 0) {
+      const count = result.prospects?.length || 0;
+      const creditsUsed = result.creditsDeducted ?? 0;
+      if (count === 0 && result.excludedResolvedCount > 0) {
         showToast(
-          `Found ${result.prospects?.length || 0} companies (${cachedCount} from cache, ${result.excludedResolvedCount} resolved excluded)`
+          `All ${result.excludedResolvedCount} matching businesses are already marked as Resolved. 0 credits used.`
         );
-      } else if (result.excludedResolvedCount > 0) {
+      } else if (creditsUsed === 0 && count > 0) {
         showToast(
-          `Found ${result.prospects?.length || 0} fresh companies (${result.excludedResolvedCount} previously resolved companies excluded)`
+          `Found ${count} previously discovered results (0 new credits deducted${
+            result.excludedResolvedCount > 0 ? `, ${result.excludedResolvedCount} resolved excluded` : ""
+          })`
         );
-      } else if (cachedCount > 0) {
+      } else if (creditsUsed > 0) {
         showToast(
-          `Found ${result.prospects?.length || 0} companies (${cachedCount} retrieved instantly from cache)`
+          `Found ${count} businesses (${creditsUsed} credit${creditsUsed === 1 ? "" : "s"} used${
+            result.excludedResolvedCount > 0 ? `, ${result.excludedResolvedCount} resolved excluded` : ""
+          })`
         );
       }
     } catch (err) {
@@ -292,26 +300,22 @@ export default function TargetIntelligence() {
         <div className="flex items-center gap-3 bg-brand-primary/5 border border-brand-secondary rounded-2xl p-3 shrink-0">
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-4 text-xs">
-              <span className="font-extrabold text-brand-primary">Monthly Searches</span>
+              <span className="font-extrabold text-brand-primary">Monthly Credits</span>
               <span className="font-black text-emerald-600 dark:text-emerald-400">
-                {quota.searchesUsedThisMonth ?? 0} {quota.isConfigured && quota.searchesLimit ? `/ ${quota.searchesLimit}` : "(No Limit Set)"}
+                {quota.searchesUsedThisMonth ?? 0} / {quota.searchesLimit || 100}
               </span>
             </div>
-            {quota.isConfigured && quota.searchesLimit ? (
-              <div className="w-40 h-1.5 rounded-full bg-brand-secondary/60 overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 transition-all rounded-full"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      ((quota.searchesUsedThisMonth || 0) / (quota.searchesLimit || 1)) * 100
-                    )}%`,
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="text-[10px] text-brand-primary/50">Authoritative usage count</div>
-            )}
+            <div className="w-40 h-1.5 rounded-full bg-brand-secondary/60 overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 transition-all rounded-full"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    ((quota.searchesUsedThisMonth || 0) / (quota.searchesLimit || 100)) * 100
+                  )}%`,
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>

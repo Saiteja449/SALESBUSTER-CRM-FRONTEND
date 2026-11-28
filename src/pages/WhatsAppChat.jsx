@@ -231,6 +231,11 @@ export default function WhatsAppChat() {
   // Conversations List
   const [conversations, setConversations] = useState([]);
   const [selectedConv, setSelectedConv] = useState(null);
+  const selectedConvRef = useRef(null);
+  const convFetchSeqRef = useRef(0);
+  useEffect(() => {
+    selectedConvRef.current = selectedConv;
+  }, [selectedConv]);
   const [conversationsLoading, setConversationsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -378,6 +383,11 @@ export default function WhatsAppChat() {
     isRepSession: isSalesRep,
   };
 
+  const stripCommentPrefix = (val) =>
+    String(val || "")
+      .replace(/^\[Comment on Reel\/Post\]:\s*"?(.*?)"?$/s, "$1")
+      .replace(/^\[Comment\]:\s*"?(.*?)"?\s*(?:➔\s*Auto-DM Sent)?$/s, "$1");
+
   const formatPhoneNumber = (phone) => {
     if (!phone) return "";
     const clean = String(phone).replace(/\D/g, "");
@@ -402,9 +412,13 @@ export default function WhatsAppChat() {
         .catch((err) => console.error("Failed to fetch WhatsApp team statuses", err));
     }
 
-    if (orgId) {
-      socket.emit("join_organization", orgId);
-    }
+    const joinOrgRoom = () => {
+      if (orgId) {
+        socket.emit("join_organization", orgId);
+      }
+    };
+    joinOrgRoom();
+    socket.on("connect", joinOrgRoom);
 
     socket.on("whatsapp_status", (data) => {
       if (data.organizationId && orgId && String(data.organizationId) !== String(orgId)) {
@@ -498,8 +512,79 @@ export default function WhatsAppChat() {
       }
     });
 
-    const handleInstagramListRefresh = () => {
-      fetchConversations();
+    const handleInstagramListRefresh = (data) => {
+      const msg = data?.message;
+      const contact = data?.contact;
+      let shouldFetch = !msg;
+
+      if (msg) {
+        const msgIgsid = msg.igsid || contact?.igsid;
+        const msgContactId = msg.contactId || contact?._id || contact?.id;
+        const active = selectedConvRef.current;
+        const isActiveConv =
+          active &&
+          ((msgIgsid && (String(active.instagramIgsid) === String(msgIgsid) || String(active.igsid) === String(msgIgsid))) ||
+            (msgContactId && (String(active.instagramContactId) === String(msgContactId) || String(active.id) === String(msgContactId) || String(active._id) === String(msgContactId))));
+        const isIncoming = msg.direction === "incoming";
+
+        // Bump fetch sequence so any older in-flight fetchConversations() cannot overwrite this real-time update
+        convFetchSeqRef.current += 1;
+
+        setConversations((prev) => {
+          let found = false;
+          const updated = prev.map((c) => {
+            const matches =
+              (msgIgsid &&
+                (String(c.instagramIgsid) === String(msgIgsid) ||
+                  String(c.igsid) === String(msgIgsid) ||
+                  (Array.isArray(c.allIgsids) && c.allIgsids.map(String).includes(String(msgIgsid))))) ||
+              (msgContactId &&
+                (String(c.instagramContactId) === String(msgContactId) ||
+                  String(c.id) === String(msgContactId) ||
+                  String(c._id) === String(msgContactId) ||
+                  (Array.isArray(c.allContactIds) && c.allContactIds.map(String).includes(String(msgContactId)))));
+            if (!matches) return c;
+            found = true;
+            return {
+              ...c,
+              lastMessage: msg.text || c.lastMessage,
+              lastMessageTime: msg.timestamp || new Date().toISOString(),
+              unreadCount: isIncoming && !isActiveConv ? (Number(c.unreadCount) || 0) + 1 : isActiveConv ? 0 : c.unreadCount,
+            };
+          });
+
+          if (!found && (msgIgsid || msgContactId)) {
+            shouldFetch = true;
+            const newConv = {
+              _id: msgContactId || msgIgsid,
+              id: String(msgContactId || msgIgsid),
+              igsid: msgIgsid || "",
+              instagramIgsid: msgIgsid || "",
+              instagramContactId: msgContactId ? String(msgContactId) : "",
+              channel: msg.triggerSource === "comment_to_dm" ? "instagram_comment" : "instagram",
+              subChannel: msg.triggerSource === "comment_to_dm" ? "comment" : "dm",
+              customerName: contact?.name || contact?.username || "Instagram User",
+              username: contact?.username || "",
+              instagramUsername: contact?.username || "",
+              phone: contact?.phone || "",
+              leadId: contact?.leadId || null,
+              isLead: Boolean(contact?.leadId),
+              unreadCount: isIncoming ? 1 : 0,
+              lastMessage: msg.text || "New message",
+              lastMessageTime: msg.timestamp || new Date().toISOString(),
+            };
+            return [newConv, ...updated];
+          }
+
+          return updated.sort(
+            (a, b) => new Date(b.lastMessageTime || 0) - new Date(a.lastMessageTime || 0)
+          );
+        });
+      }
+
+      if (shouldFetch) {
+        fetchConversations();
+      }
     };
     socket.on("instagram_new_message", handleInstagramListRefresh);
 
@@ -546,6 +631,7 @@ export default function WhatsAppChat() {
     });
 
     return () => {
+      socket.off("connect", joinOrgRoom);
       socket.off("whatsapp_status");
       socket.off("conversation_updated");
       socket.off("ai_status_updated");
@@ -589,8 +675,12 @@ export default function WhatsAppChat() {
       const convIgsid = selectedConv.instagramIgsid || selectedConv.igsid;
       const convContactId = selectedConv.instagramContactId || selectedConv.contactId || selectedConv._id;
       const matches =
-        (msgIgsid && convIgsid && String(msgIgsid) === String(convIgsid)) ||
-        (msgContactId && convContactId && String(msgContactId) === String(convContactId));
+        (msgIgsid &&
+          ((convIgsid && String(msgIgsid) === String(convIgsid)) ||
+            (Array.isArray(selectedConv.allIgsids) && selectedConv.allIgsids.map(String).includes(String(msgIgsid))))) ||
+        (msgContactId &&
+          ((convContactId && String(msgContactId) === String(convContactId)) ||
+            (Array.isArray(selectedConv.allContactIds) && selectedConv.allContactIds.map(String).includes(String(msgContactId)))));
       if (!matches) return;
 
       const normalizedMsg = {
@@ -600,9 +690,11 @@ export default function WhatsAppChat() {
           incoming.sender ||
           (incoming.direction === "incoming"
             ? "Client"
-            : incoming.senderType === "ai"
+            : incoming.senderType === "ai_bot" || incoming.senderType === "ai"
             ? "AI"
             : "Agent"),
+        aiGenerated: Boolean(incoming.aiGenerated || incoming.senderType === "ai_bot" || incoming.senderType === "ai"),
+        isAutoDM: Boolean(incoming.isAutoDM || incoming.senderType === "auto_dm"),
       };
       setMessages((prev) => {
         if (
@@ -705,6 +797,7 @@ export default function WhatsAppChat() {
   }, []);
 
   const fetchConversations = async (pageNum = 1, append = false, queryOverrides = {}) => {
+    const fetchSeq = ++convFetchSeqRef.current;
     try {
       if (pageNum === 1 && !append) {
         setConversationsLoading(true);
@@ -809,12 +902,21 @@ export default function WhatsAppChat() {
         }
       }
 
-      const list = Array.from(conversationMap.values()).sort(
-        (a, b) => new Date(b.lastMessageTime || 0) - new Date(a.lastMessageTime || 0)
-      );
+      const activeSelected = selectedConvRef.current;
+      const list = Array.from(conversationMap.values())
+        .map((c) =>
+          activeSelected && isSameConversation(c, activeSelected)
+            ? { ...c, unreadCount: 0 }
+            : c
+        )
+        .sort((a, b) => new Date(b.lastMessageTime || 0) - new Date(a.lastMessageTime || 0));
 
       const total = list.length;
       const more = typeof rawData?.hasMore === "boolean" ? rawData.hasMore : false;
+
+      if (fetchSeq !== convFetchSeqRef.current) {
+        return;
+      }
 
       setTotalConversations(total);
       setHasMore(more);
@@ -1572,7 +1674,7 @@ export default function WhatsAppChat() {
   return (
     <div className="flex flex-col h-[calc(100dvh-65px)] -mb-6 relative overflow-hidden bg-bg-main text-text-primary font-sans select-none">
       {/* Top Header Strip: Channel Connection Status & Quick Controls */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-bg-card border-b border-border-main shrink-0 z-10">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-bg-card border-b border-border-main shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500/20 via-pink-500/10 to-purple-500/20 text-[#00a884] flex items-center justify-center shrink-0">
@@ -1970,9 +2072,9 @@ export default function WhatsAppChat() {
                           <div className="flex items-center justify-between gap-2 mt-0.5">
                             <p
                               className="text-xs text-text-secondary truncate"
-                              title={conv.lastMessage || ""}
+                              title={stripCommentPrefix(conv.lastMessage)}
                             >
-                              {conv.lastMessage || "No messages yet"}
+                              {stripCommentPrefix(conv.lastMessage) || "No messages yet"}
                             </p>
 
                             {/* Unread Message Counter Badge */}
@@ -2455,7 +2557,7 @@ export default function WhatsAppChat() {
                               {/* Message Text / Caption */}
                               {Boolean(msg.text && (msg.messageType !== "document" || msg.fileName || (msg.text && !msg.text.startsWith("doc-")))) && (
                                 <p className="text-[13px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                                  {msg.text}
+                                  {stripCommentPrefix(msg.text)}
                                 </p>
                               )}
 

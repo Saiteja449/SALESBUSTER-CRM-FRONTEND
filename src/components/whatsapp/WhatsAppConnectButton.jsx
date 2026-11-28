@@ -86,7 +86,10 @@ export default function WhatsAppConnectButton({
       if (!code) return;
       setIsLoading(true);
       try {
-        const token = localStorage.getItem("token");
+        const token =
+          localStorage.getItem("salesbuster_token") ||
+          localStorage.getItem("kranthi_token") ||
+          localStorage.getItem("token");
         const res = await axios.post(
           `${BACKEND_URL}/api/whatsapp/coexistence/onboard`,
           { code, wabaId, phoneNumberId },
@@ -151,8 +154,13 @@ export default function WhatsAppConnectButton({
             return;
           }
 
-          // Require a valid completion event (FINISH or COMPLETE) with signup data
-          if (data.event === "FINISH" || data.event === "COMPLETE" || data.data?.phone_number_id) {
+          // Require a valid completion event (FINISH, FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING, or COMPLETE) with signup data
+          if (
+            data.event === "FINISH" ||
+            data.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING" ||
+            data.event === "COMPLETE" ||
+            data.data?.phone_number_id
+          ) {
             signupCompleteRef.current = true;
             const { waba_id, phone_number_id } = data.data || {};
             if (waba_id) capturedWabaIdRef.current = waba_id;
@@ -196,6 +204,7 @@ export default function WhatsAppConnectButton({
     }
 
     hasOnboardedRef.current = false;
+    signupCompleteRef.current = false;
     capturedWabaIdRef.current = null;
     capturedPhoneIdRef.current = null;
     capturedCodeRef.current = null;

@@ -374,38 +374,10 @@ export function AuthProvider({ children }) {
         }
       };
 
-      const handleForceLogout = (payload) => {
-        if (!payload || payload.platform !== "web") return;
-        const myUserId = String(currentUser?._id || currentUser?.id || "");
-        if (!myUserId || String(payload.userId) !== myUserId) return;
-
-        let mySessionId = null;
-        try {
-          const rawToken =
-            localStorage.getItem("salesbuster_token") ||
-            localStorage.getItem("kranthi_token") ||
-            "";
-          if (rawToken.includes(".")) {
-            mySessionId = JSON.parse(atob(rawToken.split(".")[1]))?.sessionId || null;
-          }
-        } catch {
-          // ignore decode error
-        }
-
-        if (mySessionId && payload.activeSessionId && mySessionId === payload.activeSessionId) {
-          return;
-        }
-
-        console.warn("[Auth] Force logout received via socket:", payload.reason);
-        logout();
-      };
-
       socket.on("organization_updated", handleOrgUpdate);
-      socket.on("force_logout", handleForceLogout);
       return () => {
         socket.off("connect", joinOrg);
         socket.off("organization_updated", handleOrgUpdate);
-        socket.off("force_logout", handleForceLogout);
       };
     }
   }, [isAuthenticated, organization?.id, organization?._id, currentUser?.organizationId]);

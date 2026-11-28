@@ -195,31 +195,9 @@ export default function ApolloResultsTable({
             Search Failed: All Live Sources Unavailable
           </h3>
           <p className="text-xs text-brand-primary/70 max-w-lg mx-auto">
-            {searchError || "None of the configured live internet providers (Tavily, OpenStreetMap) returned a successful response. Per system rules, synthetic or ungrounded data is never fabricated as a fallback."}
+            {searchError || "Live business discovery sources are currently unavailable. Please try again in a moment."}
           </p>
         </div>
-
-        {providerStatuses && (
-          <div className="max-w-md mx-auto p-3.5 rounded-2xl bg-brand-primary/5 border border-brand-secondary text-left space-y-2 text-xs">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary/50 block">
-              Provider Diagnostics:
-            </span>
-            {Object.entries(providerStatuses).map(([providerName, pStatus]) => (
-              <div key={providerName} className="flex items-center justify-between gap-2 border-b border-brand-secondary/40 pb-1 last:border-b-0 last:pb-0">
-                <span className="font-bold text-brand-primary capitalize">{providerName}:</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                  pStatus.status === "success"
-                    ? "bg-emerald-500/15 text-emerald-600"
-                    : pStatus.status === "timeout"
-                    ? "bg-amber-500/15 text-amber-600"
-                    : "bg-rose-500/15 text-rose-600"
-                }`}>
-                  {pStatus.status} {pStatus.error ? `(${pStatus.error.slice(0, 45)})` : ""}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     );
   }
@@ -252,33 +230,14 @@ export default function ApolloResultsTable({
           No businesses found
         </h3>
         <p className="text-xs text-brand-primary/60 max-w-md mx-auto">
-          Live search providers completed successfully but found 0 matching companies. No dummy or plausible records were invented. Try broadening your location or search terms.
+          No new matching businesses were found (previously resolved businesses are automatically excluded). Try broadening your location or search terms.
         </p>
-
-        {providerStatuses && (
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs">
-            {Object.entries(providerStatuses).map(([pName, pStat]) => (
-              <span key={pName} className="px-2.5 py-1 rounded-xl bg-brand-secondary/30 text-brand-primary/60 text-[11px]">
-                <strong className="capitalize">{pName}:</strong> {pStat.status} ({pStat.count} results, {pStat.durationMs}ms)
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     );
   }
 
   return (
     <div className="bg-brand-light rounded-3xl border border-brand-secondary overflow-hidden shadow-xs space-y-0">
-      {/* ── Partial Failure Warning Banner ─────────────────────────────────── */}
-      {outcome === "partial_failure" && (
-        <div className="px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/20 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
-          <span>
-            <strong>Partial Provider Failure:</strong> One or more search providers timed out or returned an error. Displaying verified results from responding live providers.
-          </span>
-        </div>
-      )}
 
       {/* ── Excluded Resolved Leads Notice Banner ────────────────────────────── */}
       {searchSummary?.excludedResolvedCount > 0 && (
