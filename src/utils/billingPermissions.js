@@ -277,3 +277,54 @@ export const getExpiredPopupConfig = (organization, isSubscriptionExpired = fals
     checkoutTitle: "Renew Subscription",
   };
 };
+
+const CHECKOUT_ROUTE_PREFIXES = [
+  "/billing/checkout",
+  "/billing/extend",
+  "/billing/addons",
+  "/billing/seats",
+];
+
+const isSafeInternalPath = (path) =>
+  typeof path === "string" && path.startsWith("/") && !path.startsWith("//");
+
+const isCheckoutRoute = (path) => {
+  if (typeof path !== "string") return false;
+  const pathname = path.split(/[?#]/)[0];
+  return CHECKOUT_ROUTE_PREFIXES.some((prefix) => pathname === prefix);
+};
+
+/**
+ * Formats a React Router location (or path string) into a relative URL path
+ * suitable for storing in navigation state.
+ */
+export const buildCheckoutSourcePath = (location) => {
+  if (typeof location === "string") {
+    return isSafeInternalPath(location) ? location : null;
+  }
+  if (!location || !isSafeInternalPath(location.pathname)) {
+    return null;
+  }
+  return `${location.pathname}${location.search || ""}${location.hash || ""}`;
+};
+
+/**
+ * Builds React Router navigation state carrying the source path when navigating
+ * to a billing checkout route.
+ */
+export const buildCheckoutNavigationState = (location) => {
+  const from = buildCheckoutSourcePath(location);
+  return from ? { from } : undefined;
+};
+
+/**
+ * Resolves the back destination for BillingCheckout from React Router location state,
+ * falling back to /billing for direct URL visits or invalid/checkout-loop paths.
+ */
+export const resolveCheckoutBackPath = (locationState, fallback = "/billing") => {
+  const candidate = buildCheckoutSourcePath(locationState?.from);
+  if (!candidate || isCheckoutRoute(candidate)) {
+    return fallback;
+  }
+  return candidate;
+};

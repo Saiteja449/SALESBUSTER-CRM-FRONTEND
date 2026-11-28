@@ -135,6 +135,7 @@ export const API_ENDPOINTS = {
     ADMIN_ORDERS: `${API_BASE_URL}/payment/cashfree/admin/orders`,
     PRICING_CONFIG: `${API_BASE_URL}/payment/cashfree/public/pricing-config`,
     ADDON_QUOTE: `${API_BASE_URL}/payment/cashfree/addon-quote`,
+    SEAT_QUOTE: `${API_BASE_URL}/payment/cashfree/seat-quote`,
     ADMIN_PRICING_SETTINGS: `${API_BASE_URL}/payment/cashfree/admin/pricing-settings`,
   },
 };

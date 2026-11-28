@@ -1,17 +1,21 @@
 import React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CreditCard, Sparkles, Users, Zap } from "lucide-react";
 import SubscriptionCheckoutFlow from "../components/payment/SubscriptionCheckoutFlow.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { resolveCheckoutBackPath } from "../utils/billingPermissions.js";
 import {
   clearActiveCheckoutOrder,
   clearCheckoutDrafts,
 } from "../services/cashfreeCheckout.js";
 
 export default function BillingCheckout({ defaultTab = "plans", lockedTab = null }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { fetchOrganization } = useAuth();
+  const backPath = resolveCheckoutBackPath(location.state);
+  const backLabel = backPath === "/billing" ? "Back to Billing & Plans" : "Back";
 
   const tabParam = searchParams.get("tab");
   const addonParam = searchParams.get("addon");
@@ -51,7 +55,7 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
   const handleBackToBilling = () => {
     clearCheckoutDrafts();
     clearActiveCheckoutOrder();
-    navigate("/billing");
+    navigate(backPath);
   };
 
   return (
@@ -62,7 +66,7 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
           <button
             type="button"
             onClick={handleBackToBilling}
-            aria-label="Back to Billing & Plans"
+            aria-label={backLabel}
             className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary hover:border-pilot-blue/40 transition-colors shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -100,7 +104,7 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
           }
         }}
         onCancel={handleBackToBilling}
-        cancelLabel="Back to Billing & Plans"
+        cancelLabel={backLabel}
       />
     </div>
   );

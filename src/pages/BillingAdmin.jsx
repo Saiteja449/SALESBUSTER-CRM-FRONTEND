@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { buildCheckoutNavigationState } from "../utils/billingPermissions.js";
 import {
   CreditCard,
   CheckCircle2,
@@ -26,6 +27,7 @@ import { API_ENDPOINTS } from "../utils/constants.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function BillingAdmin() {
+  const location = useLocation();
   const navigate = useNavigate();
   const { user, currentUser, organization, isOrgOwner } = useAuth();
 
@@ -222,7 +224,11 @@ export default function BillingAdmin() {
           </button>
           <button
             type="button"
-            onClick={() => navigate("/billing/checkout")}
+            onClick={() =>
+              navigate("/billing/checkout", {
+                state: buildCheckoutNavigationState(location),
+              })
+            }
             className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <Zap className="w-4 h-4" />

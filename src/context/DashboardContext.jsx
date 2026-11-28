@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
+import { mergePerformersWithRoster } from "../utils/dashboardPerformers.js";
 import { useLeads } from "./LeadsContext.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { normalizeServices, getLocalTodayDateString } from "../utils/helpers.js";
@@ -287,8 +288,16 @@ export function DashboardProvider({ children }) {
       recentActivities: followups.filter((f) => f.done).slice(0, 10),
     };
 
+    const baseStats = serverDashboardData || computedStats;
+    const mergedPerformersList = mergePerformersWithRoster({
+      serverPerformersList: serverDashboardData?.performersList,
+      computedPerformersList: performersList,
+      allUsers,
+    });
+
     return {
-      ...(serverDashboardData || computedStats),
+      ...baseStats,
+      performersList: mergedPerformersList,
       fetchDashboardSummary,
       refreshDashboard,
       loading,

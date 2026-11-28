@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
+import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
-import { canPurchaseExtraSeats } from "../utils/billingPermissions";
+import {
+  buildCheckoutNavigationState,
+  canPurchaseExtraSeats,
+} from "../utils/billingPermissions";
 import {
   Building2,
   Mail,
@@ -738,6 +741,7 @@ const parseFullConfigJson = (rawText) => {
 };
 
 export default function OrganizationProfile() {
+  const location = useLocation();
   const navigate = useNavigate();
   const {
     currentUser,
@@ -765,22 +769,25 @@ export default function OrganizationProfile() {
   const [activeTab, setActiveTab] = useState("wizard");
   const [currentStep, setCurrentStep] = useState(1);
   const openCheckout = (tab = "plans", selection = null) => {
+    const navigationOptions = { state: buildCheckoutNavigationState(location) };
     if (tab === "addons") {
       navigate(
         selection
           ? `/billing/addons?addon=${encodeURIComponent(selection)}`
-          : "/billing/addons"
+          : "/billing/addons",
+        navigationOptions
       );
       return;
     }
     if (tab === "extra_reps") {
-      navigate("/billing/seats");
+      navigate("/billing/seats", navigationOptions);
       return;
     }
     navigate(
       selection
         ? `/billing/extend?plan=${encodeURIComponent(selection)}`
-        : "/billing/extend"
+        : "/billing/extend",
+      navigationOptions
     );
   };
   const stepperScrollRef = useRef(null);

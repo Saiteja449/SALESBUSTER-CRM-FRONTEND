@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
   Users,
@@ -45,7 +45,10 @@ import { useDashboard } from "../context/DashboardContext.jsx";
 import { useLeads } from "../context/LeadsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatDate, getServiceColor, exportToCSV } from "../utils/helpers.js";
-import { getDashboardSubscriptionSummary } from "../utils/billingPermissions.js";
+import {
+  buildCheckoutNavigationState,
+  getDashboardSubscriptionSummary,
+} from "../utils/billingPermissions.js";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 
@@ -99,6 +102,7 @@ const CustomChartTooltip = ({ active, payload, total }) => {
 };
 
 export default function Dashboard() {
+  const location = useLocation();
   const navigate = useNavigate();
   const stats = useDashboard();
   const { leads, ensureDataLoaded } = useLeads();
@@ -224,6 +228,11 @@ export default function Dashboard() {
         newUser.email.trim(),
         `+91${digitsOnly}`
       );
+      if (typeof stats.refreshDashboard === "function") {
+        await stats.refreshDashboard();
+      } else if (typeof stats.fetchDashboardSummary === "function") {
+        await stats.fetchDashboardSummary(true);
+      }
       setAddUserSuccess(
         "Sales representative added! Login credentials sent via email."
       );
@@ -599,7 +608,7 @@ export default function Dashboard() {
               aria-label="Add a new sales representative to team"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Add Sales Rep</span>
+              <span>Create Sales Rep</span>
             </button>
           )}
 
@@ -714,7 +723,11 @@ export default function Dashboard() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => navigate(subscriptionSummary.actionPath)}
+                onClick={() =>
+                  navigate(subscriptionSummary.actionPath, {
+                    state: buildCheckoutNavigationState(location),
+                  })
+                }
                 className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:outline-none ${
                   subscriptionSummary.kind === "trial"
                     ? "bg-amber-600 hover:bg-amber-700 text-white focus-visible:ring-amber-500"
@@ -1481,7 +1494,7 @@ export default function Dashboard() {
                     onClick={() => setShowAddUserModal(true)}
                     className="text-[11px] font-bold text-pilot-blue hover:underline cursor-pointer"
                   >
-                    + Add Sales Rep
+                    + Create Sales Rep
                   </button>
                 </div>
               ) : null}
@@ -1964,7 +1977,7 @@ export default function Dashboard() {
                       onClick={() => setShowAddUserModal(true)}
                       className="mt-3 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                     >
-                      Add Sales Rep
+                      Create Sales Rep
                     </button>
                   </div>
                 )}
@@ -2080,7 +2093,7 @@ export default function Dashboard() {
                     id="add-rep-modal-title"
                     className="text-base font-bold text-text-primary"
                   >
-                    Add Sales Representative
+                    Create Sales Representative
                   </h3>
                   <p className="text-xs text-text-secondary">
                     Create a sales team member to assign incoming leads

@@ -1,5 +1,6 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { buildCheckoutNavigationState } from "../utils/billingPermissions.js";
 import {
   Sparkles,
   Send,
@@ -174,6 +175,7 @@ const ADDON_TO_SELECTION = {
 };
 
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
+  const location = useLocation();
   const navigate = useNavigate();
 
   const config = ADDON_CONFIGS[addon] || ADDON_CONFIGS.whatsappCampaigns;
@@ -232,7 +234,11 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
           <div className="mt-8 flex flex-wrap items-center gap-3.5 pt-6 border-t border-brand-secondary/40">
             <button
               type="button"
-              onClick={() => navigate(`/billing/addons?addon=${encodeURIComponent(addonSelection)}`)}
+              onClick={() =>
+                navigate(`/billing/addons?addon=${encodeURIComponent(addonSelection)}`, {
+                  state: buildCheckoutNavigationState(location),
+                })
+              }
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-extrabold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer ${config.buttonClass}`}
             >
               <CreditCard className="w-4 h-4" />

@@ -1,6 +1,9 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { canPurchaseExtraSeats } from "../utils/billingPermissions";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  buildCheckoutNavigationState,
+  canPurchaseExtraSeats,
+} from "../utils/billingPermissions";
 import {
   Trophy,
   Star,
@@ -75,8 +78,13 @@ function CustomChartTooltip({ active, payload, label }) {
 }
 
 export default function TeamPerformance() {
+  const location = useLocation();
   const navigate = useNavigate();
-  const { performersList = [], fetchDashboardSummary } = useDashboard();
+  const {
+    performersList = [],
+    fetchDashboardSummary,
+    refreshDashboard,
+  } = useDashboard();
 
   useEffect(() => {
     if (typeof fetchDashboardSummary === "function") {
@@ -279,6 +287,11 @@ export default function TeamPerformance() {
         newEmail.trim(),
         `+91${digits}`
       );
+      if (typeof refreshDashboard === "function") {
+        await refreshDashboard();
+      } else if (typeof fetchDashboardSummary === "function") {
+        await fetchDashboardSummary(true);
+      }
       setCreateOpen(false);
       setNewName("");
       setNewEmail("");
@@ -306,6 +319,11 @@ export default function TeamPerformance() {
 
     try {
       await deleteSalesPerson(deleteTarget.id);
+      if (typeof refreshDashboard === "function") {
+        await refreshDashboard();
+      } else if (typeof fetchDashboardSummary === "function") {
+        await fetchDashboardSummary(true);
+      }
       setDeleteTarget(null);
     } catch (err) {
       setDeleteError(err.message || "Failed to delete representative.");
@@ -443,7 +461,7 @@ export default function TeamPerformance() {
             }`}
           >
             <UserPlus size={18} />
-            Add Sales Representative
+            CreateSales Representative
           </button>
         </div>
       </div>
@@ -560,7 +578,11 @@ export default function TeamPerformance() {
             {isManager && canPurchaseExtraSeats(organization) && (
               <button
                 type="button"
-                onClick={() => navigate("/billing/seats")}
+                onClick={() =>
+                  navigate("/billing/seats", {
+                    state: buildCheckoutNavigationState(location),
+                  })
+                }
                 className="px-3.5 py-2 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
               >
                 + Add Seats

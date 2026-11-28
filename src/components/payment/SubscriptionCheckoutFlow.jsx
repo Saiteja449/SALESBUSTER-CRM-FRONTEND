@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
   canPurchaseExtraSeats,
@@ -61,6 +61,7 @@ export default function SubscriptionCheckoutFlow({
   allowAddonTab = true,
   allowExtraRepsTab = true,
 }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const { user, organization, currentUser, fetchOrganization } = useAuth();
 
@@ -218,6 +219,7 @@ export default function SubscriptionCheckoutFlow({
   const [pricingLoading, setPricingLoading] = useState(true);
 
   const [addonQuotes, setAddonQuotes] = useState({});
+  const [seatQuote, setSeatQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
 
@@ -437,6 +439,59 @@ export default function SubscriptionCheckoutFlow({
     };
   }, [activeTab, hasActivePlan, selectedAddonIds]);
 
+  // Fetch authoritative prorated extra-seat quote for the remaining paid plan period.
+  useEffect(() => {
+    if (activeTab !== "extra_reps" || !hasActivePlan || extraRepsToBuy < 1) {
+      setSeatQuote(null);
+      if (activeTab === "extra_reps") {
+        setQuoteError("");
+        setQuoteLoading(false);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    setQuoteLoading(true);
+    setQuoteError("");
+
+    const token = getAuthToken();
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    axios
+      .post(
+        API_ENDPOINTS.PAYMENT.SEAT_QUOTE,
+        { additionalReps: extraRepsToBuy },
+        { headers }
+      )
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data?.success && data?.quote) {
+          setSeatQuote(data.quote);
+        } else {
+          throw new Error(
+            data?.message || "Could not calculate extra seat price."
+          );
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setQuoteError(
+            err.response?.data?.message ||
+              err.message ||
+              "Could not calculate extra seat price."
+          );
+          setSeatQuote(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setQuoteLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, hasActivePlan, extraRepsToBuy]);
+
   const activePlan =
     catalogPlans.find((p) => p.id === selectedPlanId) || catalogPlans[0] || null;
 
@@ -603,13 +658,16 @@ export default function SubscriptionCheckoutFlow({
     currentTitle = `${extraRepsToBuy} Additional Sales Rep${
       extraRepsToBuy > 1 ? "s" : ""
     } (${extraRepCycle})`;
-    termLabel =
-      extraRepCycle === "yearly"
-        ? "12 Months (Yearly)"
-        : "3 Months (Quarterly)";
-    baseAmount = extraRepsToBuy * standaloneExtraRepUnitPrice;
-    gstAmount = Math.round(baseAmount * GST_RATE * 100) / 100;
-    totalPayable = Math.round((baseAmount + gstAmount) * 100) / 100;
+    termLabel = "Prorated to plan renewal";
+    if (seatQuote) {
+      baseAmount = seatQuote.baseAmount;
+      gstAmount = seatQuote.gstAmount;
+      totalPayable = seatQuote.totalAmount;
+      addonCoverageInfo = {
+        daysCovered: seatQuote.daysCovered,
+        expiresAt: seatQuote.expiresAt,
+      };
+    }
   }
 
   const allAddonsQuoted =
@@ -626,7 +684,11 @@ export default function SubscriptionCheckoutFlow({
         !quoteLoading &&
         allAddonsQuoted &&
         !quoteError
-      : extraRepsToBuy >= 1;
+      : hasActivePlan &&
+        extraRepsToBuy >= 1 &&
+        !quoteLoading &&
+        Boolean(seatQuote) &&
+        !quoteError;
 
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
   const isPhoneValid = /^[6-9]\d{9}$/.test(customerPhone.trim());
@@ -1419,7 +1481,9 @@ export default function SubscriptionCheckoutFlow({
                       <button
                         type="button"
                         onClick={() =>
-                          lockedTab ? navigate("/billing/extend") : setActiveTab("plans")
+                          lockedTab
+                            ? navigate("/billing/extend", { state: location.state })
+                            : setActiveTab("plans")
                         }
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                       >
@@ -1499,10 +1563,16 @@ export default function SubscriptionCheckoutFlow({
                             {cycle.label}
                           </div>
                           <div className="text-base font-black text-pilot-blue mt-1">
-                            ₹{cycle.price.toLocaleString("en-IN")} / rep
+                            {quoteLoading
+                              ? "Calculating…"
+                              : seatQuote
+                              ? `${formatCurrency(seatQuote.unitBaseAmount)} / rep`
+                              : `₹${cycle.price.toLocaleString("en-IN")} / rep`}
                           </div>
                           <div className="text-[11px] text-text-secondary">
-                            {cycle.sub}
+                            {seatQuote
+                              ? `Prorated for ${seatQuote.daysCovered} days (full term ₹${cycle.price.toLocaleString("en-IN")})`
+                              : cycle.sub}
                           </div>
                         </button>
                       ))}
@@ -1654,7 +1724,7 @@ export default function SubscriptionCheckoutFlow({
                     : currentTitle}
                 </span>
                 <span className="font-bold text-text-primary shrink-0">
-                  {activeTab === "addons" && quoteLoading
+                  {(activeTab === "addons" || activeTab === "extra_reps") && quoteLoading
                     ? "Calculating…"
                     : activeTab === "plans"
                     ? formatCurrency(activePlan?.price || 0)
@@ -1715,7 +1785,7 @@ export default function SubscriptionCheckoutFlow({
               <div className="flex justify-between">
                 <span className="text-text-secondary">Subtotal</span>
                 <span className="font-semibold text-text-primary">
-                  {activeTab === "addons" && quoteLoading
+                  {(activeTab === "addons" || activeTab === "extra_reps") && quoteLoading
                     ? "Calculating…"
                     : formatCurrency(baseAmount)}
                 </span>
@@ -1725,7 +1795,7 @@ export default function SubscriptionCheckoutFlow({
                   GST ({gstRatePercent}%)
                 </span>
                 <span className="font-semibold text-pilot-blue">
-                  {activeTab === "addons" && quoteLoading
+                  {(activeTab === "addons" || activeTab === "extra_reps") && quoteLoading
                     ? "Calculating…"
                     : formatCurrency(gstAmount)}
                 </span>
@@ -1735,7 +1805,7 @@ export default function SubscriptionCheckoutFlow({
                   Total Due
                 </span>
                 <span className="text-xl font-black text-text-primary">
-                  {activeTab === "addons" && quoteLoading
+                  {(activeTab === "addons" || activeTab === "extra_reps") && quoteLoading
                     ? "Calculating…"
                     : formatCurrency(totalPayable)}
                 </span>

@@ -6,6 +6,9 @@ import {
   calculatePlanBundleTotals,
   getDashboardSubscriptionSummary,
   getExpiredPopupConfig,
+  buildCheckoutSourcePath,
+  buildCheckoutNavigationState,
+  resolveCheckoutBackPath,
 } from "../src/utils/billingPermissions.js";
 
 const futureDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
@@ -309,4 +312,39 @@ test("getExpiredPopupConfig shows Free Trial Ended for expired trials and Renew 
   assert.equal(paidPopup.badge, "Subscription Renewal Needed");
   assert.equal(paidPopup.checkoutTitle, "Renew Subscription");
   assert.notEqual(paidPopup.badge, "Free Trial Ended");
+});
+
+test("buildCheckoutNavigationState captures source path including query params", () => {
+  assert.deepEqual(
+    buildCheckoutNavigationState({ pathname: "/whatsapp-campaigns", search: "", hash: "" }),
+    { from: "/whatsapp-campaigns" }
+  );
+  assert.deepEqual(
+    buildCheckoutNavigationState({ pathname: "/organization", search: "?tab=billing", hash: "#addons" }),
+    { from: "/organization?tab=billing#addons" }
+  );
+  assert.deepEqual(buildCheckoutNavigationState({ pathname: "/team" }), { from: "/team" });
+  assert.equal(buildCheckoutSourcePath(null), null);
+  assert.equal(buildCheckoutNavigationState(null), undefined);
+});
+
+test("resolveCheckoutBackPath returns saved source path and falls back to /billing for direct links", () => {
+  assert.equal(resolveCheckoutBackPath({ from: "/whatsapp-campaigns" }), "/whatsapp-campaigns");
+  assert.equal(resolveCheckoutBackPath({ from: "/organization" }), "/organization");
+  assert.equal(resolveCheckoutBackPath({ from: "/team?filter=active" }), "/team?filter=active");
+  assert.equal(
+    resolveCheckoutBackPath({ from: { pathname: "/bi-analyst", search: "?view=overview" } }),
+    "/bi-analyst?view=overview"
+  );
+
+  // Direct URL visits (no navigation state) fall back to /billing
+  assert.equal(resolveCheckoutBackPath(null), "/billing");
+  assert.equal(resolveCheckoutBackPath(undefined), "/billing");
+  assert.equal(resolveCheckoutBackPath({}), "/billing");
+
+  // Unsafe or checkout-loop paths fall back to /billing
+  assert.equal(resolveCheckoutBackPath({ from: "https://evil.com" }), "/billing");
+  assert.equal(resolveCheckoutBackPath({ from: "//evil.com" }), "/billing");
+  assert.equal(resolveCheckoutBackPath({ from: "/billing/addons?addon=bi_analyst" }), "/billing");
+  assert.equal(resolveCheckoutBackPath({ from: "/billing/seats" }), "/billing");
 });
