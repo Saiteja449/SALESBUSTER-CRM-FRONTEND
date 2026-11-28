@@ -281,6 +281,23 @@ export default function SubscriptionCheckoutFlow({
       .then((r) => r.json())
       .then((d) => {
         if (!cancelled && d?.success && d?.config) {
+          const loadedPlans = Array.isArray(d.config.planCatalog)
+            ? d.config.planCatalog.filter((p) => p && p.isActive !== false)
+            : [];
+          if (loadedPlans.length > 0) {
+            setSelectedPlanId((current) => {
+              if (loadedPlans.some((p) => p.id === current)) return current;
+              const wantsYearly = ["yearly", "annual", "annually"].includes(
+                String(current || "").toLowerCase()
+              );
+              const matched = loadedPlans.find((p) =>
+                wantsYearly
+                  ? (Number(p.durationMonths) || 0) >= 12
+                  : (Number(p.durationMonths) || 3) < 12
+              );
+              return matched?.id || loadedPlans[0].id;
+            });
+          }
           setPricingConfig({
             gstRate: typeof d.config.gstRate === "number" ? d.config.gstRate : 18,
             extraRepMonthlyPriceYearly:
@@ -447,10 +464,16 @@ export default function SubscriptionCheckoutFlow({
   const gstRatePercent = pricingConfig.gstRate ?? 18;
   const GST_RATE = gstRatePercent / 100;
 
-  const planExtraRepCyclePrice =
-    selectedPlanId === "yearly"
-      ? pricingConfig.extraRepMonthlyPriceYearly * 12
-      : pricingConfig.extraRepMonthlyPriceQuarterly * 3;
+  const activePlanMonths = Number(activePlan?.durationMonths) || 3;
+  const activePlanIsYearly =
+    activePlanMonths >= 12 ||
+    ["yearly", "yearly_plan", "annual", "annually"].includes(
+      String(activePlan?.id || "").toLowerCase()
+    );
+
+  const planExtraRepCyclePrice = activePlanIsYearly
+    ? pricingConfig.extraRepMonthlyPriceYearly * activePlanMonths
+    : pricingConfig.extraRepMonthlyPriceQuarterly * activePlanMonths;
 
   const standaloneExtraRepUnitPrice =
     extraRepCycle === "yearly"
@@ -476,10 +499,9 @@ export default function SubscriptionCheckoutFlow({
           }`
         : activePlan.title
     ) : "Plan unavailable";
-    termLabel =
-      selectedPlanId === "yearly"
-        ? "12 Months (Yearly)"
-        : "3 Months (Quarterly)";
+    termLabel = activePlanIsYearly
+      ? `${activePlanMonths} Months (Yearly)`
+      : `${activePlanMonths} Months (Quarterly)`;
     baseAmount =
       (activePlan?.price || 0) +
       effectiveAdditionalReps * planExtraRepCyclePrice;
@@ -976,7 +998,7 @@ export default function SubscriptionCheckoutFlow({
                           </div>
                           <div className="text-[11px] text-text-secondary">
                             5 seats included • +₹
-                            {(selectedPlanId === "yearly"
+                            {(activePlanIsYearly
                               ? pricingConfig.extraRepMonthlyPriceYearly
                               : pricingConfig.extraRepMonthlyPriceQuarterly
                             ).toLocaleString("en-IN")}
