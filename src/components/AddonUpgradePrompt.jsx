@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Sparkles,
@@ -18,7 +18,6 @@ import {
   Target,
   CreditCard,
 } from "lucide-react";
-import CheckoutModal from "./payment/CheckoutModal.jsx";
 
 const ADDON_CONFIGS = {
   whatsappCampaigns: {
@@ -139,9 +138,9 @@ const ADDON_TO_SELECTION = {
 
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
   const navigate = useNavigate();
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const config = ADDON_CONFIGS[addon] || ADDON_CONFIGS.whatsappCampaigns;
+  const addonSelection = ADDON_TO_SELECTION[addon] || "whatsapp_campaigns";
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 py-8 md:py-12 animate-fadeIn">
@@ -196,7 +195,7 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
           <div className="mt-8 flex flex-wrap items-center gap-3.5 pt-6 border-t border-brand-secondary/40">
             <button
               type="button"
-              onClick={() => setCheckoutOpen(true)}
+              onClick={() => navigate(`/billing/addons?addon=${encodeURIComponent(addonSelection)}`)}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-extrabold text-white transition-all shadow-md active:scale-[0.98] cursor-pointer ${config.buttonClass}`}
             >
               <CreditCard className="w-4 h-4" />
@@ -258,17 +257,6 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
           View Plans &amp; Billing &rarr;
         </button>
       </div>
-
-      <CheckoutModal
-        isOpen={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        initialTab="addons"
-        initialSelection={ADDON_TO_SELECTION[addon] || "whatsapp_campaigns"}
-        onSuccess={() => {
-          setCheckoutOpen(false);
-          window.location.reload();
-        }}
-      />
     </div>
   );
 }

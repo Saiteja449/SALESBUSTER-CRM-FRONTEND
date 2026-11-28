@@ -38,6 +38,8 @@ import TargetIntelligence from "./pages/TargetIntelligence.jsx";
 import MarketingROI from "./pages/MarketingROI.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
+import BillingCheckout from "./pages/BillingCheckout.jsx";
+import TrialSignup from "./pages/TrialSignup.jsx";
 
 import Sidebar from "./components/Sidebar.jsx";
 import Header from "./components/Header.jsx";
@@ -242,6 +244,7 @@ export default function App() {
               </PublicRoute>
             }
           />
+          <Route path="/trial-signup" element={<PublicRoute><TrialSignup /></PublicRoute>} />
           <Route
             path="/forgot-password"
             element={
@@ -293,6 +296,38 @@ export default function App() {
               element={
                 <ManagerRoute>
                   <BillingAdmin />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/billing/checkout"
+              element={
+                <ManagerRoute>
+                  <BillingCheckout defaultTab="plans" />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/billing/extend"
+              element={
+                <ManagerRoute>
+                  <BillingCheckout defaultTab="plans" lockedTab="plans" />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/billing/addons"
+              element={
+                <ManagerRoute>
+                  <BillingCheckout defaultTab="addons" lockedTab="addons" />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/billing/seats"
+              element={
+                <ManagerRoute>
+                  <BillingCheckout defaultTab="extra_reps" lockedTab="extra_reps" />
                 </ManagerRoute>
               }
             />

@@ -45,8 +45,9 @@ export const CASHFREE_ADDONS = [
   {
     id: "whatsapp_campaigns",
     title: "WhatsApp Campaigns",
-    price: 999,
-    period: "one-time / monthly",
+    quarterlyPrice: 2997,
+    yearlyPrice: 11988,
+    period: "quarterly / yearly",
     description: "Bulk broadcast marketing, official template creation, and delivery analytics.",
     icon: "Send",
     features: [
@@ -59,8 +60,9 @@ export const CASHFREE_ADDONS = [
   {
     id: "target_intelligence",
     title: "AI Target Intelligence",
-    price: 1499,
-    period: "monthly",
+    quarterlyPrice: 4497,
+    yearlyPrice: 17988,
+    period: "quarterly / yearly",
     description: "AI-powered web crawling, company dossier research, and executive decision maker mapping.",
     icon: "Brain",
     features: [
@@ -73,8 +75,9 @@ export const CASHFREE_ADDONS = [
   {
     id: "bi_analyst",
     title: "AI BI Analyst",
-    price: 999,
-    period: "monthly",
+    quarterlyPrice: 2997,
+    yearlyPrice: 11988,
+    period: "quarterly / yearly",
     description: "Conversational natural language SQL & revenue intelligence charts on demand.",
     icon: "Bot",
     features: [
@@ -87,8 +90,9 @@ export const CASHFREE_ADDONS = [
   {
     id: "instagram_automation",
     title: "Instagram Automation",
-    price: 499,
-    period: "monthly",
+    quarterlyPrice: 1497,
+    yearlyPrice: 5988,
+    period: "quarterly / yearly",
     description: "Auto-respond to post comments, DM keyword triggers, and capture high-intent buyers.",
     icon: "Instagram",
     features: [
@@ -102,10 +106,56 @@ export const CASHFREE_ADDONS = [
 
 let cashfreeSdkPromise = null;
 
+const ACTIVE_CHECKOUT_ORDER_KEY = "sb_active_checkout_order";
+
 /**
- * Dynamically load Cashfree JS Checkout SDK v3
+ * Retrieve active auth token from local storage
  */
-export const loadCashfreeScript = () => {
+export const getAuthToken = () => {
+  return (
+    localStorage.getItem("salesbuster_token") ||
+    localStorage.getItem("kranthi_token") ||
+    localStorage.getItem("token") ||
+    (axios.defaults.headers.common["Authorization"]
+      ? axios.defaults.headers.common["Authorization"].replace(/^Bearer\s+/i, "")
+      : null)
+  );
+};
+
+export const saveActiveCheckoutOrder = (orderContext) => {
+  try {
+    if (!orderContext?.orderId) return;
+    sessionStorage.setItem(ACTIVE_CHECKOUT_ORDER_KEY, JSON.stringify(orderContext));
+  } catch {}
+};
+
+export const readActiveCheckoutOrder = () => {
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_CHECKOUT_ORDER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearActiveCheckoutOrder = () => {
+  try {
+    sessionStorage.removeItem(ACTIVE_CHECKOUT_ORDER_KEY);
+  } catch {}
+};
+
+export const clearCheckoutDrafts = () => {
+  try {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith("sb_checkout_draft_"))
+      .forEach((k) => sessionStorage.removeItem(k));
+  } catch {}
+};
+
+/**
+ * Dynamically load Cashfree JS Checkout SDK v3 with timeout protection
+ */
+export const loadCashfreeScript = (timeoutMs = 15000) => {
   if (cashfreeSdkPromise) {
     return cashfreeSdkPromise;
   }
@@ -119,16 +169,26 @@ export const loadCashfreeScript = () => {
     const script = document.createElement("script");
     script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
     script.async = true;
+
+    const timer = setTimeout(() => {
+      cashfreeSdkPromise = null;
+      script.remove();
+      reject(new Error("Cashfree payment gateway took too long to load. Please try again."));
+    }, timeoutMs);
+
     script.onload = () => {
+      clearTimeout(timer);
       if (window.Cashfree) {
         resolve(window.Cashfree);
       } else {
-        reject(new Error("Cashfree SDK script loaded, but window.Cashfree is undefined."));
+        cashfreeSdkPromise = null;
+        reject(new Error("Cashfree SDK script loaded, but window.Cashfree is unavailable."));
       }
     };
     script.onerror = () => {
+      clearTimeout(timer);
       cashfreeSdkPromise = null;
-      reject(new Error("Failed to load Cashfree checkout SDK script."));
+      reject(new Error("Failed to load Cashfree checkout SDK. Please check your connection and try again."));
     };
     document.body.appendChild(script);
   });
@@ -137,34 +197,24 @@ export const loadCashfreeScript = () => {
 };
 
 /**
- * Retrieve active auth token from local storage
- */
-const getAuthToken = () => {
-  return (
-    localStorage.getItem("salesbuster_token") ||
-    localStorage.getItem("kranthi_token") ||
-    localStorage.getItem("token") ||
-    (axios.defaults.headers.common["Authorization"]
-      ? axios.defaults.headers.common["Authorization"].replace(/^Bearer\s+/i, "")
-      : null)
-  );
-};
-
-/**
  * Initiate Cashfree checkout flow:
  * 1. Creates order session on SalesBuster backend
  * 2. Initializes Cashfree SDK v3
- * 3. Launches payment modal/redirect
+ * 3. Launches payment modal/redirect with timeout protection
  */
 export const initiateCashfreeCheckout = async ({
   purpose = "plan", // "plan" | "addon" | "extra_reps"
   planId,
   addonType,
+  addonTerm,
+  addonIds = [],
   additionalReps = 0,
   clientAmount,
   customerDetails = {},
   orderNote = "",
   returnUrl,
+  onPhaseChange,
+  checkoutTimeoutMs = 12000,
 }) => {
   const token = getAuthToken();
   if (!token) {
@@ -178,11 +228,15 @@ export const initiateCashfreeCheckout = async ({
       ? "production"
       : "sandbox";
 
+  onPhaseChange?.("creating_order");
+
   // 2. Call SalesBuster backend to generate order
   const payload = {
     purpose: purpose === "plan" ? "subscription" : purpose,
     planId: planId || undefined,
     addonType: addonType || undefined,
+    addonTerm: addonTerm || undefined,
+    addonIds,
     additionalReps: Number(additionalReps) || 0,
     orderAmount: clientAmount,
     orderNote,
@@ -201,6 +255,7 @@ export const initiateCashfreeCheckout = async ({
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
+    timeout: 25000,
   });
 
   if (!response.data?.success || !response.data?.order?.paymentSessionId) {
@@ -214,17 +269,57 @@ export const initiateCashfreeCheckout = async ({
       ? "production"
       : "sandbox";
 
+  onPhaseChange?.("opening_checkout", {
+    orderId,
+    paymentSessionId,
+    order: response.data.order,
+  });
+
   // 3. Load Cashfree SDK v3
   const Cashfree = await loadCashfreeScript();
   const cashfreeInstance = new Cashfree({
     mode: resolvedMode,
   });
 
-  // 4. Trigger Cashfree Web Checkout (using self redirect or popup checkout)
-  await cashfreeInstance.checkout({
-    paymentSessionId,
-    redirectTarget: "_self",
-  });
+  // 4. Trigger Cashfree Web Checkout with timeout guard so handoff cannot spin indefinitely
+  let handoffTimer = null;
+  try {
+    const checkoutPromise = Promise.resolve(
+      cashfreeInstance.checkout({
+        paymentSessionId,
+        redirectTarget: "_self",
+      })
+    );
+
+    const timeoutPromise = new Promise((_, reject) => {
+      handoffTimer = setTimeout(() => {
+        const timeoutErr = new Error(
+          "Opening secure payment took too long. Please retry or check your order status."
+        );
+        timeoutErr.code = "CHECKOUT_HANDOFF_TIMEOUT";
+        timeoutErr.orderId = orderId;
+        reject(timeoutErr);
+      }, checkoutTimeoutMs);
+    });
+
+    const result = await Promise.race([checkoutPromise, timeoutPromise]);
+    if (result?.error) {
+      const sdkErr = new Error(
+        result.error.message || "Could not open Cashfree payment page. Please try again."
+      );
+      sdkErr.orderId = orderId;
+      throw sdkErr;
+    }
+  } catch (err) {
+    if (!err.orderId && orderId) {
+      err.orderId = orderId;
+    }
+    throw err;
+  } finally {
+    if (handoffTimer) {
+      clearTimeout(handoffTimer);
+    }
+  }
 
   return {
     orderId,
