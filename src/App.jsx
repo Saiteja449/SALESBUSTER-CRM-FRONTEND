@@ -44,6 +44,7 @@ import TrialSignup from "./pages/TrialSignup.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import Header from "./components/Header.jsx";
 import AccountSuspended from "./components/AccountSuspended.jsx";
+import NoOrganizationNotice from "./components/NoOrganizationNotice.jsx";
 import AddonUpgradePrompt from "./components/AddonUpgradePrompt.jsx";
 import SupportCenter from "./pages/SupportCenter.jsx";
 
@@ -141,18 +142,21 @@ function ManagerRoute({ children }) {
 }
 
 function AppLayout() {
-  const { isAuthenticated, isOrganizationBlocked, currentUser, organization, logout } = useAuth();
-  const isGuest = currentUser?.accountType === "guest" || organization?.accountType === "guest";
+  const {
+    isAuthenticated,
+    isOrganizationBlocked,
+    isSuperAdmin,
+    currentUser,
+    organization,
+    logout,
+  } = useAuth();
+  const isGuest =
+    currentUser?.accountType === "guest" ||
+    organization?.accountType === "guest";
+  const hasNoOrganization =
+    !isSuperAdmin &&
+    (isGuest || (!organization && !currentUser?.organizationId));
 
-  useEffect(() => {
-    if (isGuest) {
-      logout();
-    }
-  }, [isGuest, logout]);
-
-  if (isGuest) {
-    return <Navigate to="/login" replace />;
-  }
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(() => {
     try {
@@ -167,10 +171,10 @@ function AppLayout() {
   // On-demand route loading: Data is loaded when navigating to specific views.
   // Only initial notification state is checked once when authenticated.
   useEffect(() => {
-    if (isAuthenticated && !isOrganizationBlocked) {
+    if (isAuthenticated && !isOrganizationBlocked && !hasNoOrganization) {
       refreshNotifications();
     }
-  }, [isAuthenticated, isOrganizationBlocked]);
+  }, [isAuthenticated, isOrganizationBlocked, hasNoOrganization]);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -188,6 +192,10 @@ function AppLayout() {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (hasNoOrganization) {
+    return <NoOrganizationNotice variant="page" onSignOut={logout} />;
   }
 
   if (isOrganizationBlocked) {

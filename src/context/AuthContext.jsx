@@ -446,8 +446,10 @@ export function AuthProvider({ children }) {
       ) {
         return {
           success: false,
+          noOrganization: true,
+          code: "GUEST_WEB_ACCESS_DENIED",
           message:
-            "Guest accounts are mobile-only and do not have web access. Please log in using the SalesBuster mobile app.",
+            "It looks like you don't have an organization account yet. Subscribe to SalesBuster to get access.",
         };
       }
 
@@ -459,6 +461,17 @@ export function AuthProvider({ children }) {
       };
 
       const orgId = data.organization?.id || data.organization?._id || data.organizationId || null;
+      const isSuperAdminRole = data.role?.toLowerCase() === "super_admin";
+
+      if (!orgId && !data.organization && !isSuperAdminRole) {
+        return {
+          success: false,
+          noOrganization: true,
+          code: "NO_ORGANIZATION",
+          message:
+            "It looks like you don't have an organization account yet. Subscribe to SalesBuster to get access.",
+        };
+      }
 
       const userWithToken = {
         id: data._id,
@@ -502,10 +515,21 @@ export function AuthProvider({ children }) {
       return { success: true, user: userWithToken, organization: data.organization };
     } catch (error) {
       console.error("Login error:", error);
+      const status = error.response?.status;
+      const errData = error.response?.data;
       const message =
-        error.response?.data?.message || "Network error connecting to server.";
-      const success = error.response?.data?.success ?? false;
-      return { success, message };
+        errData?.message || "Network error connecting to server.";
+      const success = errData?.success ?? false;
+      const code = errData?.code || null;
+      const lowerMsg = typeof message === "string" ? message.toLowerCase() : "";
+      const noOrganization =
+        code === "GUEST_WEB_ACCESS_DENIED" ||
+        code === "NO_ORGANIZATION" ||
+        status === 404 ||
+        lowerMsg.includes("user not found") ||
+        lowerMsg.includes("does not have a password set") ||
+        lowerMsg.includes("guest accounts are mobile-only");
+      return { success, message, code, noOrganization };
     }
   };
 

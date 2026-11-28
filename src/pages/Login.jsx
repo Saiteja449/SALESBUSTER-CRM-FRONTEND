@@ -14,6 +14,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import NoOrganizationNotice from "../components/NoOrganizationNotice.jsx";
 import crmLogo from "../assets/images/Logo.png";
 
 export default function Login({ initialForgot = false }) {
@@ -31,6 +32,7 @@ export default function Login({ initialForgot = false }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [noOrgNotice, setNoOrgNotice] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -72,6 +74,7 @@ export default function Login({ initialForgot = false }) {
     }
 
     setError("");
+    setNoOrgNotice(false);
     setFieldErrors({});
     setLoading(true);
 
@@ -82,6 +85,13 @@ export default function Login({ initialForgot = false }) {
         setTimeout(() => {
           navigate(from, { replace: true });
         }, 300);
+      } else if (
+        res?.noOrganization ||
+        res?.code === "GUEST_WEB_ACCESS_DENIED" ||
+        res?.code === "NO_ORGANIZATION" ||
+        res?.message?.toLowerCase().includes("guest accounts are mobile-only")
+      ) {
+        setNoOrgNotice(true);
       } else {
         setError(
           res?.message ||
@@ -120,6 +130,14 @@ export default function Login({ initialForgot = false }) {
               Welcome back! Please enter your credentials to access your CRM workspace:
             </p>
           </div>
+
+          {/* Friendly No-Organization Popup */}
+          {noOrgNotice && (
+            <NoOrganizationNotice
+              variant="modal"
+              onClose={() => setNoOrgNotice(false)}
+            />
+          )}
 
           {/* Global Server Error Banner */}
           {error && (
@@ -181,6 +199,7 @@ export default function Login({ initialForgot = false }) {
                       setFieldErrors((prev) => ({ ...prev, email: "" }));
                     }
                     if (error) setError("");
+                    if (noOrgNotice) setNoOrgNotice(false);
                   }}
                   autoComplete="email"
                   placeholder="e.g. name@company.com"
@@ -245,6 +264,7 @@ export default function Login({ initialForgot = false }) {
                       setFieldErrors((prev) => ({ ...prev, password: "" }));
                     }
                     if (error) setError("");
+                    if (noOrgNotice) setNoOrgNotice(false);
                   }}
                   autoComplete="current-password"
                   placeholder="Enter your password"
