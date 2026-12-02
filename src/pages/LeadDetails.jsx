@@ -46,6 +46,7 @@ import { formatDate, formatTime, formatDateTime, getServiceColor, getRepName, ge
 import { socket } from "../utils/socket.js";
 import DatePicker from "../components/DatePicker.jsx";
 import RecordingsSidebar from "../components/leads/RecordingsSidebar.jsx";
+import { telephonyService } from "../services/telephonyService.js";
 
 export default function LeadDetails() {
   const { allUsers = [], currentUser, isManager } = useAuth();
@@ -782,19 +783,49 @@ export default function LeadDetails() {
                   {currentLead.phone || "No phone"}
                 </a>
                 {currentLead.phone && (
-                  <button
-                    type="button"
-                    onClick={handleCopyPhone}
-                    className="p-1 text-brand-primary/50 hover:text-brand-primary transition-colors cursor-pointer"
-                    title="Copy phone number"
-                    aria-label="Copy phone number"
-                  >
-                    {copiedPhone ? (
-                      <Check className="w-3 h-3 text-emerald-500" />
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleCopyPhone}
+                      className="p-1 text-brand-primary/50 hover:text-brand-primary transition-colors cursor-pointer"
+                      title="Copy phone number"
+                      aria-label="Copy phone number"
+                    >
+                      {copiedPhone ? (
+                        <Check className="w-3 h-3 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async (e) => {
+                        const btn = e.currentTarget;
+                        btn.disabled = true;
+                        try {
+                          await telephonyService.clickToCall({
+                            leadId: currentLead._id || currentLead.id,
+                            customerPhone: currentLead.phone,
+                            customerName: currentLead.name || "",
+                          });
+                          btn.textContent = "Calling...";
+                        } catch (err) {
+                          btn.title = err?.response?.data?.message || err.message || "Cloud Call failed";
+                          btn.textContent = "Call Failed";
+                        } finally {
+                          setTimeout(() => {
+                            btn.disabled = false;
+                            btn.textContent = "Call";
+                          }, 3000);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[10px] font-bold transition-colors cursor-pointer"
+                      title="Click-to-Call via Exotel (Number Masked)"
+                    >
+                      <PhoneCall className="w-3 h-3" />
+                      Call
+                    </button>
+                  </>
                 )}
               </div>
             </div>

@@ -121,6 +121,17 @@ export const API_ENDPOINTS = {
     SYNC: `${API_BASE_URL}/marketing-roi/sync`,
     EXPORT: `${API_BASE_URL}/marketing-roi/export`,
   },
+  TELEPHONY: {
+    CALL: `${API_BASE_URL}/telephony/call`,
+    CALLS: `${API_BASE_URL}/telephony/calls`,
+    CONFIG: `${API_BASE_URL}/telephony/config`,
+    TEAMS: `${API_BASE_URL}/telephony/teams`,
+    AVAILABILITY: `${API_BASE_URL}/telephony/availability`,
+  },
+  IVR: {
+    CONFIG: `${API_BASE_URL}/ivr/config`,
+    REPORTS: `${API_BASE_URL}/ivr/reports`,
+  },
   PAYMENT: {
     CREATE_ORDER: `${API_BASE_URL}/payment/cashfree/create-order`,
     ORDER_STATUS: (orderId) => `${API_BASE_URL}/payment/cashfree/order/${orderId}`,

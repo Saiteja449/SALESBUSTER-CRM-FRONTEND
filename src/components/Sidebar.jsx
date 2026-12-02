@@ -18,6 +18,7 @@ import {
   TrendingUp,
   CreditCard,
   Building2,
+  PhoneCall,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -92,6 +93,11 @@ export default function Sidebar({
           text: "Events & Networking",
           icon: <CalendarDays className="w-5 h-5 text-indigo-500" />,
           path: "/events",
+        },
+        {
+          text: "Cloud Telephony",
+          icon: <PhoneCall className="w-5 h-5 text-emerald-500" />,
+          path: "/cloud-telephony",
         },
 
         ...(!isSalesPerson && isOrgOwner

@@ -36,6 +36,7 @@ import BIAnalyst from "./pages/BIAnalyst.jsx";
 import EventDashboard from "./pages/EventDashboard.jsx";
 import TargetIntelligence from "./pages/TargetIntelligence.jsx";
 import MarketingROI from "./pages/MarketingROI.jsx";
+import CloudTelephony from "./pages/CloudTelephony.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
 import BillingCheckout from "./pages/BillingCheckout.jsx";
@@ -257,6 +258,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/marketing-roi" element={<MarketingROI />} />
+            <Route path="/cloud-telephony" element={<CloudTelephony />} />
             <Route path="/payment/status" element={<PaymentStatus />} />
             <Route path="/events" element={<EventDashboard />} />
 
