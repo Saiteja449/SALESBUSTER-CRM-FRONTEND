@@ -263,10 +263,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                       <button
                         type="button"
                         role="menuitem"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
+                        onClick={() => {
                           setIsProfileMenuOpen(false);
                           navigate("/organization");
                         }}

@@ -135,14 +135,13 @@ function MarketingRoiRoute({ children }) {
 }
 
 function ManagerRoute({ children }) {
-  const { isManager, currentUser } = useAuth();
-  const roleLower = String(currentUser?.role || "").toLowerCase();
+  const { isSalesPerson, isManager, currentUser } = useAuth();
   const isAuthorized =
-    isManager ||
-    Boolean(currentUser?.isOrgOwner) ||
-    roleLower === "sales manager" ||
-    roleLower === "super admin" ||
-    roleLower === "super_admin";
+    !isSalesPerson &&
+    (isManager ||
+      currentUser?.role === "Sales Manager" ||
+      currentUser?.role === "Super Admin" ||
+      currentUser?.isOrgOwner);
 
   if (!isAuthorized) {
     return <Navigate to="/dashboard" replace />;
@@ -355,10 +354,6 @@ export default function App() {
                   <BillingCheckout defaultTab="extra_reps" lockedTab="extra_reps" />
                 </ManagerRoute>
               }
-            />
-            <Route
-              path="/organization-profile"
-              element={<Navigate to="/organization" replace />}
             />
             <Route path="/salesperson/:id" element={<SalesPersonDetails />} />
             <Route

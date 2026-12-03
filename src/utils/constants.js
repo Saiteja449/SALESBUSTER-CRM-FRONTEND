@@ -96,7 +96,6 @@ export const API_ENDPOINTS = {
     KNOWLEDGE_DELETE: (docId) =>
       `${API_BASE_URL}/organizations/my-org/knowledge-base/${docId}`,
     SERVICE_IMAGE_UPLOAD: `${API_BASE_URL}/organizations/my-org/services/upload-image`,
-    WORKFLOW_SETTINGS: `${API_BASE_URL}/organizations/my-org/workflow-settings`,
   },
   AI_ASSISTANT: {
     CHAT: `${API_BASE_URL}/ai-assistant/chat`,
