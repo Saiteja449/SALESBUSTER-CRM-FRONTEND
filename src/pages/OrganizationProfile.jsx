@@ -73,7 +73,13 @@ import KBGeneratorPromptCard from "../components/KBGeneratorPromptCard.jsx";
 import IntegrationsTab from "../components/IntegrationsTab.jsx";
 
 const isAddonActiveForOrg = (org, key, now = new Date()) => {
-  const ids = { whatsappCampaigns: "whatsapp_campaigns", biAnalyst: "bi_analyst", targetIntelligence: "target_intelligence" };
+  const ids = {
+    whatsappCampaigns: "whatsapp_campaigns",
+    biAnalyst: "bi_analyst",
+    targetIntelligence: "target_intelligence",
+    cloudTelephony: "cloud_telephony",
+    ivrSystem: "ivr_system",
+  };
   const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
   return entitlement
     ? Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now)
@@ -2944,6 +2950,56 @@ export default function OrganizationProfile() {
                 <button
                   type="button"
                   onClick={() => openCheckout("addons", "target_intelligence")}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
+                >
+                  Unlock
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-bg-secondary/40 border border-border-main/50">
+              <div className="space-y-0.5">
+                <div className="font-bold text-text-primary flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-emerald-500" />
+                  Cloud Telephony (Exotel)
+                </div>
+                <div className="text-[11px] text-text-secondary">
+                  Virtual number, masked click-to-call, call logs &amp; recordings
+                </div>
+              </div>
+              {isAddonActiveForOrg(org, "cloudTelephony") ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
+                  Active
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openCheckout("addons", "cloud_telephony")}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
+                >
+                  Unlock
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-bg-secondary/40 border border-border-main/50">
+              <div className="space-y-0.5">
+                <div className="font-bold text-text-primary flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                  IVR System
+                </div>
+                <div className="text-[11px] text-text-secondary">
+                  Custom DTMF menus, round-robin/team routing &amp; IVR reports
+                </div>
+              </div>
+              {isAddonActiveForOrg(org, "ivrSystem") ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
+                  Active
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openCheckout("addons", "ivr_system")}
                   className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
                 >
                   Unlock

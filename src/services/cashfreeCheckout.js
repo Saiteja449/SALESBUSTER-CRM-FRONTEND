@@ -102,6 +102,36 @@ export const CASHFREE_ADDONS = [
       "Keywords Filter & Safe Limits",
     ],
   },
+  {
+    id: "cloud_telephony",
+    title: "Cloud Telephony (Exotel)",
+    quarterlyPrice: 2997,
+    yearlyPrice: 11988,
+    period: "quarterly / yearly",
+    description: "Virtual business numbers, masked click-to-call, call recordings, and missed-call follow-ups.",
+    icon: "PhoneCall",
+    features: [
+      "Organization Virtual Number",
+      "Masked Click-to-Call from CRM",
+      "Auto Call Logging & Recordings",
+      "Missed Call Follow-up Automation",
+    ],
+  },
+  {
+    id: "ivr_system",
+    title: "IVR System",
+    quarterlyPrice: 1497,
+    yearlyPrice: 5988,
+    period: "quarterly / yearly",
+    description: "Custom multi-option IVR menus with department, team, round-robin, and backup routing.",
+    icon: "GitBranch",
+    features: [
+      "Custom IVR Greeting & DTMF Menus",
+      "Lead Owner & Round-Robin Routing",
+      "Available Executive & Team Routing",
+      "Backup Fallback & IVR Call Reports",
+    ],
+  },
 ];
 
 let cashfreeSdkPromise = null;

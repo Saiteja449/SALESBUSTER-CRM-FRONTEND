@@ -21,6 +21,8 @@ import {
   Calendar,
   RefreshCw,
   RotateCcw,
+  PhoneCall,
+  GitBranch,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import {
@@ -37,6 +39,8 @@ const ADDON_ICONS = {
   target_intelligence: Brain,
   bi_analyst: Bot,
   instagram_automation: FaInstagram,
+  cloud_telephony: PhoneCall,
+  ivr_system: GitBranch,
 };
 
 const formatCurrency = (amount) =>
@@ -121,6 +125,10 @@ export default function SubscriptionCheckoutFlow({
             organization?.hasInstagramAddon ||
               organization?.addons?.instagramAutomation
           )) ||
+        (addonId === "cloud_telephony" &&
+          Boolean(organization?.addons?.cloudTelephony)) ||
+        (addonId === "ivr_system" &&
+          Boolean(organization?.addons?.ivrSystem)) ||
         Boolean(organization?.addons?.[addonId])
       );
     },

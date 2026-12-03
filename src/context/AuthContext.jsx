@@ -12,7 +12,13 @@ const getStoredOrg = () =>
   localStorage.getItem("salesbuster_session_org") || localStorage.getItem("kranthi_session_org");
 
 const isAddonEnabled = (org, key, now = new Date()) => {
-  const ids = { whatsappCampaigns: "whatsapp_campaigns", biAnalyst: "bi_analyst", targetIntelligence: "target_intelligence" };
+  const ids = {
+    whatsappCampaigns: "whatsapp_campaigns",
+    biAnalyst: "bi_analyst",
+    targetIntelligence: "target_intelligence",
+    cloudTelephony: "cloud_telephony",
+    ivrSystem: "ivr_system",
+  };
   const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
   if (entitlement) return Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now);
   return Boolean(org?.addons?.[key]);
@@ -579,6 +585,10 @@ export function AuthProvider({ children }) {
     isSuperAdmin || isAddonEnabled(organization, "targetIntelligence")
   );
 
+  const hasCloudTelephonyAddon = Boolean(
+    isSuperAdmin || isAddonEnabled(organization, "cloudTelephony")
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -604,6 +614,7 @@ export function AuthProvider({ children }) {
         hasWhatsAppCampaignsAddon,
         hasBIAnalystAddon,
         hasTargetIntelligenceAddon,
+        hasCloudTelephonyAddon,
         login,
         logout,
         fetchUsers,

@@ -49,7 +49,7 @@ import RecordingsSidebar from "../components/leads/RecordingsSidebar.jsx";
 import { telephonyService } from "../services/telephonyService.js";
 
 export default function LeadDetails() {
-  const { allUsers = [], currentUser, isManager } = useAuth();
+  const { allUsers = [], currentUser, isManager, hasCloudTelephonyAddon } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const {
@@ -777,8 +777,22 @@ export default function LeadDetails() {
               <div className="flex items-center gap-1.5 mt-0.5">
                 <a
                   href={`tel:${currentLead.phone}`}
+                  onClick={async (e) => {
+                    if (!hasCloudTelephonyAddon || !currentLead.phone) return;
+                    e.preventDefault();
+                    try {
+                      await telephonyService.clickToCall({
+                        leadId: currentLead._id || currentLead.id,
+                        customerPhone: currentLead.phone,
+                        customerName: currentLead.name || "",
+                      });
+                      window.alert("Connecting masked Cloud Call to your phone...");
+                    } catch (err) {
+                      window.alert(err?.response?.data?.message || err.message || "Cloud Call failed");
+                    }
+                  }}
                   className="font-bold text-brand-primary hover:text-emerald-600 truncate"
-                  title="Click to dial"
+                  title={hasCloudTelephonyAddon ? "Click-to-Call via Exotel (Masked)" : "Click to dial"}
                 >
                   {currentLead.phone || "No phone"}
                 </a>
@@ -810,8 +824,10 @@ export default function LeadDetails() {
                           });
                           btn.textContent = "Calling...";
                         } catch (err) {
-                          btn.title = err?.response?.data?.message || err.message || "Cloud Call failed";
+                          const msg = err?.response?.data?.message || err.message || "Cloud Call failed";
+                          btn.title = msg;
                           btn.textContent = "Call Failed";
+                          window.alert(msg);
                         } finally {
                           setTimeout(() => {
                             btn.disabled = false;
@@ -935,11 +951,25 @@ export default function LeadDetails() {
           {currentLead.phone && (
             <a
               href={`tel:${currentLead.phone}`}
+              onClick={async (e) => {
+                if (!hasCloudTelephonyAddon) return;
+                e.preventDefault();
+                try {
+                  await telephonyService.clickToCall({
+                    leadId: currentLead._id || currentLead.id,
+                    customerPhone: currentLead.phone,
+                    customerName: currentLead.name || "",
+                  });
+                  window.alert("Connecting masked Cloud Call to your phone...");
+                } catch (err) {
+                  window.alert(err?.response?.data?.message || err.message || "Cloud Call failed");
+                }
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
               aria-label={`Dial ${currentLead.name}`}
             >
               <Phone className="w-4 h-4" />
-              <span>Call Client</span>
+              <span>{hasCloudTelephonyAddon ? "Cloud Call Client" : "Call Client"}</span>
             </a>
           )}
 

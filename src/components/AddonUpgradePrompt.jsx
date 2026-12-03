@@ -17,6 +17,8 @@ import {
   Layers,
   Target,
   CreditCard,
+  PhoneCall,
+  GitBranch,
 } from "lucide-react";
 
 const ADDON_CONFIGS = {
@@ -128,12 +130,66 @@ const ADDON_CONFIGS = {
       },
     ],
   },
+  cloudTelephony: {
+    title: "Cloud Telephony (Exotel)",
+    subtitle:
+      "Make and receive masked business calls directly from SalesBuster using a dedicated virtual number with automatic call logging & recordings.",
+    badge: "Core Calling Module",
+    icon: <PhoneCall className="w-8 h-8 text-emerald-500" />,
+    gradient: "from-emerald-500/15 via-teal-500/10 to-transparent",
+    glowColor: "bg-emerald-500/15",
+    iconContainer: "bg-emerald-500/10 border-emerald-500/30",
+    buttonClass:
+      "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-400",
+    meetingContext:
+      "Upgrade Request: Activate Cloud Telephony Add-on (Exotel Virtual Number, Masked Click-to-Call & Recordings).",
+    features: [
+      {
+        icon: <PhoneCall className="w-5 h-5 text-emerald-500" />,
+        title: "Masked Click-to-Call",
+        desc: "Dial leads directly from SalesBuster while masking personal executive and customer mobile numbers.",
+      },
+      {
+        icon: <ShieldCheck className="w-5 h-5 text-emerald-500" />,
+        title: "Auto Lead Lookup & Logging",
+        desc: "Automatically identify callers, log duration & recordings, and create follow-ups for missed calls.",
+      },
+    ],
+  },
+  ivrSystem: {
+    title: "IVR System Add-On",
+    subtitle:
+      "Route incoming calls automatically with custom DTMF menus (Press 1 for Sales, 2 for Support), round-robin, and backup executive fallback.",
+    badge: "Telephony Add-On",
+    icon: <GitBranch className="w-8 h-8 text-indigo-500" />,
+    gradient: "from-indigo-500/15 via-violet-500/10 to-transparent",
+    glowColor: "bg-indigo-500/15",
+    iconContainer: "bg-indigo-500/10 border-indigo-500/30",
+    buttonClass:
+      "bg-indigo-600 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-400",
+    meetingContext:
+      "Upgrade Request: Activate IVR System Add-on (Custom DTMF Menus, Smart Routing & IVR Reports).",
+    features: [
+      {
+        icon: <GitBranch className="w-5 h-5 text-indigo-500" />,
+        title: "Smart IVR Routing",
+        desc: "Route by Lead Owner, Round-Robin, Available Executive, or Team with automatic backup fallback.",
+      },
+      {
+        icon: <BarChart3 className="w-5 h-5 text-indigo-500" />,
+        title: "IVR Call Analytics",
+        desc: "Track caller DTMF selections, answered vs. missed rates per department, and backup routing.",
+      },
+    ],
+  },
 };
 
 const ADDON_TO_SELECTION = {
   whatsappCampaigns: "whatsapp_campaigns",
   biAnalyst: "bi_analyst",
   targetIntelligence: "target_intelligence",
+  cloudTelephony: "cloud_telephony",
+  ivrSystem: "ivr_system",
 };
 
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {

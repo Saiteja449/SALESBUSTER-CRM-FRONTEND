@@ -42,6 +42,7 @@ import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useLeads } from "../context/LeadsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { telephonyService } from "../services/telephonyService.js";
 import ImportLeadsModal from "../components/leads/ImportLeadsModal.jsx";
 import {
   formatDate,
@@ -89,7 +90,22 @@ export default function Leads() {
     activeServices = [],
     qualificationFields,
   } = useLeads();
-  const { allUsers, currentUser, isAuthenticated } = useAuth();
+  const { allUsers, currentUser, isAuthenticated, hasCloudTelephonyAddon } = useAuth();
+
+  const handleLeadCloudCall = async (e, lead) => {
+    if (!hasCloudTelephonyAddon || !lead?.phone) return;
+    e.preventDefault();
+    try {
+      await telephonyService.clickToCall({
+        leadId: lead._id || lead.id,
+        customerPhone: lead.phone,
+        customerName: lead.name || "",
+      });
+      window.alert("Connecting masked Cloud Call to your phone...");
+    } catch (err) {
+      window.alert(err?.response?.data?.message || err.message || "Cloud Call failed");
+    }
+  };
 
   const isSalesRep =
     currentUser?.role === "Sales Representative" ||
@@ -1320,8 +1336,9 @@ export default function Leads() {
                           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             <a
                               href={`tel:${lead.phone}`}
+                              onClick={(e) => handleLeadCloudCall(e, lead)}
                               className="text-[11px] text-brand-primary/75 hover:text-emerald-600 flex items-center gap-1"
-                              title="Call client"
+                              title={hasCloudTelephonyAddon ? "Cloud Call (Masked)" : "Call client"}
                             >
                               <Phone className="w-3 h-3 text-emerald-500" />
                               <span>{lead.phone}</span>
@@ -1583,6 +1600,7 @@ export default function Leads() {
                       <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                         <a
                           href={`tel:${lead.phone}`}
+                          onClick={(e) => handleLeadCloudCall(e, lead)}
                           className="font-semibold text-brand-primary hover:text-emerald-600 flex items-center gap-1"
                         >
                           <Phone className="w-3 h-3 text-emerald-500" />
@@ -1648,8 +1666,9 @@ export default function Leads() {
                     <div className="flex items-center gap-1.5">
                       <a
                         href={`tel:${lead.phone}`}
+                        onClick={(e) => handleLeadCloudCall(e, lead)}
                         className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
-                        title="Call lead"
+                        title={hasCloudTelephonyAddon ? "Cloud Call (Masked)" : "Call lead"}
                         aria-label={`Call ${lead.name}`}
                       >
                         <Phone className="w-3.5 h-3.5" />

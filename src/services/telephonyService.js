@@ -60,6 +60,33 @@ export const telephonyService = {
     const res = await axios.get(`${API_BASE_URL}/ivr/reports`);
     return res.data;
   },
+
+  async adminListOrgs() {
+    const res = await axios.get(`${API_BASE_URL}/telephony/admin/orgs`);
+    return res.data;
+  },
+
+  async adminAssignVirtualNumber(orgId, payload) {
+    const res = await axios.put(`${API_BASE_URL}/telephony/admin/assign/${orgId}`, payload);
+    return res.data;
+  },
+
+  async analyzeCall(callId) {
+    const res = await axios.post(`${API_BASE_URL}/telephony/calls/${callId}/analyze`);
+    return res.data;
+  },
+
+  async getExecutivePerformance() {
+    const res = await axios.get(`${API_BASE_URL}/telephony/performance`);
+    return res.data;
+  },
+
+  async fetchRecordingBlob(callId) {
+    const res = await axios.get(`${API_BASE_URL}/telephony/calls/${callId}/recording`, {
+      responseType: "blob",
+    });
+    return res.data;
+  },
 };
 
 export default telephonyService;
