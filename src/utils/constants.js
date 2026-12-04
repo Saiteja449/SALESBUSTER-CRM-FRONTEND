@@ -57,7 +57,6 @@ export const API_ENDPOINTS = {
   },
   WHATSAPP_CLOUD: {
     STATUS: `${API_BASE_URL}/whatsapp/cloud/status`,
-    CONNECT: `${API_BASE_URL}/whatsapp/cloud/connect`,
     DISCONNECT: `${API_BASE_URL}/whatsapp/cloud/disconnect`,
     TEMPLATES: `${API_BASE_URL}/whatsapp/cloud/templates`,
     CREATE_TEMPLATE: `${API_BASE_URL}/whatsapp/cloud/templates`,

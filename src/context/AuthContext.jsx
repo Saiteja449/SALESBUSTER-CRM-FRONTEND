@@ -2,6 +2,7 @@ import React, { useEffect, useState, createContext, useContext, useCallback } fr
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
+import { isOrgAddonActive } from "../utils/addons.js";
 
 // Token & Session Storage helpers (with backward-compatibility fallback)
 const getStoredToken = () =>
@@ -10,19 +11,6 @@ const getStoredUser = () =>
   localStorage.getItem("salesbuster_session_user") || localStorage.getItem("kranthi_session_user");
 const getStoredOrg = () =>
   localStorage.getItem("salesbuster_session_org") || localStorage.getItem("kranthi_session_org");
-
-const isAddonEnabled = (org, key, now = new Date()) => {
-  const ids = {
-    whatsappCampaigns: "whatsapp_campaigns",
-    biAnalyst: "bi_analyst",
-    targetIntelligence: "target_intelligence",
-    marketingRoi: "marketing_roi",
-    extraAppConnections: "extra_app_connections",
-  };
-  const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
-  if (entitlement) return Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now);
-  return Boolean(org?.addons?.[key]);
-};
 
 export const isTokenValid = (token) => {
   if (!token || typeof token !== "string" || token === "null" || token === "undefined") {
@@ -629,23 +617,23 @@ export function AuthProvider({ children }) {
   const isOrganizationBlocked = isAccountSuspended || isSubscriptionExpired;
 
   const hasWhatsAppCampaignsAddon = Boolean(
-    isSuperAdmin || isAddonEnabled(organization, "whatsappCampaigns")
+    isSuperAdmin || isOrgAddonActive(organization, "whatsappCampaigns")
   );
 
   const hasBIAnalystAddon = Boolean(
-    isSuperAdmin || isAddonEnabled(organization, "biAnalyst")
+    isSuperAdmin || isOrgAddonActive(organization, "biAnalyst")
   );
 
   const hasTargetIntelligenceAddon = Boolean(
-    isSuperAdmin || isAddonEnabled(organization, "targetIntelligence")
+    isSuperAdmin || isOrgAddonActive(organization, "targetIntelligence")
   );
 
   const hasMarketingRoiAddon = Boolean(
-    isSuperAdmin || isAddonEnabled(organization, "marketingRoi")
+    isSuperAdmin || isOrgAddonActive(organization, "marketingRoi")
   );
 
   const hasExtraAppConnectionsAddon = Boolean(
-    isSuperAdmin || isAddonEnabled(organization, "extraAppConnections")
+    isSuperAdmin || isOrgAddonActive(organization, "extraAppConnections")
   );
 
   return (

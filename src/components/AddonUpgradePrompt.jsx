@@ -1,6 +1,7 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { buildCheckoutNavigationState } from "../utils/billingPermissions.js";
+import { ADDON_KEY_TO_ID } from "../utils/addons.js";
 import {
   Sparkles,
   Send,
@@ -167,19 +168,12 @@ const ADDON_CONFIGS = {
   },
 };
 
-const ADDON_TO_SELECTION = {
-  whatsappCampaigns: "whatsapp_campaigns",
-  biAnalyst: "bi_analyst",
-  targetIntelligence: "target_intelligence",
-  marketingRoi: "marketing_roi",
-};
-
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
   const location = useLocation();
   const navigate = useNavigate();
 
   const config = ADDON_CONFIGS[addon] || ADDON_CONFIGS.whatsappCampaigns;
-  const addonSelection = ADDON_TO_SELECTION[addon] || "whatsapp_campaigns";
+  const addonSelection = ADDON_KEY_TO_ID[addon] || "whatsapp_campaigns";
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 py-8 md:py-12 animate-fadeIn">

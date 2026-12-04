@@ -74,14 +74,7 @@ import { API_ENDPOINTS, BACKEND_URL } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 import KBGeneratorPromptCard from "../components/KBGeneratorPromptCard.jsx";
 import IntegrationsTab from "../components/IntegrationsTab.jsx";
-
-const isAddonActiveForOrg = (org, key, now = new Date()) => {
-  const ids = { whatsappCampaigns: "whatsapp_campaigns", biAnalyst: "bi_analyst", targetIntelligence: "target_intelligence" };
-  const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
-  return entitlement
-    ? Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now)
-    : Boolean(org?.addons?.[key]);
-};
+import { isOrgAddonActive as isAddonActiveForOrg } from "../utils/addons.js";
 
 // Wizard steps configuration
 const STEPS = [

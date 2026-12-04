@@ -26,6 +26,7 @@ import {
   Calendar,
   RefreshCw,
   RotateCcw,
+  TrendingUp,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import {
@@ -36,6 +37,7 @@ import {
 } from "../../services/cashfreeCheckout.js";
 import { API_BASE_URL, API_ENDPOINTS } from "../../utils/constants.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { isOrgAddonActive } from "../../utils/addons.js";
 
 const ADDON_ICONS = {
   whatsapp_campaigns: Send,
@@ -43,6 +45,7 @@ const ADDON_ICONS = {
   bi_analyst: Bot,
   instagram_automation: FaInstagram,
   extra_app_connections: Sparkles,
+  marketing_roi: TrendingUp,
 };
 
 const formatCurrency = (amount) =>
@@ -91,39 +94,7 @@ export default function SubscriptionCheckoutFlow({
   const canBuyExtraReps = allowExtraRepsTab && hasActivePlan;
 
   const isAddonActive = useCallback(
-    (addonId) => {
-      const entitlement = [...(organization?.addonEntitlements || [])]
-        .reverse()
-        .find((item) => item.addonId === addonId);
-      if (entitlement) {
-        return (
-          (!entitlement.startsAt ||
-            new Date(entitlement.startsAt) <= new Date()) &&
-          Boolean(
-            entitlement.expiresAt && new Date(entitlement.expiresAt) > new Date()
-          )
-        );
-      }
-      return (
-        (addonId === "whatsapp_campaigns" &&
-          Boolean(
-            organization?.addons?.whatsappCampaigns ||
-              organization?.hasWhatsAppCampaignsAddon
-          )) ||
-        (addonId === "target_intelligence" &&
-          Boolean(organization?.addons?.targetIntelligence)) ||
-        (addonId === "bi_analyst" &&
-          Boolean(organization?.addons?.biAnalyst)) ||
-        (addonId === "instagram_automation" &&
-          Boolean(
-            organization?.hasInstagramAddon ||
-              organization?.addons?.instagramAutomation
-          )) ||
-        (addonId === "extra_app_connections" &&
-          Boolean(organization?.addons?.extraAppConnections)) ||
-        Boolean(organization?.addons?.[addonId])
-      );
-    },
+    (addonId) => isOrgAddonActive(organization, addonId),
     [organization]
   );
 
