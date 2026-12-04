@@ -17,6 +17,7 @@ import {
   Target,
   TrendingUp,
   CreditCard,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -111,6 +112,11 @@ export default function Sidebar({
                 text: "Billing & Plans",
                 icon: <CreditCard className="w-5 h-5 text-indigo-500" />,
                 path: "/billing",
+              },
+              {
+                text: "AI Wallet & Usage",
+                icon: <Wallet className="w-5 h-5 text-emerald-500" />,
+                path: "/wallet",
               },
             ]
           : []),

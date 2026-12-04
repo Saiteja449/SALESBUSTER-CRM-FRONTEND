@@ -39,6 +39,7 @@ import MarketingROI from "./pages/MarketingROI.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
 import BillingCheckout from "./pages/BillingCheckout.jsx";
+import WalletHistory from "./pages/WalletHistory.jsx";
 import TrialSignup from "./pages/TrialSignup.jsx";
 
 import Sidebar from "./components/Sidebar.jsx";
@@ -352,6 +353,14 @@ export default function App() {
               element={
                 <ManagerRoute>
                   <BillingCheckout defaultTab="extra_reps" lockedTab="extra_reps" />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/wallet"
+              element={
+                <ManagerRoute>
+                  <WalletHistory />
                 </ManagerRoute>
               }
             />

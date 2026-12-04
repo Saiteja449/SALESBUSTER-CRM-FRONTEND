@@ -90,7 +90,6 @@ export const API_ENDPOINTS = {
     MY_ORG: `${API_BASE_URL}/organizations/my-org`,
     SERVICES: `${API_BASE_URL}/organizations/services`,
     AI_SETTINGS: `${API_BASE_URL}/organizations/my-org/ai-settings`,
-    VALIDATE_GEMINI_KEY: `${API_BASE_URL}/organizations/my-org/validate-gemini-key`,
     KNOWLEDGE_UPLOAD: `${API_BASE_URL}/organizations/my-org/knowledge-base/upload`,
     KNOWLEDGE_DELETE: (docId) =>
       `${API_BASE_URL}/organizations/my-org/knowledge-base/${docId}`,
@@ -135,6 +134,10 @@ export const API_ENDPOINTS = {
     ADDON_QUOTE: `${API_BASE_URL}/payment/cashfree/addon-quote`,
     SEAT_QUOTE: `${API_BASE_URL}/payment/cashfree/seat-quote`,
     ADMIN_PRICING_SETTINGS: `${API_BASE_URL}/payment/cashfree/admin/pricing-settings`,
+  },
+  WALLET: {
+    SUMMARY: `${API_BASE_URL}/wallet/summary`,
+    TRANSACTIONS: `${API_BASE_URL}/wallet/transactions`,
   },
 };
 

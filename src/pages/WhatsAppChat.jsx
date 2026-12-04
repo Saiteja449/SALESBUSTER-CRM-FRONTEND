@@ -2556,22 +2556,7 @@ export default function WhatsAppChat() {
               </div>
 
               {/* Chat Composer Footer */}
-              {isManager ? (
-                <div
-                  className="p-3 border-t border-border-main bg-bg-card flex items-center justify-center gap-2 text-xs font-medium text-text-secondary shrink-0"
-                  role="status"
-                >
-                  <Eye className="w-4 h-4 text-[#00a884] shrink-0" />
-                  <span>
-                    <strong>Admin Oversight Mode:</strong> View-only access. Messages are handled by{" "}
-                    <strong>
-                      {selectedConv?.leadId?.assignedTo?.name || "the assigned representative"}
-                    </strong>{" "}
-                    or organization line.
-                  </span>
-                </div>
-              ) : (
-                <div className="border-t border-border-main bg-bg-card shrink-0">
+              <div className="border-t border-border-main bg-bg-card shrink-0">
                   {/* 24-hour Meta Customer Service Window Indicator */}
                   {(() => {
                     const isWindowExpired =
@@ -2795,7 +2780,6 @@ export default function WhatsAppChat() {
                   );
                 })()}
                 </div>
-              )}
             </>
           ) : (
             /* Unified Inbox Splash / Empty State */

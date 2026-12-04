@@ -1190,78 +1190,6 @@ export default function OrganizationProfile() {
     };
   }, []);
 
-  const openQuotaSplitModal = () => {
-    const isBiActive = isAddonActiveForOrg(orgData, "biAnalyst");
-    const existingSplit = aiSettings.dailyAiUsage?.quotaSplit || (isBiActive ? { whatsappAi: 250, calls: 150, biAnalyst: 100 } : { whatsappAi: 300, calls: 200, biAnalyst: 0 });
-    setQuotaSplitState({
-      whatsappAi: existingSplit.whatsappAi !== undefined ? Number(existingSplit.whatsappAi) : (isBiActive ? 250 : 300),
-      calls: existingSplit.calls !== undefined ? Number(existingSplit.calls) : (isBiActive ? 150 : 200),
-      biAnalyst: isBiActive ? (Number(existingSplit.biAnalyst) || 0) : 0,
-    });
-    setQuotaLimitError("");
-    setShowEditLimitModal(true);
-  };
-
-  const handleSaveQuotaSplit = async () => {
-    const isBiActive = isAddonActiveForOrg(orgData, "biAnalyst");
-    const whatsapp = Math.max(0, parseInt(quotaSplitState.whatsappAi, 10) || 0);
-    const calls = Math.max(0, parseInt(quotaSplitState.calls, 10) || 0);
-    const bi = isBiActive ? Math.max(0, parseInt(quotaSplitState.biAnalyst, 10) || 0) : 0;
-    const total = whatsapp + calls + bi;
-
-    if (total > 500) {
-      setQuotaLimitError(`Total allocated quota (${total}) exceeds the fixed 500 daily conversation limit.`);
-      return;
-    }
-    setQuotaLimitError("");
-    setSavingLimit(true);
-    try {
-      const token =
-        localStorage.getItem("salesbuster_token") ||
-        localStorage.getItem("kranthi_token");
-      const res = await axios.put(
-        `${BACKEND_URL}/api/organizations/my-org/quota-split`,
-        { whatsappAi: whatsapp, calls, biAnalyst: bi },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-
-      if (res.data?.success) {
-        setAiSettings((prev) => ({
-          ...prev,
-          dailyAiUsage: {
-            ...(prev.dailyAiUsage || {}),
-            dailyQuotaLimit: 500,
-            quotaSplit: { whatsappAi: whatsapp, calls, biAnalyst: bi },
-          },
-        }));
-        const orgId = orgData?._id || cachedOrg?._id || "default";
-        const localCached = localStorage.getItem(`sb_ai_settings_${orgId}`);
-        if (localCached) {
-          try {
-            const parsedCache = JSON.parse(localCached);
-            parsedCache.dailyAiUsage = {
-              ...(parsedCache.dailyAiUsage || {}),
-              dailyQuotaLimit: 500,
-              quotaSplit: { whatsappAi: whatsapp, calls, biAnalyst: bi },
-            };
-            localStorage.setItem(
-              `sb_ai_settings_${orgId}`,
-              JSON.stringify(parsedCache),
-            );
-          } catch (e) {}
-        }
-        setSaveToast("Daily conversation quota split successfully updated!");
-        setShowEditLimitModal(false);
-      }
-    } catch (err) {
-      setQuotaLimitError(
-        err.response?.data?.message || "Failed to update daily conversation quota split.",
-      );
-    } finally {
-      setSavingLimit(false);
-    }
-  };
-
   // Automatically fill brand name from organization when available
   useEffect(() => {
     const orgBrand =
@@ -1384,48 +1312,6 @@ export default function OrganizationProfile() {
     }
   };
 
-  // Test Gemini API Key handler
-  const handleTestApiKey = async () => {
-    if (!aiSettings.geminiApiKey || !aiSettings.geminiApiKey.trim()) {
-      setKeyTestResult({
-        success: false,
-        message: "Please enter your Google Gemini API key first.",
-      });
-      return;
-    }
-
-    setTestingKey(true);
-    setKeyTestResult(null);
-
-    try {
-      const token =
-        localStorage.getItem("salesbuster_token") ||
-        localStorage.getItem("kranthi_token");
-      const res = await axios.post(
-        API_ENDPOINTS.ORGANIZATIONS.VALIDATE_GEMINI_KEY,
-        { apiKey: aiSettings.geminiApiKey.trim() },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-
-      if (res.data.success) {
-        setKeyTestResult({
-          success: true,
-          message: "API Key verified successfully with Google Gemini!",
-        });
-      }
-    } catch (err) {
-      const errMsg =
-        err.response?.data?.message ||
-        "Failed to validate API Key. Please verify that it is active in Google AI Studio.";
-      setKeyTestResult({
-        success: false,
-        message: errMsg,
-      });
-    } finally {
-      setTestingKey(false);
-    }
-  };
-
   // Final step activation handler
   const handleFinishSetup = async () => {
     const missing = [];
@@ -1434,13 +1320,6 @@ export default function OrganizationProfile() {
         step: 1,
         field: "Company / Brand Name",
         detail: "Provide your company name in Step 1.",
-      });
-    }
-    if (!aiSettings.geminiApiKey || !aiSettings.geminiApiKey.trim()) {
-      missing.push({
-        step: 2,
-        field: "Google Gemini API Key",
-        detail: "Configure and test your Gemini API key in Step 2.",
       });
     }
     if (!aiSettings.services || aiSettings.services.length === 0) {
@@ -2211,25 +2090,10 @@ export default function OrganizationProfile() {
       dailyUsage.totalApiCalls !== undefined
         ? Number(dailyUsage.totalApiCalls)
         : whatsappCalls + callsCalls + biCalls;
-
-    const quotaLimit = 500;
-    const isBiActive = isAddonActiveForOrg(org, "biAnalyst");
-    const split = dailyUsage.quotaSplit || (isBiActive ? { whatsappAi: 250, calls: 150, biAnalyst: 100 } : { whatsappAi: 300, calls: 200, biAnalyst: 0 });
-    const whatsappLimit = Number(split.whatsappAi) !== undefined ? Number(split.whatsappAi) : (isBiActive ? 250 : 300);
-    const callsLimit = Number(split.calls) !== undefined ? Number(split.calls) : (isBiActive ? 150 : 200);
-    const biLimit = isBiActive ? (Number(split.biAnalyst) || 0) : 0;
-
-    const usagePercent = Math.min(
-      100,
-      Math.round((totalCalls / quotaLimit) * 100),
-    );
-    const whatsappPercent = whatsappLimit > 0 ? Math.min(100, Math.round((whatsappCalls / whatsappLimit) * 100)) : 0;
-    const callsPercent = callsLimit > 0 ? Math.min(100, Math.round((callsCalls / callsLimit) * 100)) : 0;
-    const biPercent = biLimit > 0 ? Math.min(100, Math.round((biCalls / biLimit) * 100)) : 0;
+    const walletBalance = Number(orgData?.aiWallet?.balanceInr ?? org?.aiWallet?.balanceInr ?? 0);
 
     return (
       <div className="p-6 rounded-3xl bg-gradient-to-br from-bg-card via-bg-secondary/30 to-bg-card border border-border-main space-y-5 shadow-2xs animate-fadeIn">
-        {/* Card Header & Daily Refresh Countdown */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
@@ -2238,314 +2102,61 @@ export default function OrganizationProfile() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-xs font-black text-text-primary uppercase tracking-wider">
-                  Daily AI Conversation Quota & Split Monitor
+                  AI Wallet &amp; Usage Monitor
                 </h3>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Fixed 500 / Day
+                  Balance: ₹{walletBalance.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
               <p className="text-[11px] text-text-secondary mt-0.5">
-                500 daily conversations split across WhatsApp AI, Voice Calls, and BI Analyst text queries.
+                All AI calls are billed per token directly from your organization&apos;s AI Wallet.
               </p>
             </div>
           </div>
 
-          {/* Reset Countdown, Split Quota & Refresh Buttons */}
-          <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end flex-wrap">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bg-secondary border border-border-main text-[11px] font-medium text-text-secondary">
-              <Calendar size={12} className="text-pilot-blue" />
-              <span>
-                Resets in:{" "}
-                <strong className="text-text-primary font-bold">
-                  {resetCountdown || "calculating..."}
-                </strong>
-              </span>
-            </div>
-
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={openQuotaSplitModal}
-              title="Configure your daily conversation quota split"
+              onClick={() => navigate("/wallet")}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pilot-blue text-white hover:bg-pilot-blue-hover text-[11px] font-bold transition-all cursor-pointer shadow-xs"
             >
-              <Sliders size={12} />
-              <span>Split Quota</span>
+              <span>View Wallet &amp; History</span>
             </button>
-
             <button
               type="button"
               onClick={handleRefreshAiUsage}
               disabled={refreshingUsage}
-              title="Sync latest API usage counters"
+              title="Sync latest AI usage"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bg-secondary hover:bg-bg-card border border-border-main text-[11px] font-bold text-text-primary hover:border-pilot-blue/40 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
             >
               <RefreshCw
                 size={12}
-                className={`text-pilot-blue ${
-                  refreshingUsage ? "animate-spin" : ""
-                }`}
+                className={`text-pilot-blue ${refreshingUsage ? "animate-spin" : ""}`}
               />
               <span>{refreshingUsage ? "Syncing..." : "Sync"}</span>
             </button>
           </div>
         </div>
 
-        {/* Overall Quota Progress Meter */}
-        <div className="p-4 rounded-2xl bg-bg-secondary/40 border border-border-main space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-text-primary">
-                Total Daily Conversations:
-              </span>
-              <span className="font-mono text-pilot-blue font-bold">
-                {totalCalls.toLocaleString()}{" "}
-                <span className="text-text-secondary font-normal">
-                  / 500 conversations
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={openQuotaSplitModal}
-                className="text-[10px] font-bold text-pilot-blue hover:underline flex items-center gap-1 ml-1 cursor-pointer bg-pilot-blue/10 px-2 py-0.5 rounded-md border border-pilot-blue/20"
-                title="Update daily quota split"
-              >
-                <Sliders size={10} />
-                <span>Adjust Split</span>
-              </button>
-            </div>
-            <span
-              className={`text-[11px] font-bold ${
-                usagePercent >= 90
-                  ? "text-red-500"
-                  : usagePercent >= 70
-                    ? "text-amber-500"
-                    : "text-emerald-500"
-              }`}
-            >
-              {usagePercent}% Used
-            </span>
-          </div>
-
-          {/* Progress Bar */}
-          <div className="w-full h-2.5 bg-bg-card border border-border-main rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                usagePercent >= 90
-                  ? "bg-red-500"
-                  : usagePercent >= 70
-                    ? "bg-amber-500"
-                    : "bg-gradient-to-r from-pilot-blue via-indigo-500 to-emerald-500"
-              }`}
-              style={{
-                width: `${Math.max(totalCalls > 0 ? 3 : 0, usagePercent)}%`,
-              }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-[10px] text-text-secondary pt-0.5">
-            <span>0 conversations</span>
-            <span>Allocated: {whatsappLimit + callsLimit + biLimit} / 500</span>
-            <span>500 fixed limit</span>
-          </div>
-        </div>
-
-        {/* Breakdown Cards for 3 Channels */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Channel 1: WhatsApp AI Chat Bot */}
-          <div className="p-4 rounded-2xl bg-bg-secondary/50 border border-border-main hover:border-pilot-blue/30 transition-all space-y-3 shadow-2xs flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
-                    <Bot size={16} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-text-primary">
-                      WhatsApp AI
-                    </h4>
-                    <span className="text-[10px] text-text-secondary">
-                      Chats & qualification
-                    </span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-pilot-blue/10 text-pilot-blue border border-pilot-blue/20">
-                  {whatsappLimit} Limit
-                </span>
-              </div>
-
-              <div className="flex items-baseline justify-between pt-1">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black text-text-primary tracking-tight font-mono">
-                    {whatsappCalls.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-text-secondary font-medium">
-                    / {whatsappLimit.toLocaleString()} used
-                  </span>
-                </div>
-                <span className={`text-[10px] font-bold ${whatsappPercent >= 90 ? "text-red-500" : "text-text-secondary"}`}>
-                  {whatsappPercent}%
-                </span>
-              </div>
-
-              <div className="w-full h-1.5 bg-bg-card border border-border-main rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    whatsappPercent >= 90 ? "bg-red-500" : whatsappPercent >= 70 ? "bg-amber-500" : "bg-pilot-blue"
-                  }`}
-                  style={{ width: `${Math.max(whatsappCalls > 0 ? 4 : 0, whatsappPercent)}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-border-main/60 flex items-center justify-between text-[10px] text-text-secondary">
-              <span>Auto-replies & inquiries</span>
-              <span className="font-mono text-pilot-blue font-semibold shrink-0">
-                1 call / msg
-              </span>
-            </div>
+          <div className="p-4 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-1">
+            <span className="text-[10px] font-bold uppercase text-text-secondary">WhatsApp AI (Today)</span>
+            <div className="text-2xl font-black text-text-primary font-mono">{whatsappCalls.toLocaleString()}</div>
           </div>
-
-          {/* Channel 2: Audio & Voice Calls */}
-          <div className="p-4 rounded-2xl bg-bg-secondary/50 border border-border-main hover:border-violet-500/30 transition-all space-y-3 shadow-2xs flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-violet-500/10 text-violet-500 flex items-center justify-center shrink-0">
-                    <Phone size={16} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-text-primary">
-                      Voice Calls
-                    </h4>
-                    <span className="text-[10px] text-text-secondary">
-                      Recording transcription
-                    </span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-500 border border-violet-500/20">
-                  {callsLimit} Limit
-                </span>
-              </div>
-
-              <div className="flex items-baseline justify-between pt-1">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black text-text-primary tracking-tight font-mono">
-                    {callsCalls.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-text-secondary font-medium">
-                    / {callsLimit.toLocaleString()} used
-                  </span>
-                </div>
-                <span className={`text-[10px] font-bold ${callsPercent >= 90 ? "text-red-500" : "text-text-secondary"}`}>
-                  {callsPercent}%
-                </span>
-              </div>
-
-              <div className="w-full h-1.5 bg-bg-card border border-border-main rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    callsPercent >= 90 ? "bg-red-500" : callsPercent >= 70 ? "bg-amber-500" : "bg-violet-500"
-                  }`}
-                  style={{ width: `${Math.max(callsCalls > 0 ? 4 : 0, callsPercent)}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-border-main/60 flex items-center justify-between text-[10px] text-text-secondary">
-              <span>Sales call sentiment</span>
-              <span className="font-mono text-violet-500 font-semibold shrink-0">
-                1 call / audio
-              </span>
-            </div>
+          <div className="p-4 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-1">
+            <span className="text-[10px] font-bold uppercase text-text-secondary">Call Analysis (Today)</span>
+            <div className="text-2xl font-black text-text-primary font-mono">{callsCalls.toLocaleString()}</div>
           </div>
-
-          {/* Channel 3: BI Analyst */}
-          <div className={`p-4 rounded-2xl border transition-all space-y-3 shadow-2xs flex flex-col justify-between ${
-            isBiActive
-              ? "bg-bg-secondary/50 border-border-main hover:border-emerald-500/30"
-              : "bg-bg-secondary/20 border-dashed border-border-main/60 opacity-80"
-          }`}>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                    isBiActive ? "bg-emerald-500/10 text-emerald-500" : "bg-slate-500/10 text-slate-400"
-                  }`}>
-                    {isBiActive ? <BarChart3 size={16} /> : <Lock size={16} />}
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-text-primary">
-                      BI Analyst
-                    </h4>
-                    <span className="text-[10px] text-text-secondary">
-                      {isBiActive ? "CRM AI & data queries" : "Add-on required"}
-                    </span>
-                  </div>
-                </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                  isBiActive
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                    : "bg-slate-500/10 text-slate-400 border-slate-500/20"
-                }`}>
-                  {isBiActive ? `${biLimit} Limit` : "Inactive"}
-                </span>
-              </div>
-
-              {isBiActive ? (
-                <>
-                  <div className="flex items-baseline justify-between pt-1">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-2xl font-black text-text-primary tracking-tight font-mono">
-                        {biCalls.toLocaleString()}
-                      </span>
-                      <span className="text-xs text-text-secondary font-medium">
-                        / {biLimit.toLocaleString()} used
-                      </span>
-                    </div>
-                    <span className={`text-[10px] font-bold ${biPercent >= 90 ? "text-red-500" : "text-text-secondary"}`}>
-                      {biPercent}%
-                    </span>
-                  </div>
-
-                  <div className="w-full h-1.5 bg-bg-card border border-border-main rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        biPercent >= 90 ? "bg-red-500" : biPercent >= 70 ? "bg-amber-500" : "bg-emerald-500"
-                      }`}
-                      style={{ width: `${Math.max(biCalls > 0 ? 4 : 0, biPercent)}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="py-2.5 text-center">
-                  <p className="text-[11px] text-text-secondary italic">
-                    Add-on not active. Quota cannot be allocated.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="pt-2 border-t border-border-main/60 flex items-center justify-between text-[10px] text-text-secondary">
-              <span>{isBiActive ? "BI queries & voice assistant" : "Unlock in Add-ons"}</span>
-              <span className="font-mono text-emerald-500 font-semibold shrink-0">
-                {isBiActive ? "1 call / query" : "0 allocated"}
-              </span>
-            </div>
+          <div className="p-4 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-1">
+            <span className="text-[10px] font-bold uppercase text-text-secondary">BI Analyst (Today)</span>
+            <div className="text-2xl font-black text-text-primary font-mono">{biCalls.toLocaleString()}</div>
           </div>
         </div>
 
-        {/* Footer Guarantee Info */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-bg-secondary/30 border border-border-main text-[11px] text-text-secondary">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
-            <span>
-              <strong>Everyday Refresh:</strong> Fixed 500 conversations reset automatically to 0 every day at 00:00 UTC.
-            </span>
-          </div>
-          <span className="font-mono text-[10px] text-text-secondary">
-            Today: {dailyUsage.date || new Date().toISOString().slice(0, 10)}
-          </span>
+        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-bg-secondary/30 border border-border-main text-[11px] text-text-secondary">
+          <span>Total AI Calls Today: <strong className="text-text-primary font-mono">{totalCalls.toLocaleString()}</strong></span>
+          <span className="font-mono text-[10px]">Today: {dailyUsage.date || new Date().toISOString().slice(0, 10)}</span>
         </div>
       </div>
     );
@@ -3462,163 +3073,14 @@ export default function OrganizationProfile() {
                 <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-3">
                   <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                   <div className="space-y-0.5">
-                    <span className="font-bold block text-sm">Organization-Wide AI Connection</span>
+                    <span className="font-bold block text-sm">Platform-Managed AI Engine</span>
                     <span className="text-[11px] opacity-90 leading-relaxed block">
-                      This Google Gemini API key powers real-time automated WhatsApp replies, dynamic lead qualification, and audio call recordings analysis across all sales representatives in your organization.
+                      SalesBuster CRM serves all AI models directly—no custom API key is required. Usage is billed per token from your organization&apos;s AI Wallet.
                     </span>
                   </div>
                 </div>
 
-                {/* Gemini API Key Card */}
-                <div className="p-6 rounded-3xl bg-bg-secondary/40 border border-border-main space-y-4 shadow-2xs">
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
-                        <Key size={18} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-black text-text-primary uppercase tracking-wider">
-                            Google Gemini API Key
-                          </h3>
-                          <span className="text-[10px] font-black text-red-500 uppercase">
-                            * Required
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-text-secondary mt-0.5">
-                          Each organization provides their own Gemini key from Google AI Studio.
-                        </p>
-                      </div>
-                    </div>
-
-                    {aiSettings.geminiApiKey?.trim() ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                        <CheckCircle2 size={13} />
-                        <span>Key Configured</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
-                        <AlertTriangle size={13} />
-                        <span>Key Required</span>
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <label htmlFor="gemini-api-key-input" className="text-text-primary">
-                        Google Gemini API Key
-                      </label>
-                      <span className="text-[11px] text-text-secondary font-mono">
-                        Format: AIzaSy...
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row gap-2.5">
-                      <div className="relative flex-1">
-                        <input
-                          id="gemini-api-key-input"
-                          type={showApiKey ? "text" : "password"}
-                          value={aiSettings.geminiApiKey || ""}
-                          onChange={(e) => {
-                            setAiSettings({
-                              ...aiSettings,
-                              geminiApiKey: e.target.value,
-                            });
-                            setKeyTestResult(null);
-                          }}
-                          placeholder="AIzaSy..."
-                          className="w-full bg-bg-card border border-border-main text-text-primary text-xs font-mono rounded-xl pl-3.5 pr-10 py-3 outline-none focus:border-pilot-blue focus:ring-1 focus:ring-pilot-blue transition-all"
-                          aria-label="Google Gemini API Key"
-                          aria-invalid={Boolean(aiSettings.geminiApiKey?.trim()) && !geminiKeyLooksValid}
-                          required
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowApiKey(!showApiKey)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-1 cursor-pointer"
-                          aria-label={showApiKey ? "Hide Gemini API key" : "Show Gemini API key"}
-                          title={showApiKey ? "Hide Key" : "Show Key"}
-                        >
-                          {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleTestApiKey}
-                        disabled={testingKey || !aiSettings.geminiApiKey?.trim()}
-                        className="px-5 py-3 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover disabled:opacity-50 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                      >
-                        {testingKey ? (
-                          <>
-                            <RefreshCw size={14} className="animate-spin" />
-                            <span>Validating Key…</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShieldCheck size={14} />
-                            <span>Test API Key</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {aiSettings.geminiApiKey?.trim() && !geminiKeyLooksValid && (
-                      <p className="text-[11px] text-amber-600 dark:text-amber-400" role="status">
-                        Check the key format. Google Gemini keys usually start with “AIza”. You can verify it in Google AI Studio.
-                      </p>
-                    )}
-
-                    {keyTestResult && (
-                      <div
-                        className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2.5 animate-fadeIn ${
-                          keyTestResult.success
-                            ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
-                            : "bg-red-500/10 border border-red-500/30 text-red-500"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          {keyTestResult.success ? (
-                            <CheckCircle2 size={15} className="shrink-0" />
-                          ) : (
-                            <AlertTriangle size={15} className="shrink-0" />
-                          )}
-                          <span>{keyTestResult.message}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setKeyTestResult(null)}
-                          aria-label="Dismiss API key verification message"
-                          className="p-1 hover:opacity-75 cursor-pointer"
-                        >
-                          <X size={13} />
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pt-1 text-[11px] text-text-secondary">
-                      <div className="flex items-center gap-1.5">
-                        <Lock size={12} className="text-emerald-500 shrink-0" />
-                        <span>
-                          Encrypted with AES-256-GCM. Never shared with other organizations.
-                        </span>
-                      </div>
-
-                      <a
-                        href="https://aistudio.google.com/app/apikey"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-pilot-blue hover:underline font-bold"
-                      >
-                        <span>Get API Key from Google AI Studio</span>
-                        <ExternalLink size={12} />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Daily Quota & Usage Monitor Card */}
+                {/* AI Wallet & Usage Monitor Card */}
                 {renderDailyAiUsageCard(true)}
               </div>
             )}
@@ -5059,7 +4521,6 @@ export default function OrganizationProfile() {
                     <span
                       className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                         aiSettings.companyName?.trim() &&
-                        aiSettings.geminiApiKey?.trim() &&
                         aiSettings.services?.length > 0 &&
                         aiSettings.qualificationFields?.length > 0
                           ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
@@ -5067,7 +4528,6 @@ export default function OrganizationProfile() {
                       }`}
                     >
                       {aiSettings.companyName?.trim() &&
-                      aiSettings.geminiApiKey?.trim() &&
                       aiSettings.services?.length > 0 &&
                       aiSettings.qualificationFields?.length > 0
                         ? "Ready to Activate"
@@ -5075,7 +4535,7 @@ export default function OrganizationProfile() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     {/* Item 1: Business Profile */}
                     <div
                       onClick={() => !aiSettings.companyName?.trim() && setCurrentStep(1)}
@@ -5102,30 +4562,17 @@ export default function OrganizationProfile() {
                       )}
                     </div>
 
-                    {/* Item 2: AI Connection */}
-                    <div
-                      onClick={() => !aiSettings.geminiApiKey?.trim() && setCurrentStep(2)}
-                      className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-all ${
-                        aiSettings.geminiApiKey?.trim()
-                          ? "bg-emerald-500/5 border-emerald-500/20"
-                          : "bg-red-500/5 border-red-500/30 cursor-pointer hover:bg-red-500/10"
-                      }`}
-                    >
+                    {/* Item 2: Platform AI & Wallet */}
+                    <div className="p-3 rounded-xl border flex items-center justify-between text-xs bg-emerald-500/5 border-emerald-500/20">
                       <div>
                         <span className="font-bold text-text-primary block">
-                          2. Gemini API Key
+                          2. AI Engine
                         </span>
                         <span className="text-[10px] text-text-secondary block">
-                          {aiSettings.geminiApiKey?.trim() ? "Configured" : "Key missing"}
+                          Platform Managed
                         </span>
                       </div>
-                      {aiSettings.geminiApiKey?.trim() ? (
-                        <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                      ) : (
-                        <span className="text-[10px] font-bold text-red-500 underline">
-                          Fix in Step 2
-                        </span>
-                      )}
+                      <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
                     </div>
 
                     {/* Item 3: Catalog Services */}
@@ -6460,7 +5907,7 @@ export default function OrganizationProfile() {
         </div>
       )}
 
-      {showEditLimitModal && (
+      {false && showEditLimitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
           <div className="bg-bg-card border border-border-main rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden animate-scaleUp">
             {/* Modal Header */}
