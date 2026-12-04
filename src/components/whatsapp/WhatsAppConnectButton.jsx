@@ -10,6 +10,7 @@ export default function WhatsAppConnectButton({
   onConnected,
   connectedAccount = null,
   onDisconnect,
+  disabledReason = "",
 }) {
   const { isManager } = useAuth();
   const [isPreScreenOpen, setIsPreScreenOpen] = useState(false);
@@ -305,9 +306,12 @@ export default function WhatsAppConnectButton({
   return (
     <>
       <button
-        onClick={launchEmbeddedSignup}
-        disabled={isLoading}
-        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white font-medium text-xs rounded-xl transition shadow-md shadow-emerald-950/20 cursor-pointer"
+        onClick={() => {
+          if (!disabledReason) launchEmbeddedSignup();
+        }}
+        disabled={isLoading || Boolean(disabledReason)}
+        title={disabledReason || "Connect WhatsApp Business"}
+        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition shadow-md shadow-emerald-950/20 cursor-pointer"
       >
         {isLoading ? (
           <RefreshCw className="w-3.5 h-3.5 animate-spin" />

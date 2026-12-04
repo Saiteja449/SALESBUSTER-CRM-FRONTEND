@@ -19,10 +19,12 @@ import {
   ChevronUp,
   Smartphone,
 } from "lucide-react";
-import { API_ENDPOINTS } from "../../utils/constants.js";
+import { API_ENDPOINTS, BACKEND_URL } from "../../utils/constants.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 import WhatsAppConnectButton from "./WhatsAppConnectButton.jsx";
 
 export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
+  const { hasExtraAppConnectionsAddon } = useAuth();
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [testingConnection, setTestingConnection] = useState(false);
@@ -33,6 +35,7 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
   const [showManualForm, setShowManualForm] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
   const [copiedField, setCopiedField] = useState("");
+  const [isInstagramConnected, setIsInstagramConnected] = useState(false);
 
   const [statusData, setStatusData] = useState({
     isConfigured: false,
@@ -93,6 +96,12 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
   useEffect(() => {
     if (isOpen) {
       fetchStatus();
+      axios
+        .get(`${BACKEND_URL}/api/instagram/status`)
+        .then((res) => {
+          setIsInstagramConnected(Boolean(res.data?.isConnected));
+        })
+        .catch(() => {});
       setError("");
       setSuccess("");
       setShowDisconnectConfirm(false);
@@ -220,6 +229,15 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
 
         {/* Content */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1">
+          {isInstagramConnected && !hasExtraAppConnectionsAddon && (
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-800 dark:text-amber-300 font-medium">
+                Your plan includes 1 app connection. Instagram is currently connected — disconnect Instagram first or purchase the Extra App Connections add-on.
+              </div>
+            </div>
+          )}
+
           {error && (
             <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -328,6 +346,11 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
 
               <div className="pt-2 flex items-center justify-between flex-wrap gap-3">
                 <WhatsAppConnectButton
+                  disabledReason={
+                    isInstagramConnected && !hasExtraAppConnectionsAddon
+                      ? "Your plan includes 1 app connection. Disconnect Instagram first or purchase the Extra App Connections add-on."
+                      : ""
+                  }
                   onConnected={async () => {
                     await fetchStatus(true);
                     if (onUpdated) onUpdated();
@@ -571,8 +594,13 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
                 </button>
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  disabled={loading || (isInstagramConnected && !hasExtraAppConnectionsAddon)}
+                  title={
+                    isInstagramConnected && !hasExtraAppConnectionsAddon
+                      ? "Your plan includes 1 app connection. Disconnect Instagram first or purchase the Extra App Connections add-on."
+                      : ""
+                  }
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {loading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>{loading ? "Verifying..." : "Save & Verify"}</span>

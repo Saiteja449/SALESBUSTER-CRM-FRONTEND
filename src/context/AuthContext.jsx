@@ -17,6 +17,7 @@ const isAddonEnabled = (org, key, now = new Date()) => {
     biAnalyst: "bi_analyst",
     targetIntelligence: "target_intelligence",
     marketingRoi: "marketing_roi",
+    extraAppConnections: "extra_app_connections",
   };
   const entitlement = [...(org?.addonEntitlements || [])].reverse().find((item) => item.addonId === ids[key]);
   if (entitlement) return Boolean((!entitlement.startsAt || new Date(entitlement.startsAt) <= now) && entitlement.expiresAt && new Date(entitlement.expiresAt) > now);
@@ -643,6 +644,10 @@ export function AuthProvider({ children }) {
     isSuperAdmin || isAddonEnabled(organization, "marketingRoi")
   );
 
+  const hasExtraAppConnectionsAddon = Boolean(
+    isSuperAdmin || isAddonEnabled(organization, "extraAppConnections")
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -669,6 +674,7 @@ export function AuthProvider({ children }) {
         hasBIAnalystAddon,
         hasTargetIntelligenceAddon,
         hasMarketingRoiAddon,
+        hasExtraAppConnectionsAddon,
         login,
         logout,
         fetchUsers,

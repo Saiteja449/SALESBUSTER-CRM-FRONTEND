@@ -187,7 +187,7 @@ const getCanonicalKey = (conv) => {
 };
 
 export default function WhatsAppChat() {
-  const { currentUser, organization, allUsers } = useAuth();
+  const { currentUser, organization, allUsers, hasExtraAppConnectionsAddon } = useAuth();
   const { activeServices, qualificationFields } = useLeads();
   const orgId = organization?.id || organization?._id || currentUser?.organizationId;
   const currentOrgSessionId = orgId ? `org_${orgId}` : "device_1";
@@ -1564,7 +1564,18 @@ export default function WhatsAppChat() {
   };
 
   // Channel Connection status helpers (Strictly 1 line per manager/rep)
+  const [isInstagramConnected, setIsInstagramConnected] = useState(false);
   const isConnected = primarySession.status === "connected";
+  const isWhatsAppChannelActive =
+    primarySession.status === "connected" || primarySession.status === "syncing";
+  const whatsappBlockedReason =
+    isInstagramConnected && !hasExtraAppConnectionsAddon
+      ? "Your plan includes 1 app connection. Disconnect Instagram first or purchase the Extra App Connections add-on."
+      : "";
+  const instagramBlockedReason =
+    isWhatsAppChannelActive && !hasExtraAppConnectionsAddon
+      ? "Your plan includes 1 app connection. Disconnect WhatsApp first or purchase the Extra App Connections add-on."
+      : "";
   const isQR = primarySession.status === "qr";
   const isConnecting =
     primarySession.status === "connecting" || primarySession.status === "pairing";
@@ -1599,11 +1610,20 @@ export default function WhatsAppChat() {
               connectedAccount={primarySession?.isCoexistence ? primarySession : null}
               onConnected={() => fetchSessionStatus()}
               onDisconnect={() => fetchSessionStatus()}
+              disabledReason={whatsappBlockedReason}
             />
             {/* Instagram Auto DM & Lead Capture */}
             <InstagramConnectButton
-              onConnected={() => fetchConversations()}
-              onDisconnect={() => fetchConversations()}
+              onConnected={() => {
+                setIsInstagramConnected(true);
+                fetchConversations();
+              }}
+              onDisconnect={() => {
+                setIsInstagramConnected(false);
+                fetchConversations();
+              }}
+              onStatusChange={setIsInstagramConnected}
+              disabledReason={instagramBlockedReason}
             />
           </div>
         )}
@@ -2805,10 +2825,19 @@ export default function WhatsAppChat() {
                         connectedAccount={primarySession?.isCoexistence ? primarySession : null}
                         onConnected={() => fetchSessionStatus()}
                         onDisconnect={() => fetchSessionStatus()}
+                        disabledReason={whatsappBlockedReason}
                       />
                       <InstagramConnectButton
-                        onConnected={() => fetchConversations()}
-                        onDisconnect={() => fetchConversations()}
+                        onConnected={() => {
+                          setIsInstagramConnected(true);
+                          fetchConversations();
+                        }}
+                        onDisconnect={() => {
+                          setIsInstagramConnected(false);
+                          fetchConversations();
+                        }}
+                        onStatusChange={setIsInstagramConnected}
+                        disabledReason={instagramBlockedReason}
                       />
                     </div>
                   )}

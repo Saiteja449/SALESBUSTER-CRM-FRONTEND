@@ -42,6 +42,7 @@ const ADDON_ICONS = {
   target_intelligence: Brain,
   bi_analyst: Bot,
   instagram_automation: FaInstagram,
+  extra_app_connections: Sparkles,
 };
 
 const formatCurrency = (amount) =>
@@ -118,6 +119,8 @@ export default function SubscriptionCheckoutFlow({
             organization?.hasInstagramAddon ||
               organization?.addons?.instagramAutomation
           )) ||
+        (addonId === "extra_app_connections" &&
+          Boolean(organization?.addons?.extraAppConnections)) ||
         Boolean(organization?.addons?.[addonId])
       );
     },

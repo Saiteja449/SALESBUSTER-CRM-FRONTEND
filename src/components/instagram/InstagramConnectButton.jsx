@@ -31,7 +31,12 @@ const getAuthToken = () =>
   localStorage.getItem("token") ||
   "";
 
-export default function InstagramConnectButton({ onConnected, onDisconnect }) {
+export default function InstagramConnectButton({
+  onConnected,
+  onDisconnect,
+  onStatusChange,
+  disabledReason = "",
+}) {
   const { isManager } = useAuth();
   const [account, setAccount] = useState(() => {
     try {
@@ -77,6 +82,12 @@ export default function InstagramConnectButton({ onConnected, onDisconnect }) {
   useEffect(() => {
     fetchStatus();
   }, [fetchStatus]);
+
+  useEffect(() => {
+    if (onStatusChange) {
+      onStatusChange(Boolean(account));
+    }
+  }, [account, onStatusChange]);
 
   // Helper to clear Facebook's local SDK session so next login doesn't auto-bypass
   const clearFacebookSession = () => {
@@ -145,6 +156,9 @@ export default function InstagramConnectButton({ onConnected, onDisconnect }) {
 
   // 3. Launch Meta Facebook Login for Instagram (supports forceReauth to switch accounts)
   const handleConnectInstagram = async (forceReauth = false) => {
+    if (disabledReason && !account) {
+      return;
+    }
     if (!metaAppId || metaAppId === "public_meta_app_id") {
       alert("Meta App ID is missing. Please configure VITE_META_APP_ID in your frontend .env.");
       return;
@@ -316,8 +330,9 @@ export default function InstagramConnectButton({ onConnected, onDisconnect }) {
       <div className="flex items-center gap-1.5">
         <button
           onClick={() => handleConnectInstagram(false)}
-          disabled={isLoading}
-          className="flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition shadow-md shadow-pink-950/20 cursor-pointer"
+          disabled={isLoading || Boolean(disabledReason)}
+          title={disabledReason || "Connect Instagram"}
+          className="flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition shadow-md shadow-pink-950/20 cursor-pointer"
         >
           {isLoading ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -330,9 +345,9 @@ export default function InstagramConnectButton({ onConnected, onDisconnect }) {
         {/* Switch Account Quick Option */}
         <button
           onClick={() => handleConnectInstagram(true)}
-          disabled={isLoading}
-          className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 rounded-xl text-xs transition cursor-pointer"
-          title="Switch Account (Prompt login with a different Facebook or Instagram account)"
+          disabled={isLoading || Boolean(disabledReason)}
+          title={disabledReason || "Switch Account (Prompt login with a different Facebook or Instagram account)"}
+          className="p-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-slate-400 hover:text-slate-200 border border-slate-700 rounded-xl text-xs transition cursor-pointer"
         >
           <ArrowLeftRight className="w-3.5 h-3.5" />
         </button>
