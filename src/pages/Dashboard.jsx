@@ -52,7 +52,15 @@ import {
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 
-const CHART_COLORS = ["#28a0a4", "#245070", "#11a139", "#f59e0b", "#36799f", "#8b5cf6", "#ec4899"];
+const CHART_COLORS = [
+  "#28a0a4",
+  "#245070",
+  "#11a139",
+  "#f59e0b",
+  "#36799f",
+  "#8b5cf6",
+  "#ec4899",
+];
 
 const Instagram = ({ className }) => (
   <svg
@@ -93,7 +101,9 @@ const CustomChartTooltip = ({ active, payload, total }) => {
         </div>
         <div className="text-text-secondary flex items-center justify-between gap-3">
           <span>Share:</span>
-          <span className="font-bold text-emerald-600 dark:text-emerald-400">{pct}%</span>
+          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+            {pct}%
+          </span>
         </div>
       </div>
     );
@@ -133,15 +143,15 @@ export default function Dashboard() {
   const isRepUser =
     Boolean(isSalesPerson) ||
     ["sales person", "sales representative", "sales_person"].includes(
-      (currentUser?.role || "").toLowerCase()
+      (currentUser?.role || "").toLowerCase(),
     );
 
   const isManagerRole = Boolean(
     isManager ||
     ["sales manager", "super_admin", "admin", "super admin"].includes(
-      (currentUser?.role || "").toLowerCase()
+      (currentUser?.role || "").toLowerCase(),
     ) ||
-    currentUser?.isOrgOwner
+    currentUser?.isOrgOwner,
   );
 
   // ── WhatsApp Dashboard Widget State ─────────────────────────────────
@@ -167,7 +177,9 @@ export default function Dashboard() {
       const errMsg =
         err.response?.status === 403
           ? "Access restricted: Manager permissions required."
-          : err.response?.data?.message || err.message || "Failed to load WhatsApp status.";
+          : err.response?.data?.message ||
+            err.message ||
+            "Failed to load WhatsApp status.";
       setWaWidgetError(errMsg);
     } finally {
       setWaWidgetLoading(false);
@@ -179,7 +191,8 @@ export default function Dashboard() {
   }, [currentUser, isRepUser, isManagerRole]);
 
   const connectedTeamCount = useMemo(() => {
-    return (teamWaStatuses || []).filter((r) => r.status === "connected").length;
+    return (teamWaStatuses || []).filter((r) => r.status === "connected")
+      .length;
   }, [teamWaStatuses]);
 
   const disconnectedReps = useMemo(() => {
@@ -226,7 +239,7 @@ export default function Dashboard() {
       await addSalesPerson(
         newUser.name.trim(),
         newUser.email.trim(),
-        `+91${digitsOnly}`
+        `+91${digitsOnly}`,
       );
       if (typeof stats.refreshDashboard === "function") {
         await stats.refreshDashboard();
@@ -234,7 +247,7 @@ export default function Dashboard() {
         await stats.fetchDashboardSummary(true);
       }
       setAddUserSuccess(
-        "Sales representative added! Login credentials sent via email."
+        "Sales representative added! Login credentials sent via email.",
       );
       setNewUser({ name: "", email: "", mobile: "" });
       setTimeout(() => {
@@ -271,12 +284,12 @@ export default function Dashboard() {
     setModalTemplate(
       globalSettings.welcomeMessageTemplate ||
         globalSettings.defaultTemplate ||
-        ""
+        "",
     );
     setModalFallbackService(
       globalSettings.welcomeMessageFallbackService ||
         globalSettings.primaryService ||
-        ""
+        "",
     );
     setModalEnabled(globalSettings.welcomeMessageEnabled !== false);
     setSaveSuccessNotice(false);
@@ -354,7 +367,7 @@ export default function Dashboard() {
           effectiveAIEnabled: Boolean(
             (data.globalAIEnabled !== undefined
               ? data.globalAIEnabled
-              : prev.globalAIEnabled) && prev.repAIEnabled !== false
+              : prev.globalAIEnabled) && prev.repAIEnabled !== false,
           ),
         }));
       }
@@ -366,7 +379,7 @@ export default function Dashboard() {
           ...prev,
           repAIEnabled: data.aiAutoReplyEnabled,
           effectiveAIEnabled: Boolean(
-            prev.globalAIEnabled && data.aiAutoReplyEnabled
+            prev.globalAIEnabled && data.aiAutoReplyEnabled,
           ),
         }));
       }
@@ -376,12 +389,21 @@ export default function Dashboard() {
       if (!data) return;
 
       if (isRepUser) {
-        if (!data.sessionId || (currentUser?._id && data.sessionId.includes(String(currentUser._id)))) {
+        if (
+          !data.sessionId ||
+          (currentUser?._id && data.sessionId.includes(String(currentUser._id)))
+        ) {
           setRepWaStatus((prev) => ({
             ...(prev || {}),
             status: data.status,
-            connectedPhone: data.connectedPhone !== undefined ? data.connectedPhone : prev?.connectedPhone,
-            connectedName: data.connectedName !== undefined ? data.connectedName : prev?.connectedName,
+            connectedPhone:
+              data.connectedPhone !== undefined
+                ? data.connectedPhone
+                : prev?.connectedPhone,
+            connectedName:
+              data.connectedName !== undefined
+                ? data.connectedName
+                : prev?.connectedName,
             qrCode: data.qrCode !== undefined ? data.qrCode : prev?.qrCode,
           }));
         }
@@ -392,16 +414,25 @@ export default function Dashboard() {
             const isMatch =
               (data.userId && String(rep.userId) === String(data.userId)) ||
               (data.sessionId && rep.sessionId === data.sessionId) ||
-              (data.sessionId && rep.userId && data.sessionId.includes(String(rep.userId)));
+              (data.sessionId &&
+                rep.userId &&
+                data.sessionId.includes(String(rep.userId)));
 
             if (isMatch) {
               matched = true;
               return {
                 ...rep,
                 status: data.status,
-                connectedPhone: data.connectedPhone !== undefined ? data.connectedPhone : rep.connectedPhone,
-                connectedName: data.connectedName !== undefined ? data.connectedName : rep.connectedName,
-                errorMessage: data.status === "connected" ? "" : rep.errorMessage,
+                connectedPhone:
+                  data.connectedPhone !== undefined
+                    ? data.connectedPhone
+                    : rep.connectedPhone,
+                connectedName:
+                  data.connectedName !== undefined
+                    ? data.connectedName
+                    : rep.connectedName,
+                errorMessage:
+                  data.status === "connected" ? "" : rep.errorMessage,
               };
             }
             return rep;
@@ -525,17 +556,24 @@ export default function Dashboard() {
       (l) =>
         !l.assignedTo ||
         l.assignedTo.trim() === "" ||
-        l.assignedTo.toLowerCase() === "unassigned"
+        l.assignedTo.toLowerCase() === "unassigned",
     );
   }, [leads]);
 
   const activePipelineLeadsCount = useMemo(() => {
-    return (leads || []).filter((l) => l.status !== "Converted" && l.status !== "Lost")
-      .length;
+    return (leads || []).filter(
+      (l) => l.status !== "Converted" && l.status !== "Lost",
+    ).length;
   }, [leads]);
 
-  const unassignedCount = stats.unassignedCount !== undefined ? stats.unassignedCount : unassignedLeads.length;
-  const activePipelineCount = stats.activePipelineCount !== undefined ? stats.activePipelineCount : activePipelineLeadsCount;
+  const unassignedCount =
+    stats.unassignedCount !== undefined
+      ? stats.unassignedCount
+      : unassignedLeads.length;
+  const activePipelineCount =
+    stats.activePipelineCount !== undefined
+      ? stats.activePipelineCount
+      : activePipelineLeadsCount;
 
   const overdueFollowupsCount = stats.overdueFollowupsCount || 0;
   const todaysFollowupsCount = stats.todaysFollowupsCount || 0;
@@ -547,8 +585,8 @@ export default function Dashboard() {
       ? Boolean(repWaStatus && repWaStatus.status !== "connected")
       : Boolean(
           isManagerRole &&
-            teamWaStatuses.length > 0 &&
-            connectedTeamCount < teamWaStatuses.length
+          teamWaStatuses.length > 0 &&
+          connectedTeamCount < teamWaStatuses.length,
         ));
 
   const hasUrgentWork =
@@ -561,20 +599,20 @@ export default function Dashboard() {
   const totalServiceLeads = useMemo(() => {
     return (stats.leadsByServiceData || []).reduce(
       (acc, curr) => acc + (curr.value || 0),
-      0
+      0,
     );
   }, [stats.leadsByServiceData]);
 
   const totalSourceLeads = useMemo(() => {
     return (stats.leadSourceData || []).reduce(
       (acc, curr) => acc + (curr.value || 0),
-      0
+      0,
     );
   }, [stats.leadSourceData]);
 
   const subscriptionSummary = useMemo(
     () => getDashboardSubscriptionSummary(organization),
-    [organization]
+    [organization],
   );
 
   return (
@@ -632,8 +670,8 @@ export default function Dashboard() {
             subscriptionSummary.kind === "trial"
               ? "bg-amber-500/10 border-amber-500/30"
               : subscriptionSummary.kind === "expired"
-              ? "bg-rose-500/10 border-rose-500/30"
-              : "bg-brand-light border-brand-secondary"
+                ? "bg-rose-500/10 border-rose-500/30"
+                : "bg-brand-light border-brand-secondary"
           }`}
         >
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
@@ -642,8 +680,8 @@ export default function Dashboard() {
                 subscriptionSummary.kind === "trial"
                   ? "bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400"
                   : subscriptionSummary.kind === "expired"
-                  ? "bg-rose-500/15 border-rose-500/30 text-rose-600 dark:text-rose-400"
-                  : "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-rose-500/15 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                    : "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
               }`}
             >
               {subscriptionSummary.kind === "trial" ? (
@@ -665,8 +703,8 @@ export default function Dashboard() {
                     subscriptionSummary.kind === "trial"
                       ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
                       : subscriptionSummary.kind === "expired"
-                      ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
-                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                        ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
                   }`}
                 >
                   {subscriptionSummary.statusLabel}
@@ -732,8 +770,8 @@ export default function Dashboard() {
                   subscriptionSummary.kind === "trial"
                     ? "bg-amber-600 hover:bg-amber-700 text-white focus-visible:ring-amber-500"
                     : subscriptionSummary.kind === "expired"
-                    ? "bg-rose-600 hover:bg-rose-700 text-white focus-visible:ring-rose-500"
-                    : "bg-brand-light hover:bg-brand-secondary/40 border border-brand-secondary text-brand-primary focus-visible:ring-pilot-blue"
+                      ? "bg-rose-600 hover:bg-rose-700 text-white focus-visible:ring-rose-500"
+                      : "bg-brand-light hover:bg-brand-secondary/40 border border-brand-secondary text-brand-primary focus-visible:ring-pilot-blue"
                 }`}
               >
                 <span>{subscriptionSummary.actionLabel}</span>
@@ -792,7 +830,9 @@ export default function Dashboard() {
               <div className="w-full bg-brand-secondary/40 rounded-full h-1.5 overflow-hidden">
                 <div
                   className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(stats.conversionRate || 0, 100)}%` }}
+                  style={{
+                    width: `${Math.min(stats.conversionRate || 0, 100)}%`,
+                  }}
                 />
               </div>
             </div>
@@ -914,7 +954,9 @@ export default function Dashboard() {
                       onClick={() => navigate("/whatsapp")}
                       className="self-start sm:self-auto flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors cursor-pointer shrink-0 shadow-2xs"
                     >
-                      <span>{isRepUser ? "Reconnect" : "Open WhatsApp Hub"}</span>
+                      <span>
+                        {isRepUser ? "Reconnect" : "Open WhatsApp Hub"}
+                      </span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -924,7 +966,10 @@ export default function Dashboard() {
                     <div className="mt-3 pt-3 border-t border-brand-secondary/40">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-red-500 mb-2 flex items-center gap-1.5">
                         <AlertTriangle className="w-3 h-3" />
-                        <span>Disconnected Sales Persons ({disconnectedReps.length}):</span>
+                        <span>
+                          Disconnected Sales Persons ({disconnectedReps.length}
+                          ):
+                        </span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                         {disconnectedReps.map((rep) => (
@@ -935,10 +980,14 @@ export default function Dashboard() {
                             <div className="min-w-0 pr-1">
                               <div className="text-xs font-bold text-brand-primary truncate flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0 animate-pulse" />
-                                <span className="truncate">{rep.name || "Sales Rep"}</span>
+                                <span className="truncate">
+                                  {rep.name || "Sales Rep"}
+                                </span>
                               </div>
                               <div className="text-[10px] text-brand-primary/60 truncate pl-3">
-                                {rep.profilePhone || rep.email || "No contact info"}
+                                {rep.profilePhone ||
+                                  rep.email ||
+                                  "No contact info"}
                               </div>
                             </div>
                             <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-500/15 text-red-500 shrink-0 capitalize">
@@ -1120,7 +1169,9 @@ export default function Dashboard() {
                   <span
                     className={`w-2 h-2 rounded-full ${
                       (isRepUser && repWaStatus?.status === "connected") ||
-                      (!isRepUser && connectedTeamCount === teamWaStatuses.length && teamWaStatuses.length > 0)
+                      (!isRepUser &&
+                        connectedTeamCount === teamWaStatuses.length &&
+                        teamWaStatuses.length > 0)
                         ? "bg-green-500"
                         : "bg-amber-400 animate-pulse"
                     }`}
@@ -1143,7 +1194,9 @@ export default function Dashboard() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-brand-primary truncate flex items-center gap-1.5">
-                      <span>{isRepUser ? "My AI Auto-Reply" : "Org AI Auto-Reply"}</span>
+                      <span>
+                        {isRepUser ? "My AI Auto-Reply" : "Org AI Auto-Reply"}
+                      </span>
                       {isRepUser && !globalSettings.globalAIEnabled && (
                         <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-500 font-semibold">
                           Locked
@@ -1239,12 +1292,22 @@ export default function Dashboard() {
                 <span className="text-brand-primary/60">Auto-reply status</span>
                 <span
                   className={`font-bold ${
-                    (isRepUser ? globalSettings.repAIEnabled !== false && globalSettings.globalAIEnabled : globalSettings.globalAIEnabled)
+                    (
+                      isRepUser
+                        ? globalSettings.repAIEnabled !== false &&
+                          globalSettings.globalAIEnabled
+                        : globalSettings.globalAIEnabled
+                    )
                       ? "text-emerald-600 dark:text-emerald-400"
                       : "text-amber-500"
                   }`}
                 >
-                  {(isRepUser ? globalSettings.repAIEnabled !== false && globalSettings.globalAIEnabled : globalSettings.globalAIEnabled)
+                  {(
+                    isRepUser
+                      ? globalSettings.repAIEnabled !== false &&
+                        globalSettings.globalAIEnabled
+                      : globalSettings.globalAIEnabled
+                  )
                     ? "Active & Replying"
                     : "Paused"}
                 </span>
@@ -1292,7 +1355,9 @@ export default function Dashboard() {
                     <button
                       type="button"
                       role="switch"
-                      aria-checked={Boolean(globalSettings.welcomeMessageEnabled)}
+                      aria-checked={Boolean(
+                        globalSettings.welcomeMessageEnabled,
+                      )}
                       aria-label="Toggle automated welcome greetings"
                       onClick={handleToggleWelcomeMessage}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
@@ -1325,7 +1390,11 @@ export default function Dashboard() {
                   onClick={handleOpenWelcomeModal}
                   className="font-bold text-teal-600 hover:text-teal-700 transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none rounded px-1"
                 >
-                  <span>{globalSettings.welcomeMessageEnabled ? "Configured" : "Disabled"}</span>
+                  <span>
+                    {globalSettings.welcomeMessageEnabled
+                      ? "Configured"
+                      : "Disabled"}
+                  </span>
                   <Settings className="w-3 h-3" />
                 </button>
               </div>
@@ -1374,7 +1443,9 @@ export default function Dashboard() {
                     className="p-1 px-2 rounded-lg text-brand-primary/60 hover:text-brand-primary hover:bg-brand-secondary/30 transition-colors cursor-pointer text-xs flex items-center gap-1 disabled:opacity-50"
                     title="Refresh WhatsApp statuses"
                   >
-                    <RefreshCw className={`w-3 h-3 ${waWidgetLoading ? "animate-spin" : ""}`} />
+                    <RefreshCw
+                      className={`w-3 h-3 ${waWidgetLoading ? "animate-spin" : ""}`}
+                    />
                     <span className="text-[11px] font-semibold">Refresh</span>
                   </button>
                   <button
@@ -1426,10 +1497,14 @@ export default function Dashboard() {
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-brand-primary truncate flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-red-500 shrink-0 animate-pulse" />
-                            <span className="truncate">{rep.name || "Sales Rep"}</span>
+                            <span className="truncate">
+                              {rep.name || "Sales Rep"}
+                            </span>
                           </div>
                           <div className="text-[11px] text-brand-primary/60 truncate pl-3.5 mt-0.5">
-                            {rep.profilePhone || rep.email || "No phone registered"}
+                            {rep.profilePhone ||
+                              rep.email ||
+                              "No phone registered"}
                           </div>
                           {rep.errorMessage && (
                             <div className="text-[10px] text-red-500/90 truncate pl-3.5 mt-0.5">
@@ -1448,7 +1523,9 @@ export default function Dashboard() {
                                   : "bg-red-500/15 text-red-500 border border-red-500/30"
                             }`}
                           >
-                            {rep.status === "qr" ? "QR Scan Needed" : rep.status || "Disconnected"}
+                            {rep.status === "qr"
+                              ? "QR Scan Needed"
+                              : rep.status || "Disconnected"}
                           </span>
                           <button
                             type="button"
@@ -1467,7 +1544,8 @@ export default function Dashboard() {
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                     <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                      Great news! All {teamWaStatuses.length} sales representatives are connected and active on WhatsApp.
+                      Great news! All {teamWaStatuses.length} sales
+                      representatives are connected and active on WhatsApp.
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1488,7 +1566,10 @@ export default function Dashboard() {
                 </div>
               ) : !waWidgetLoading ? (
                 <div className="p-3 rounded-xl bg-brand-light border border-brand-secondary/60 text-xs text-brand-primary/60 flex items-center justify-between">
-                  <span>No sales representatives are currently registered in this organization.</span>
+                  <span>
+                    No sales representatives are currently registered in this
+                    organization.
+                  </span>
                   <button
                     type="button"
                     onClick={() => setShowAddUserModal(true)}
@@ -1531,7 +1612,9 @@ export default function Dashboard() {
               </span>
               <div className="text-xs font-semibold text-brand-primary flex items-center gap-1 truncate">
                 <Clock className="w-3 h-3 text-brand-primary/40 shrink-0" />
-                <span>{getLatestEnquiryTime(["Call", "Manual Entry", "Mobile App"])}</span>
+                <span>
+                  {getLatestEnquiryTime(["Call", "Manual Entry", "Mobile App"])}
+                </span>
               </div>
             </div>
           </div>
@@ -1591,7 +1674,8 @@ export default function Dashboard() {
           )}
         </div>
 
-        {stats.wonLeadsByServiceData && stats.wonLeadsByServiceData.length > 0 ? (
+        {stats.wonLeadsByServiceData &&
+        stats.wonLeadsByServiceData.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.wonLeadsByServiceData.map((s) => {
               const numLeads = s.pipeline || 0;
@@ -1663,7 +1747,8 @@ export default function Dashboard() {
               No service performance data available
             </h3>
             <p className="text-xs text-brand-primary/60 max-w-md mx-auto mt-1">
-              Add services in your Organization Profile or log your first lead to see service conversion analytics here.
+              Add services in your Organization Profile or log your first lead
+              to see service conversion analytics here.
             </p>
             <div className="mt-4 flex items-center justify-center gap-3">
               <button
@@ -1705,7 +1790,8 @@ export default function Dashboard() {
                 </span>
               </div>
 
-              {stats.leadsByServiceData && stats.leadsByServiceData.length > 0 ? (
+              {stats.leadsByServiceData &&
+              stats.leadsByServiceData.length > 0 ? (
                 <div className="flex flex-col sm:flex-row items-center gap-4 py-2">
                   <div className="w-full sm:w-1/2 h-56 shrink-0">
                     <ResponsiveContainer width="100%" height="100%">
@@ -1728,7 +1814,9 @@ export default function Dashboard() {
                           ))}
                         </Pie>
                         <RechartsTooltip
-                          content={<CustomChartTooltip total={totalServiceLeads} />}
+                          content={
+                            <CustomChartTooltip total={totalServiceLeads} />
+                          }
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -1812,12 +1900,16 @@ export default function Dashboard() {
                           {stats.leadSourceData.map((entry, index) => (
                             <Cell
                               key={`cell-source-${index}`}
-                              fill={CHART_COLORS[(index + 2) % CHART_COLORS.length]}
+                              fill={
+                                CHART_COLORS[(index + 2) % CHART_COLORS.length]
+                              }
                             />
                           ))}
                         </Pie>
                         <RechartsTooltip
-                          content={<CustomChartTooltip total={totalSourceLeads} />}
+                          content={
+                            <CustomChartTooltip total={totalSourceLeads} />
+                          }
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -2045,7 +2137,9 @@ export default function Dashboard() {
                           </span>
                         </div>
                         <p className="text-xs text-brand-primary/75 mt-0.5 line-clamp-2">
-                          {act.notes || act.content || "Follow-up activity recorded"}
+                          {act.notes ||
+                            act.content ||
+                            "Follow-up activity recorded"}
                         </p>
                       </div>
                     </li>
@@ -2058,7 +2152,8 @@ export default function Dashboard() {
                     No recent activity logged
                   </p>
                   <p className="text-[11px] text-brand-primary/60 mt-0.5">
-                    Completed follow-ups and lead modifications will appear here.
+                    Completed follow-ups and lead modifications will appear
+                    here.
                   </p>
                   <button
                     type="button"
