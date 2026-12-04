@@ -4,12 +4,14 @@ import WhatsAppPreScreenModal from "./WhatsAppPreScreenModal";
 import WhatsAppSyncStatusModal from "./WhatsAppSyncStatusModal";
 import { MessageSquare, RefreshCw, Smartphone, LogOut, CheckCircle2 } from "lucide-react";
 import { API_ENDPOINTS, BACKEND_URL } from "../../utils/constants";
+import { useAuth } from "../../context/AuthContext";
 
 export default function WhatsAppConnectButton({
   onConnected,
   connectedAccount = null,
   onDisconnect,
 }) {
+  const { isManager } = useAuth();
   const [isPreScreenOpen, setIsPreScreenOpen] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isSdkLoaded, setIsSdkLoaded] = useState(false);
@@ -260,6 +262,10 @@ export default function WhatsAppConnectButton({
     activeAccount?.status === "syncing" ||
     connectedAccount?.status === "connected" ||
     connectedAccount?.status === "syncing";
+
+  if (!isManager) {
+    return null;
+  }
 
   if (isConnected) {
     const displayPhone =

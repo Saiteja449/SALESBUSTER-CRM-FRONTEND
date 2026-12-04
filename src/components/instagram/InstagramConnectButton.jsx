@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { RefreshCw, CheckCircle2, LogOut, Settings2, ArrowLeftRight } from "lucide-react";
 import { BACKEND_URL } from "../../utils/constants";
+import { useAuth } from "../../context/AuthContext";
 import InstagramAutomationModal from "./InstagramAutomationModal";
 import InstagramAccountSelectModal from "./InstagramAccountSelectModal";
 
@@ -31,6 +32,7 @@ const getAuthToken = () =>
   "";
 
 export default function InstagramConnectButton({ onConnected, onDisconnect }) {
+  const { isManager } = useAuth();
   const [account, setAccount] = useState(() => {
     try {
       const cached = localStorage.getItem("salesbuster_instagram_account");
@@ -244,6 +246,10 @@ export default function InstagramConnectButton({ onConnected, onDisconnect }) {
       setIsLoading(false);
     }
   };
+
+  if (!isManager) {
+    return null;
+  }
 
   if (account) {
     return (

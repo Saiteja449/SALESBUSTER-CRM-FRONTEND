@@ -1591,20 +1591,22 @@ export default function WhatsAppChat() {
           </div>
         </div>
 
-        {/* Dynamic Channel Connection Status Button & Official Coexistence */}
-        <div className="flex items-center gap-2">
-          {/* Official Meta Coexistence Button */}
-          <WhatsAppConnectButton
-            connectedAccount={primarySession?.isCoexistence ? primarySession : null}
-            onConnected={() => fetchSessionStatus()}
-            onDisconnect={() => fetchSessionStatus()}
-          />
-          {/* Instagram Auto DM & Lead Capture */}
-          <InstagramConnectButton
-            onConnected={() => fetchConversations()}
-            onDisconnect={() => fetchConversations()}
-          />
-        </div>
+        {/* Dynamic Channel Connection Status Button & Official Coexistence (Sales Manager / Admin only) */}
+        {isManager && (
+          <div className="flex items-center gap-2">
+            {/* Official Meta Coexistence Button */}
+            <WhatsAppConnectButton
+              connectedAccount={primarySession?.isCoexistence ? primarySession : null}
+              onConnected={() => fetchSessionStatus()}
+              onDisconnect={() => fetchSessionStatus()}
+            />
+            {/* Instagram Auto DM & Lead Capture */}
+            <InstagramConnectButton
+              onConnected={() => fetchConversations()}
+              onDisconnect={() => fetchConversations()}
+            />
+          </div>
+        )}
       </div>
 
       {/* Meta Business Suite Style Tabs Strip (Full Width, Completely Eliminates Left/Right Scrolling) */}
@@ -2789,23 +2791,27 @@ export default function WhatsAppChat() {
                     </div>
                   </div>
                   <h2 className="text-lg font-bold text-text-primary mb-2">
-                    Connect Channels to Unified Inbox
+                    {isManager ? "Connect Channels to Unified Inbox" : "Channels Not Connected"}
                   </h2>
                   <p className="text-xs text-text-secondary mb-5 leading-relaxed max-w-sm">
-                    Connect your official WhatsApp Business line and Instagram Professional account to manage conversations, sync leads, and trigger automated AI replies all in one workspace.
+                    {isManager
+                      ? "Connect your official WhatsApp Business line and Instagram Professional account to manage conversations, sync leads, and trigger automated AI replies all in one workspace."
+                      : "No WhatsApp or Instagram channels are connected yet. Only your Sales Manager can connect and manage channels for your organization."}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <WhatsAppConnectButton
-                      connectedAccount={primarySession?.isCoexistence ? primarySession : null}
-                      onConnected={() => fetchSessionStatus()}
-                      onDisconnect={() => fetchSessionStatus()}
-                    />
-                    <InstagramConnectButton
-                      onConnected={() => fetchConversations()}
-                      onDisconnect={() => fetchConversations()}
-                    />
-                  </div>
+                  {isManager && (
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <WhatsAppConnectButton
+                        connectedAccount={primarySession?.isCoexistence ? primarySession : null}
+                        onConnected={() => fetchSessionStatus()}
+                        onDisconnect={() => fetchSessionStatus()}
+                      />
+                      <InstagramConnectButton
+                        onConnected={() => fetchConversations()}
+                        onDisconnect={() => fetchConversations()}
+                      />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="max-w-sm flex flex-col items-center">
