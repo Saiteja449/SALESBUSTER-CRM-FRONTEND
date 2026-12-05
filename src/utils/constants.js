@@ -79,6 +79,9 @@ export const API_ENDPOINTS = {
     ANALYTICS: (id) =>
       `${API_BASE_URL}/whatsapp/cloud/campaigns/${id}/analytics`,
   },
+  WHATSAPP_AUTOMATIONS: {
+    SETTINGS: `${API_BASE_URL}/organizations/my-org/ai-settings`,
+  },
   ANALYTICS: {
     BASE: `${API_BASE_URL}/analytics`,
     DASHBOARD: `${API_BASE_URL}/analytics/dashboard`,

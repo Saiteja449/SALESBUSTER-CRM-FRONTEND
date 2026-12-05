@@ -67,7 +67,9 @@ export const getCheckoutFlowState = ({
   }
 
   // activeTab === "plans"
-  const canConfigurePlanExtras = isTrial || lockedTab !== "plans";
+  // A locked plan route still needs to let customers configure the seats and
+  // add-ons that will be bundled into that plan's renewal.
+  const canConfigurePlanExtras = activeTab === "plans";
   const purchaseAvailable = Boolean(hasSelectedPlan);
   return {
     mode: "plans",

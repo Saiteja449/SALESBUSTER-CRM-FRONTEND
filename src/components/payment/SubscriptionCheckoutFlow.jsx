@@ -67,7 +67,13 @@ export default function SubscriptionCheckoutFlow({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, organization, currentUser, fetchOrganization } = useAuth();
+  const {
+    user,
+    organization,
+    currentUser,
+    allUsers = [],
+    fetchOrganization,
+  } = useAuth();
 
   const draftKey = `sb_checkout_draft_${organization?._id || "default"}`;
 
@@ -89,6 +95,13 @@ export default function SubscriptionCheckoutFlow({
       : rawOrgPlan.includes("quarter")
       ? "quarterly"
       : "monthly";
+  const previousSeatCount = Math.max(
+    5,
+    Number(organization?.seats ?? organization?.totalSeats) || 5
+  );
+  const previousExtraReps = organization?.isTrial
+    ? 0
+    : Math.max(0, previousSeatCount - 5);
 
   const hasActivePlan = canPurchaseExtraSeats(organization);
   const canBuyExtraReps = allowExtraRepsTab && hasActivePlan;
@@ -138,15 +151,39 @@ export default function SubscriptionCheckoutFlow({
   });
 
   const [additionalReps, setAdditionalReps] = useState(() =>
+    initialDraft?.additionalRepsTouched === true &&
     typeof initialDraft?.additionalReps === "number"
       ? initialDraft.additionalReps
-      : 0
+      : previousExtraReps
+  );
+  const [additionalRepsTouched, setAdditionalRepsTouched] = useState(
+    () => initialDraft?.additionalRepsTouched === true
+  );
+  const [selectedRenewalSeatUserIds, setSelectedRenewalSeatUserIds] =
+    useState(() =>
+      Array.isArray(initialDraft?.selectedRenewalSeatUserIds)
+        ? initialDraft.selectedRenewalSeatUserIds
+        : []
+    );
+  const [renewalSeatSelectionTouched, setRenewalSeatSelectionTouched] =
+    useState(() => initialDraft?.renewalSeatSelectionTouched === true);
+  const [restoreSeatUserIds, setRestoreSeatUserIds] = useState(() =>
+    Array.isArray(initialDraft?.restoreSeatUserIds)
+      ? initialDraft.restoreSeatUserIds
+      : []
   );
   const [selectedPlanAddonIds, setSelectedPlanAddonIds] = useState(() =>
     Array.isArray(initialDraft?.selectedPlanAddonIds)
       ? initialDraft.selectedPlanAddonIds
       : []
   );
+  const [selectedPlanAddonIdsTouched, setSelectedPlanAddonIdsTouched] =
+    useState(
+      () =>
+        initialDraft?.selectedPlanAddonIdsTouched === true ||
+        (Array.isArray(initialDraft?.selectedPlanAddonIds) &&
+          initialDraft.selectedPlanAddonIds.length > 0)
+    );
   const [extraRepsToBuy, setExtraRepsToBuy] = useState(() =>
     typeof initialDraft?.extraRepsToBuy === "number"
       ? Math.max(1, initialDraft.extraRepsToBuy)
@@ -307,6 +344,25 @@ export default function SubscriptionCheckoutFlow({
     return list.filter((a) => a.isActive !== false);
   }, [pricingConfig.addons]);
 
+  const renewalEligibleSeatUsers = useMemo(
+    () =>
+      allUsers.filter(
+        (member) =>
+          member.role === "Sales Representative" &&
+          member.status !== "inactive"
+      ),
+    [allUsers]
+  );
+
+  useEffect(() => {
+    if (renewalSeatSelectionTouched) return;
+    setSelectedRenewalSeatUserIds(
+      renewalEligibleSeatUsers
+        .filter((member) => !member.seatAccessPaused)
+        .map((member) => member.id)
+    );
+  }, [renewalEligibleSeatUsers, renewalSeatSelectionTouched]);
+
   const availableAddons = useMemo(
     () =>
       catalogAddons.filter((a) => hasActivePlan && !isAddonActive(a.id)),
@@ -331,7 +387,12 @@ export default function SubscriptionCheckoutFlow({
           selectedPlanId,
           selectedAddonIds,
           selectedPlanAddonIds,
+          selectedPlanAddonIdsTouched,
           additionalReps,
+          additionalRepsTouched,
+          selectedRenewalSeatUserIds,
+          renewalSeatSelectionTouched,
+          restoreSeatUserIds,
           extraRepsToBuy,
           extraRepCycle,
           customerName,
@@ -345,7 +406,13 @@ export default function SubscriptionCheckoutFlow({
     activeTab,
     selectedPlanId,
     selectedAddonIds,
+    selectedPlanAddonIds,
+    selectedPlanAddonIdsTouched,
     additionalReps,
+    additionalRepsTouched,
+    selectedRenewalSeatUserIds,
+    renewalSeatSelectionTouched,
+    restoreSeatUserIds,
     extraRepsToBuy,
     extraRepCycle,
     customerName,
@@ -530,10 +597,20 @@ export default function SubscriptionCheckoutFlow({
     requestedAddonAlreadyActive,
   });
 
-  const planSelectableAddons = useMemo(
-    () => catalogAddons.filter((a) => !isAddonActive(a.id)),
-    [catalogAddons, isAddonActive]
-  );
+  // Keep active add-ons visible during renewal so customers can review their
+  // renewal price and remove any they do not want to renew.
+  const planSelectableAddons = catalogAddons;
+
+  // Include active entitlements in the renewal by default, while preserving
+  // explicit choices when checkout is reopened from its saved draft.
+  useEffect(() => {
+    if (selectedPlanAddonIdsTouched) return;
+    setSelectedPlanAddonIds(
+      planSelectableAddons
+        .filter((addon) => isAddonActive(addon.id))
+        .map((addon) => addon.id)
+    );
+  }, [planSelectableAddons, isAddonActive, selectedPlanAddonIdsTouched]);
 
   const effectivePlanAddons = useMemo(
     () =>
@@ -561,6 +638,31 @@ export default function SubscriptionCheckoutFlow({
     selectedAddons: effectivePlanAddons,
     gstRatePercent,
   });
+
+  const isSeatRosterLoading =
+    renewalEligibleSeatUsers.length === 0 &&
+    Number(organization?.usedSeats) > 0 &&
+    allUsers.length === 0;
+  const needsRenewalSeatSelection =
+    flowState.canConfigurePlanExtras &&
+    !isSeatRosterLoading &&
+    renewalEligibleSeatUsers.length > planBundle.totalSeats;
+  const selectedEligibleRenewalUserIds = selectedRenewalSeatUserIds.filter(
+    (id) => renewalEligibleSeatUsers.some((member) => member.id === id)
+  );
+  const renewalSeatSelectionValid =
+    !isSeatRosterLoading &&
+    (!needsRenewalSeatSelection ||
+      selectedEligibleRenewalUserIds.length === planBundle.totalSeats);
+  const renewalSeatUserIdsForOrder = needsRenewalSeatSelection
+    ? selectedEligibleRenewalUserIds
+    : renewalEligibleSeatUsers.map((member) => member.id);
+  const pausedRenewalSeatUsers = renewalEligibleSeatUsers.filter(
+    (member) => member.seatAccessPaused
+  );
+  const selectedRestoreSeatUserIds = restoreSeatUserIds.filter((id) =>
+    pausedRenewalSeatUsers.some((member) => member.id === id)
+  );
 
   // Compute totals matching backend resolveAuthoritativePrice
   let currentTitle = "";
@@ -651,7 +753,7 @@ export default function SubscriptionCheckoutFlow({
 
   const canProceedFromStep1 =
     activeTab === "plans"
-      ? Boolean(activePlan)
+      ? Boolean(activePlan) && renewalSeatSelectionValid
       : activeTab === "addons"
       ? hasActivePlan &&
         selectedAddonIds.length > 0 &&
@@ -660,6 +762,7 @@ export default function SubscriptionCheckoutFlow({
         !quoteError
       : hasActivePlan &&
         extraRepsToBuy >= 1 &&
+        selectedRestoreSeatUserIds.length <= extraRepsToBuy &&
         !quoteLoading &&
         Boolean(seatQuote) &&
         !quoteError;
@@ -780,6 +883,10 @@ export default function SubscriptionCheckoutFlow({
             : activeTab === "extra_reps"
             ? extraRepsToBuy
             : 0,
+        renewalSeatUserIds:
+          activeTab === "plans" ? renewalSeatUserIdsForOrder : [],
+        restoreSeatUserIds:
+          activeTab === "extra_reps" ? selectedRestoreSeatUserIds : [],
         clientAmount: totalPayable,
         customerDetails: {
           customerName: customerName.trim(),
@@ -819,6 +926,10 @@ export default function SubscriptionCheckoutFlow({
                   : activeTab === "extra_reps"
                   ? extraRepsToBuy
                   : 0,
+              renewalSeatUserIds:
+                activeTab === "plans" ? renewalSeatUserIdsForOrder : [],
+              restoreSeatUserIds:
+                activeTab === "extra_reps" ? selectedRestoreSeatUserIds : [],
               title: currentTitle,
               totalPayable,
               createdAt: Date.now(),
@@ -1109,7 +1220,8 @@ export default function SubscriptionCheckoutFlow({
                               Include Additional Sales Representatives
                             </div>
                             <div className="text-[11px] text-text-secondary">
-                              5 seats included • +₹
+                              5 seats included · Currently licensed: {previousSeatCount} · Renewing with: {planBundle.totalSeats} seats
+                              <br />+₹
                               {extraRepMonthlyForPlan.toLocaleString("en-IN")}
                               /mo per extra rep
                             </div>
@@ -1119,9 +1231,10 @@ export default function SubscriptionCheckoutFlow({
                           <button
                             type="button"
                             aria-label="Decrease additional sales reps"
-                            onClick={() =>
-                              setAdditionalReps((p) => Math.max(0, p - 1))
-                            }
+                            onClick={() => {
+                              setAdditionalRepsTouched(true);
+                              setAdditionalReps((p) => Math.max(0, p - 1));
+                            }}
                             disabled={additionalReps === 0}
                             className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary disabled:opacity-40 cursor-pointer"
                           >
@@ -1135,7 +1248,10 @@ export default function SubscriptionCheckoutFlow({
                           <button
                             type="button"
                             aria-label="Increase additional sales reps"
-                            onClick={() => setAdditionalReps((p) => p + 1)}
+                            onClick={() => {
+                              setAdditionalRepsTouched(true);
+                              setAdditionalReps((p) => p + 1);
+                            }}
                             className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -1143,13 +1259,72 @@ export default function SubscriptionCheckoutFlow({
                         </div>
                       </div>
 
+                      {isSeatRosterLoading && (
+                        <div className="p-4 rounded-2xl border border-border-main bg-bg-secondary/50 text-xs text-text-secondary">
+                          Loading your current sales representatives before confirming renewal seats…
+                        </div>
+                      )}
+
+                      {needsRenewalSeatSelection && (
+                        <div className="p-4 sm:p-5 rounded-2xl border border-amber-300 bg-amber-50/70 dark:bg-amber-950/20 space-y-3">
+                          <div>
+                            <h3 className="text-xs font-black text-text-primary">
+                              Choose who keeps access next term
+                            </h3>
+                            <p className="text-[11px] text-text-secondary mt-1">
+                              Select {planBundle.totalSeats} of {renewalEligibleSeatUsers.length} sales representatives. Anyone left unchecked keeps access through the current plan end date, then access pauses. Their account and data are kept.
+                              {organization?.subscriptionEndDate && (
+                                <> Current term ends {new Date(organization.subscriptionEndDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</>
+                              )}
+                            </p>
+                          </div>
+                          <div className="text-[11px] font-bold text-text-primary">
+                            Selected: {selectedEligibleRenewalUserIds.length} / {planBundle.totalSeats}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {renewalEligibleSeatUsers.map((member) => {
+                              const isSelected = selectedEligibleRenewalUserIds.includes(member.id);
+                              const isDisabled = !isSelected && selectedEligibleRenewalUserIds.length >= planBundle.totalSeats;
+                              return (
+                                <button
+                                  key={member.id}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  disabled={isDisabled}
+                                  onClick={() => {
+                                    setRenewalSeatSelectionTouched(true);
+                                    setSelectedRenewalSeatUserIds((prev) =>
+                                      prev.includes(member.id)
+                                        ? prev.filter((id) => id !== member.id)
+                                        : [...prev, member.id]
+                                    );
+                                  }}
+                                  className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2 disabled:opacity-50 ${isSelected ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20" : "border-border-main bg-bg-card/70"}`}
+                                >
+                                  <span className="min-w-0">
+                                    <span className="block text-xs font-bold text-text-primary truncate">{member.name}</span>
+                                    <span className="block text-[11px] text-text-secondary truncate">{member.email}</span>
+                                    {member.seatAccessPaused && (
+                                      <span className="block text-[10px] font-semibold text-amber-700 mt-1">Access currently paused</span>
+                                    )}
+                                  </span>
+                                  <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? "bg-pilot-blue border-pilot-blue text-white" : "border-border-main"}`}>
+                                    {isSelected && <Check className="w-3 h-3" />}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       {planSelectableAddons.length > 0 && (
                         <div className="p-4 sm:p-5 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <Sparkles className="w-4 h-4 text-pilot-blue" />
                               <span className="text-xs font-bold text-text-primary">
-                                Optional Add-ons (for {activePlanMonths} months)
+                                Add-ons for this plan term ({activePlanMonths} months)
                               </span>
                             </div>
                             <span className="text-[11px] text-text-secondary">
@@ -1172,13 +1347,14 @@ export default function SubscriptionCheckoutFlow({
                                   key={addon.id}
                                   type="button"
                                   aria-pressed={isSelected}
-                                  onClick={() =>
+                                  onClick={() => {
+                                    setSelectedPlanAddonIdsTouched(true);
                                     setSelectedPlanAddonIds((prev) =>
                                       prev.includes(addon.id)
                                         ? prev.filter((id) => id !== addon.id)
                                         : [...prev, addon.id]
-                                    )
-                                  }
+                                    );
+                                  }}
                                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2 ${
                                     isSelected
                                       ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20"
@@ -1196,6 +1372,11 @@ export default function SubscriptionCheckoutFlow({
                                       )}
                                       /mo)
                                     </div>
+                                    {isAddonActive(addon.id) && (
+                                      <div className="mt-1 text-[10px] font-semibold text-teal-700">
+                                        Currently active · included when selected
+                                      </div>
+                                    )}
                                   </div>
                                   <span
                                     className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
@@ -1519,6 +1700,49 @@ export default function SubscriptionCheckoutFlow({
                         </button>
                       </div>
                     </div>
+
+                    {pausedRenewalSeatUsers.length > 0 && (
+                      <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50/70 dark:bg-amber-950/20 space-y-3">
+                        <div>
+                          <h3 className="text-xs font-black text-text-primary">
+                            Restore access for a paused member
+                          </h3>
+                          <p className="text-[11px] text-text-secondary mt-1">
+                            You can choose up to {extraRepsToBuy} paused member{extraRepsToBuy === 1 ? "" : "s"} to restore with the seat purchase. Their existing account and data are kept.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {pausedRenewalSeatUsers.map((member) => {
+                            const isSelected = selectedRestoreSeatUserIds.includes(member.id);
+                            const isDisabled = !isSelected && selectedRestoreSeatUserIds.length >= extraRepsToBuy;
+                            return (
+                              <button
+                                key={member.id}
+                                type="button"
+                                aria-pressed={isSelected}
+                                disabled={isDisabled}
+                                onClick={() =>
+                                  setRestoreSeatUserIds((prev) =>
+                                    prev.includes(member.id)
+                                      ? prev.filter((id) => id !== member.id)
+                                      : [...prev, member.id]
+                                  )
+                                }
+                                className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2 disabled:opacity-50 ${isSelected ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20" : "border-border-main bg-bg-card/70"}`}
+                              >
+                                <span className="min-w-0">
+                                  <span className="block text-xs font-bold text-text-primary truncate">{member.name}</span>
+                                  <span className="block text-[11px] text-text-secondary truncate">{member.email}</span>
+                                </span>
+                                <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? "bg-pilot-blue border-pilot-blue text-white" : "border-border-main"}`}>
+                                  {isSelected && <Check className="w-3 h-3" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {extraRepCycleOptions.map((cycle) => (

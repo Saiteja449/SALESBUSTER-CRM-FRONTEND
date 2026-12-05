@@ -18,6 +18,7 @@ import {
   TrendingUp,
   CreditCard,
   Wallet,
+  MessageCircle,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -93,6 +94,11 @@ export default function Sidebar({
 
         ...(!isSalesPerson && isOrgOwner
           ? [
+              {
+                text: "WhatsApp Automations",
+                icon: <MessageCircle className="w-5 h-5 text-emerald-500" />,
+                path: "/whatsapp/automations",
+              },
               {
                 text: "Target Intelligence",
                 icon: <Target className="w-5 h-5 text-emerald-500" />,

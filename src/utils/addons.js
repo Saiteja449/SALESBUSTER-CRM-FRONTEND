@@ -25,16 +25,22 @@ export const isOrgAddonActive = (org, keyOrId, now = new Date()) => {
   const entitlements = Array.isArray(org.addonEntitlements)
     ? org.addonEntitlements
     : [];
-  const entitlement = [...entitlements]
-    .reverse()
-    .find((item) => item?.addonId === addonId);
+  const matchingEntitlements = entitlements.filter(
+    (item) => item?.addonId === addonId
+  );
+  let entitlement = null;
+  let latestStart = -Infinity;
+  for (const item of matchingEntitlements) {
+    const startsAt = item.startsAt ? new Date(item.startsAt).getTime() : -Infinity;
+    if (Number.isNaN(startsAt) || startsAt > now.getTime()) continue;
+    if (startsAt >= latestStart) {
+      entitlement = item;
+      latestStart = startsAt;
+    }
+  }
 
-  if (entitlement) {
-    const startsOk =
-      !entitlement.startsAt || new Date(entitlement.startsAt) <= now;
-    const expiresOk =
-      Boolean(entitlement.expiresAt) && new Date(entitlement.expiresAt) > now;
-    return startsOk && expiresOk;
+  if (matchingEntitlements.length) {
+    return Boolean(entitlement?.expiresAt && new Date(entitlement.expiresAt) > now);
   }
 
   return Boolean(

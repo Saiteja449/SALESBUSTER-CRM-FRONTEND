@@ -162,6 +162,8 @@ export function AuthProvider({ children }) {
         email: user.email,
         phone: user.phone || user.mobile || "",
         role: roleMap[user.role?.toLowerCase()] || user.role,
+        status: user.status || "active",
+        seatAccessPaused: Boolean(user.seatAccessPaused),
         avatar: (user.name || user.email).substring(0, 2).toUpperCase(),
       }));
 
@@ -213,6 +215,11 @@ export function AuthProvider({ children }) {
           errData?.organizationDeleted ||
           (status === 404 && url.includes("/organizations/my-org")) ||
           (status === 404 && typeof errData?.message === "string" && errData.message.toLowerCase().includes("organization not found"));
+
+        if (status === 403 && errData?.seatAccessPaused) {
+          logout();
+          return Promise.reject(error);
+        }
 
         const isLoginRequest = url.includes("/auth/login");
 
@@ -401,12 +408,16 @@ export function AuthProvider({ children }) {
         logout();
       };
 
+      const handleSeatAccessPaused = () => logout();
+
       socket.on("organization_updated", handleOrgUpdate);
       socket.on("force_logout", handleForceLogout);
+      socket.on("seat_access_paused", handleSeatAccessPaused);
       return () => {
         socket.off("connect", joinOrg);
         socket.off("organization_updated", handleOrgUpdate);
         socket.off("force_logout", handleForceLogout);
+        socket.off("seat_access_paused", handleSeatAccessPaused);
       };
     }
   }, [isAuthenticated, organization?.id, organization?._id, currentUser?.organizationId]);
@@ -586,7 +597,12 @@ export function AuthProvider({ children }) {
   };
 
   // Helper getters
-  const usedSeats = allUsers.filter(u => u.role === "Sales Representative").length;
+  const usedSeats = allUsers.filter(
+    (u) =>
+      u.role === "Sales Representative" &&
+      u.status !== "inactive" &&
+      !u.seatAccessPaused
+  ).length;
   const salesRepCount = usedSeats;
   const hasSalesPerson = salesRepCount >= 1;
 

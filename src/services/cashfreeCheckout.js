@@ -209,6 +209,8 @@ export const initiateCashfreeCheckout = async ({
   addonTerm,
   addonIds = [],
   additionalReps = 0,
+  renewalSeatUserIds = [],
+  restoreSeatUserIds = [],
   clientAmount,
   customerDetails = {},
   orderNote = "",
@@ -238,6 +240,12 @@ export const initiateCashfreeCheckout = async ({
     addonTerm: addonTerm || undefined,
     addonIds,
     additionalReps: Number(additionalReps) || 0,
+    renewalSeatUserIds: Array.isArray(renewalSeatUserIds)
+      ? renewalSeatUserIds
+      : [],
+    restoreSeatUserIds: Array.isArray(restoreSeatUserIds)
+      ? restoreSeatUserIds
+      : [],
     orderAmount: clientAmount,
     orderNote,
     customerDetails: {

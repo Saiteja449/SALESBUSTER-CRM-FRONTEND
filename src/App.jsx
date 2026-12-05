@@ -25,6 +25,7 @@ import SalesPersonDetails from "./pages/SalesPersonDetails.jsx";
 import SalesPersonReports from "./pages/SalesPersonReports.jsx";
 import WhatsAppChat from "./pages/WhatsAppChat.jsx";
 import WhatsAppCampaigns from "./pages/WhatsAppCampaigns.jsx";
+import WhatsAppAutomations from "./pages/WhatsAppAutomations.jsx";
 import CreateCampaign from "./pages/CreateCampaign.jsx";
 import CampaignDetails from "./pages/CampaignDetails.jsx";
 import WhatsAppTemplates from "./pages/WhatsAppTemplates.jsx";
@@ -372,6 +373,7 @@ export default function App() {
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/ai-followups" element={<AIFollowUps />} />
             <Route path="/whatsapp" element={<WhatsAppChat />} />
+            <Route path="/whatsapp/automations" element={<ManagerRoute><WhatsAppAutomations /></ManagerRoute>} />
             <Route
               path="/whatsapp/campaigns"
               element={
@@ -399,17 +401,17 @@ export default function App() {
             <Route
               path="/whatsapp/templates"
               element={
-                <CampaignsRoute>
+                <ManagerRoute>
                   <WhatsAppTemplates />
-                </CampaignsRoute>
+                </ManagerRoute>
               }
             />
             <Route
               path="/whatsapp/templates/create"
               element={
-                <CampaignsRoute>
+                <ManagerRoute>
                   <CreateWhatsAppTemplate />
-                </CampaignsRoute>
+                </ManagerRoute>
               }
             />
             <Route

@@ -24,7 +24,6 @@ import {
   ShieldAlert,
   CheckCheck,
   Lock,
-  Settings,
   RotateCcw,
   Smartphone,
   Wifi,
@@ -264,84 +263,9 @@ export default function Dashboard() {
   // Master Automation Controls
   const [globalSettings, setGlobalSettings] = useState({
     globalAIEnabled: true,
-    welcomeMessageEnabled: true,
-    welcomeMessageTemplate: "",
-    welcomeMessageFallbackService: "",
-    companyName: "",
-    primaryService: "",
-    defaultTemplate: "",
+    welcomeMessageEnabled: false,
+    welcomeTemplateName: "",
   });
-
-  // Welcome Message Modal State
-  const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
-  const [modalTemplate, setModalTemplate] = useState("");
-  const [modalFallbackService, setModalFallbackService] = useState("");
-  const [modalEnabled, setModalEnabled] = useState(true);
-  const [isSavingWelcome, setIsSavingWelcome] = useState(false);
-  const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
-
-  const handleOpenWelcomeModal = () => {
-    setModalTemplate(
-      globalSettings.welcomeMessageTemplate ||
-        globalSettings.defaultTemplate ||
-        "",
-    );
-    setModalFallbackService(
-      globalSettings.welcomeMessageFallbackService ||
-        globalSettings.primaryService ||
-        "",
-    );
-    setModalEnabled(globalSettings.welcomeMessageEnabled !== false);
-    setSaveSuccessNotice(false);
-    setWelcomeModalOpen(true);
-  };
-
-  const handleSaveWelcomeModal = async (e) => {
-    e?.preventDefault?.();
-    setIsSavingWelcome(true);
-    try {
-      const res = await axios.post(API_ENDPOINTS.WHATSAPP.SETTINGS, {
-        welcomeMessageEnabled: modalEnabled,
-        welcomeMessageTemplate: modalTemplate,
-        welcomeMessageFallbackService: modalFallbackService,
-      });
-      if (res.data.success && res.data.data) {
-        setGlobalSettings((prev) => ({ ...prev, ...res.data.data }));
-      }
-      setSaveSuccessNotice(true);
-      setTimeout(() => {
-        setSaveSuccessNotice(false);
-        setWelcomeModalOpen(false);
-      }, 1000);
-    } catch (err) {
-      console.error("Failed to save welcome message template:", err);
-    } finally {
-      setIsSavingWelcome(false);
-    }
-  };
-
-  const handleResetWelcomeDefault = () => {
-    setModalTemplate(globalSettings.defaultTemplate || "");
-  };
-
-  const insertVariableChip = (chip) => {
-    setModalTemplate((prev) => `${prev ? prev + " " : ""}{{${chip}}}`);
-  };
-
-  const getWelcomePreviewText = () => {
-    const raw = modalTemplate || globalSettings.defaultTemplate || "";
-    const comp = globalSettings.companyName || "Our Company";
-    const serv =
-      modalFallbackService || globalSettings.primaryService || "our services";
-    return raw
-      .replace(/\{\{?\s*name\s*\}?\}/gi, "John Doe")
-      .replace(/\{\{?\s*firstname\s*\}?\}/gi, "John")
-      .replace(/\{\{?\s*service\s*\}?\}/gi, serv)
-      .replace(/\{\{?\s*company(name)?\s*\}?\}/gi, comp)
-      .replace(/\{\{?\s*city\s*\}?\}/gi, "New York")
-      .replace(/\{\{?\s*phone\s*\}?\}/gi, "+91 98765 43210")
-      .replace(/\{\{?\s*source\s*\}?\}/gi, "Website Form");
-  };
 
   useEffect(() => {
     const fetchGlobalSettings = async () => {
@@ -500,22 +424,6 @@ export default function Dashboard() {
         ...prev,
         repAIEnabled: currentRepVal,
         effectiveAIEnabled: Boolean(prev.globalAIEnabled && currentRepVal),
-      }));
-    }
-  };
-
-  const handleToggleWelcomeMessage = async () => {
-    const newVal = !globalSettings.welcomeMessageEnabled;
-    setGlobalSettings((prev) => ({ ...prev, welcomeMessageEnabled: newVal }));
-    try {
-      await axios.post(API_ENDPOINTS.WHATSAPP.SETTINGS, {
-        welcomeMessageEnabled: newVal,
-      });
-    } catch (err) {
-      console.error("Failed to update welcome message setting:", err);
-      setGlobalSettings((prev) => ({
-        ...prev,
-        welcomeMessageEnabled: !newVal,
       }));
     }
   };
@@ -1323,12 +1231,12 @@ export default function Dashboard() {
                   </div>
                   <div className="min-w-0">
                     <span className="text-xs font-bold text-brand-primary block truncate">
-                      Auto Welcome Greeting
+                      New-Enquiry Welcome
                     </span>
                     <span className="text-[11px] text-brand-primary/60 block truncate">
                       {globalSettings.welcomeMessageEnabled
-                        ? "Sent on first contact"
-                        : "Welcome greetings paused"}
+                        ? "Uses an approved Meta template"
+                        : "Welcome automation paused"}
                     </span>
                   </div>
                 </div>
@@ -1344,59 +1252,22 @@ export default function Dashboard() {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={handleOpenWelcomeModal}
-                      className="p-1.5 rounded-lg border border-brand-secondary hover:bg-brand-secondary/40 text-brand-primary/70 hover:text-teal-600 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                      aria-label="Customize Welcome Message Template"
-                      title="Customize Welcome Message Template"
+                      onClick={() => navigate("/whatsapp/automations")}
+                      className="px-2.5 py-1.5 rounded-lg border border-brand-secondary hover:bg-brand-secondary/40 text-brand-primary/70 hover:text-teal-600 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none text-[10px] font-bold"
+                      aria-label="Configure WhatsApp automations"
+                      title="Configure WhatsApp automations"
                     >
-                      <Settings className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={Boolean(
-                        globalSettings.welcomeMessageEnabled,
-                      )}
-                      aria-label="Toggle automated welcome greetings"
-                      onClick={handleToggleWelcomeMessage}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
-                        globalSettings.welcomeMessageEnabled
-                          ? "bg-teal-500"
-                          : "bg-brand-secondary/70"
-                      }`}
-                      title={
-                        globalSettings.welcomeMessageEnabled
-                          ? "Pause Welcome Messages"
-                          : "Enable Welcome Messages"
-                      }
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          globalSettings.welcomeMessageEnabled
-                            ? "translate-x-5"
-                            : "translate-x-0"
-                        }`}
-                      />
+                      Configure
                     </button>
                   </div>
                 )}
               </div>
 
               <div className="mt-3 pt-2.5 border-t border-brand-secondary/30 flex items-center justify-between text-[11px]">
-                <span className="text-brand-primary/60">Greeting template</span>
-                <button
-                  type="button"
-                  onClick={handleOpenWelcomeModal}
-                  className="font-bold text-teal-600 hover:text-teal-700 transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none rounded px-1"
-                >
-                  <span>
-                    {globalSettings.welcomeMessageEnabled
-                      ? "Configured"
-                      : "Disabled"}
-                  </span>
-                  <Settings className="w-3 h-3" />
-                </button>
+                <span className="text-brand-primary/60">New-enquiry welcome</span>
+                <span className="font-bold text-teal-600">
+                  {globalSettings.welcomeTemplateName ? "Template selected" : "Set up template"}
+                </span>
               </div>
             </div>
           </div>
@@ -2331,250 +2202,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ── 10. Customize Welcome Message Modal ────────────────────────────── */}
-      {welcomeModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="welcome-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
-        >
-          <div className="bg-bg-main border border-brand-secondary rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            {/* Modal Header */}
-            <div className="p-5 border-b border-brand-secondary flex items-center justify-between shrink-0 bg-bg-main">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-600">
-                  <MessageCircle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3
-                    id="welcome-modal-title"
-                    className="text-base font-bold text-brand-primary"
-                  >
-                    Automated Welcome Message
-                  </h3>
-                  <p className="text-xs text-brand-primary/60">
-                    Customize the instant WhatsApp greeting sent to brand new
-                    enquiry leads
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setWelcomeModalOpen(false)}
-                className="p-2 rounded-xl text-brand-primary/60 hover:text-brand-primary hover:bg-brand-secondary/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                aria-label="Close welcome message modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            {/* Modal Body */}
-            <form
-              onSubmit={handleSaveWelcomeModal}
-              className="flex-1 overflow-y-auto p-5 space-y-5"
-            >
-              {saveSuccessNotice && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-500 flex items-center gap-2"
-                >
-                  <CheckCheck className="w-4 h-4 shrink-0" />
-                  <span>Welcome message settings saved successfully!</span>
-                </div>
-              )}
-
-              {/* Status Switcher Bar */}
-              <div className="p-3.5 rounded-xl bg-brand-light border border-brand-secondary flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-xs font-bold text-brand-primary">
-                    Automated Greetings Status
-                  </div>
-                  <div className="text-[11px] text-brand-primary/60">
-                    When enabled, leads from Website, Meta Ads, Calls, and
-                    Mobile App automatically receive this greeting.
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={modalEnabled}
-                  aria-label="Toggle automated greeting state"
-                  onClick={() => setModalEnabled(!modalEnabled)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
-                    modalEnabled ? "bg-teal-500" : "bg-brand-secondary/70"
-                  }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      modalEnabled ? "translate-x-5" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Left: Configuration Inputs */}
-                <div className="space-y-4">
-                  {/* Dynamic Variable Chips */}
-                  <div>
-                    <label className="text-xs font-bold text-brand-primary block mb-1.5">
-                      Insert Dynamic Placeholders
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { key: "name", label: "{{name}}" },
-                        { key: "firstName", label: "{{firstName}}" },
-                        { key: "service", label: "{{service}}" },
-                        { key: "company", label: "{{company}}" },
-                        { key: "city", label: "{{city}}" },
-                        { key: "phone", label: "{{phone}}" },
-                      ].map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => insertVariableChip(item.key)}
-                          className="px-2 py-1 text-[11px] font-semibold bg-brand-secondary/40 hover:bg-teal-500/20 text-brand-primary hover:text-teal-600 rounded-lg border border-brand-secondary transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                          title={`Click to insert ${item.label}`}
-                          aria-label={`Insert placeholder ${item.label}`}
-                        >
-                          + {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Template Textarea */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label
-                        htmlFor="welcome-template-input"
-                        className="text-xs font-bold text-brand-primary"
-                      >
-                        Message Template
-                      </label>
-                      <button
-                        type="button"
-                        onClick={handleResetWelcomeDefault}
-                        className="text-[11px] font-semibold text-teal-600 hover:text-teal-700 flex items-center gap-1 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none rounded px-1"
-                        title="Reset message to standard default"
-                        aria-label="Reset message to standard default template"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        Reset Default
-                      </button>
-                    </div>
-                    <textarea
-                      id="welcome-template-input"
-                      rows={8}
-                      value={modalTemplate}
-                      onChange={(e) => setModalTemplate(e.target.value)}
-                      placeholder="Type your WhatsApp greeting template..."
-                      className="w-full p-3 rounded-xl bg-bg-secondary border border-border-main text-xs text-brand-primary focus:outline-none focus:border-teal-500 resize-none font-mono leading-relaxed focus-visible:ring-2 focus-visible:ring-pilot-blue"
-                    />
-                    <div className="mt-1 flex items-center justify-between text-[10px] text-brand-primary/50">
-                      <span>
-                        WhatsApp formatting: *bold*, _italic_, ~strikethrough~
-                      </span>
-                      <span>{modalTemplate.length} characters</span>
-                    </div>
-                  </div>
-
-                  {/* Fallback Service */}
-                  <div>
-                    <label
-                      htmlFor="fallback-service-input"
-                      className="text-xs font-bold text-brand-primary block mb-1"
-                    >
-                      Fallback Service Name
-                    </label>
-                    <input
-                      id="fallback-service-input"
-                      type="text"
-                      value={modalFallbackService}
-                      onChange={(e) => setModalFallbackService(e.target.value)}
-                      placeholder="e.g. Consultation & Services"
-                      className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-xs text-brand-primary focus:outline-none focus:border-teal-500 focus-visible:ring-2 focus-visible:ring-pilot-blue"
-                    />
-                    <span className="text-[10px] text-brand-primary/50 block mt-1">
-                      Used when an incoming lead does not specify a product or
-                      service.
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right: Real-time WhatsApp Chat Preview */}
-                <div>
-                  <span className="text-xs font-bold text-brand-primary block mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                    Live Customer WhatsApp Preview
-                  </span>
-
-                  <div className="rounded-2xl border border-brand-secondary bg-[#0b141a] p-4 text-white min-h-[320px] flex flex-col justify-between shadow-inner">
-                    {/* Simulated Chat Header */}
-                    <div className="pb-3 border-b border-white/10 flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-full bg-teal-600 flex items-center justify-center font-bold text-xs">
-                        {(globalSettings.companyName || "S")[0].toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">
-                          {globalSettings.companyName || "Your Organization"}
-                        </div>
-                        <div className="text-[9px] text-white/60">
-                          Official WhatsApp
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Simulated Message Bubble */}
-                    <div className="my-auto py-3">
-                      <div className="max-w-[90%] ml-auto bg-[#005c4b] text-white text-xs p-3 rounded-2xl rounded-tr-sm shadow-md whitespace-pre-line leading-relaxed">
-                        {getWelcomePreviewText()}
-                        <div className="mt-1.5 flex items-center justify-end gap-1 text-[9px] text-white/60">
-                          <span>Just now</span>
-                          <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 text-[10px] text-white/40 text-center border-t border-white/5">
-                      Sample preview populated with customer placeholders
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="pt-4 border-t border-brand-secondary flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setWelcomeModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-brand-secondary text-xs font-bold text-brand-primary/70 hover:bg-brand-secondary/30 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingWelcome}
-                  className="px-5 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none"
-                >
-                  {isSavingWelcome ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCheck className="w-3.5 h-3.5" />
-                      Save Template
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
