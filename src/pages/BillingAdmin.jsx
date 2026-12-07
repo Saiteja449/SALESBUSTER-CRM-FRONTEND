@@ -332,17 +332,22 @@ export default function BillingAdmin() {
   );
 
   return (
-    <div className="min-h-screen w-full min-w-0 bg-[#F4F7FC] p-4 sm:p-6 lg:p-8 animate-fadeIn">
-      <div className="max-w-7xl mx-auto space-y-5">
+    <div className="min-h-full w-full min-w-0 bg-bg-main animate-fadeIn">
+      <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto">
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-[#172033] tracking-tight">
-              Billing &amp; Plans
-            </h1>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Manage your organization subscription and review payment history.
-            </p>
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-0.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <CreditCard className="w-[18px] h-[18px]" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                Billing &amp; Plans
+              </h1>
+              <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Manage your organization subscription and review payment history.
+              </p>
+            </div>
           </div>
 
           <button
@@ -350,18 +355,18 @@ export default function BillingAdmin() {
             onClick={() => fetchOrdersAndMetrics(pagination.page)}
             disabled={loading}
             aria-label="Refresh payment history"
-            className="min-h-10 px-3.5 rounded-xl border border-[#E2E8F0] bg-white text-slate-600 hover:text-[#172033] hover:bg-[#F8FAFC] transition-colors shadow-2xs inline-flex items-center gap-2 text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary text-[#1E293B] dark:text-text-primary text-[12px] font-semibold rounded-xl border border-[#E2E8F0] dark:border-border-main transition-colors shadow-[0_1px_3px_rgba(15,23,42,0.04)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 self-end sm:self-auto"
             title="Refresh Data"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#2563EB]" : "text-[#334155] dark:text-text-secondary"}`} />
             <span>Refresh</span>
           </button>
-        </div>
+        </header>
 
         {/* Current Subscription & Seats Card */}
         <section
           aria-label="Current plan and seat usage"
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 shadow-xs"
+          className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] p-4 sm:p-5 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]"
         >
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_0.75fr_0.9fr_auto] lg:items-center lg:gap-6">
             <div className="flex items-start gap-3.5 min-w-0">

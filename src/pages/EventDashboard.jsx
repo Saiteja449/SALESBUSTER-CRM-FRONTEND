@@ -313,75 +313,76 @@ export default function EventDashboard() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-4 p-3 sm:p-5 lg:p-6">
-      {/* ── 1. Top Header & Primary Actions ──────────────────────────────── */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700">
-            <CalendarDays className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
-                Event Networking Hub
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-                <Mic className="h-3.5 w-3.5 text-blue-700" />
-                Voice AI Capture
-              </span>
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto">
+        {/* ── 1. Top Header & Primary Actions ──────────────────────────────── */}
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 pb-0.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <CalendarDays className="w-[18px] h-[18px]" aria-hidden="true" />
             </div>
-            <p className="mt-1 text-sm text-text-secondary">
-              Capture event conversations, manage attendees, and send WhatsApp follow-ups.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                  Event Networking Hub
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
+                  <Mic className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>Voice AI Capture</span>
+                </span>
+              </div>
+              <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Capture event conversations, manage attendees, and send WhatsApp follow-ups.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
-          <button
-            type="button"
-            onClick={() => {
-              loadEvents();
-              if (selectedEventId) loadContacts(selectedEventId);
-            }}
-            disabled={loadingEvents || loadingContacts}
-            title="Refresh events and contacts"
-            aria-label="Refresh events and contacts"
-            className="inline-flex items-center gap-2 rounded-xl border border-border-main bg-bg-card px-3.5 py-2.5 text-sm font-semibold text-text-primary shadow-2xs transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-          >
-            <RefreshCw
-              className={`w-4 h-4 ${
-                loadingEvents || loadingContacts ? "animate-spin text-pilot-blue" : ""
-              }`}
-            />
-            <span>Refresh</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto justify-start lg:justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                loadEvents();
+                if (selectedEventId) loadContacts(selectedEventId);
+              }}
+              disabled={loadingEvents || loadingContacts}
+              title="Refresh events and contacts"
+              aria-label="Refresh events and contacts"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary text-[#1E293B] dark:text-text-primary text-[12px] font-semibold rounded-xl border border-[#E2E8F0] dark:border-border-main transition-colors cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${
+                  loadingEvents || loadingContacts ? "animate-spin text-[#2563EB]" : "text-[#334155] dark:text-text-secondary"
+                }`}
+              />
+              <span>Refresh</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={!filteredContacts.length}
-            className="inline-flex items-center gap-2 rounded-xl border border-border-main bg-bg-card px-3.5 py-2.5 text-sm font-semibold text-text-primary shadow-2xs transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Export Excel</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={!filteredContacts.length}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary text-[#1E293B] dark:text-text-primary text-[12px] font-semibold rounded-xl border border-[#E2E8F0] dark:border-border-main transition-colors cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Export Excel</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowCreateEventModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Event</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => setShowCreateEventModal(true)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-semibold rounded-xl transition-colors shadow-[0_2px_8px_rgba(37,99,235,0.28)] cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Event</span>
+            </button>
+          </div>
+        </header>
 
       {/* ── Error Banner (If present) ────────────────────────────────────── */}
       {error && (
         <div
           role="alert"
-          className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-start justify-between gap-3 text-xs md:text-sm text-red-600 dark:text-red-400 shadow-2xs"
+          className="p-4 rounded-[16px] bg-red-500/10 border border-red-500/30 flex items-start justify-between gap-3 text-xs md:text-sm text-red-600 dark:text-red-400 shadow-2xs"
         >
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
@@ -399,65 +400,98 @@ export default function EventDashboard() {
       )}
 
       {/* ── 2. Data Isolation & Privacy Banner ────────────────────────────── */}
-      <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 shadow-2xs sm:items-center">
+      <div className="flex items-start sm:items-center gap-3 rounded-[16px] border border-emerald-200 dark:border-emerald-500/30 bg-[#ECFDF5] dark:bg-emerald-500/10 px-4 py-3 text-[12.5px] text-emerald-950 dark:text-emerald-200 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.03)]">
         <div className="flex items-start sm:items-center gap-3">
-          <div className="shrink-0 rounded-lg bg-emerald-100 p-2 text-emerald-700">
-            <Phone className="h-4 w-4 sm:h-5 sm:w-5" />
+          <div className="shrink-0 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 p-2 text-emerald-700 dark:text-emerald-300">
+            <Phone className="h-4 w-4" />
           </div>
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-            <span className="whitespace-nowrap font-bold text-emerald-800"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-600" />Mobile Live Sync Active</span>
-            <span className="hidden h-6 border-l border-emerald-200 sm:block" />
-            <span className="text-xs text-emerald-950/80 sm:text-sm">Event attendees remain separate from general CRM leads. Captured contacts and recordings stay within their event.</span>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3.5">
+            <span className="whitespace-nowrap font-bold text-emerald-800 dark:text-emerald-300">
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+              Mobile Live Sync Active
+            </span>
+            <span className="hidden h-4 border-l border-emerald-200 dark:border-emerald-500/30 sm:block" />
+            <span className="text-[12px] text-emerald-950/80 dark:text-emerald-200/80">
+              Event attendees remain separate from general CRM leads. Captured contacts and recordings stay within their event.
+            </span>
           </div>
         </div>
       </div>
 
       {/* ── 3. Active Event Selector and Summary ─────────────────────────── */}
       <div className="grid grid-cols-1 items-stretch gap-3.5 lg:grid-cols-[minmax(250px,0.75fr)_minmax(0,2fr)]">
-        <section className="rounded-2xl border border-border-main bg-bg-card p-4 shadow-xs sm:p-5">
-          <h2 className="mb-2 text-sm font-bold text-text-primary">Active Event</h2>
+        <section className="rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+          <h2 className="mb-2 text-[13px] font-bold text-[#111827] dark:text-text-primary">Active Event</h2>
           {events.length > 0 ? (
             <select
               value={selectedEventId}
               onChange={(e) => { setCurrentPage(1); setSelectedEventId(e.target.value); }}
-              className="w-full rounded-xl border border-border-main bg-bg-main px-3.5 py-3 text-sm font-semibold text-text-primary shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              className="w-full rounded-xl border border-[#E2E8F0] dark:border-border-main bg-[#F8FAFC] dark:bg-bg-main px-3.5 py-2.5 text-[13px] font-semibold text-text-primary focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-blue-500/30"
             >
               {events.map((ev) => <option key={ev._id} value={ev._id}>{ev.name}</option>)}
             </select>
           ) : (
-            <p className="rounded-xl border border-dashed border-border-main px-3.5 py-3 text-sm text-text-secondary">No events created yet.</p>
+            <p className="rounded-xl border border-dashed border-border-main px-3.5 py-2.5 text-[12.5px] text-text-secondary">No events created yet.</p>
           )}
         </section>
 
-        <section className="flex flex-col justify-center gap-2.5 rounded-2xl border border-border-main bg-bg-card p-4 shadow-xs sm:p-5">
+        <section className="flex flex-col justify-center gap-2 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-extrabold text-text-primary sm:text-xl">{selectedEvent?.name || "No active event"}</h2>
-              {selectedEvent && <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-600"/>Live (Active)</span>}
+              <h2 className="text-[15px] sm:text-[16px] font-bold text-[#111827] dark:text-text-primary">{selectedEvent?.name || "No active event"}</h2>
+              {selectedEvent && <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-[#ECFDF5] dark:bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"/>Live (Active)</span>}
             </div>
-            {selectedEvent && <button type="button" onClick={() => handleOpenEditEvent(selectedEvent)} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><Edit className="h-4 w-4"/>Edit Event</button>}
+            {selectedEvent && <button type="button" onClick={() => handleOpenEditEvent(selectedEvent)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-secondary/50 px-3 py-1.5 text-[12px] font-semibold text-[#2563EB] dark:text-blue-400 transition hover:bg-[#EFF6FF] dark:hover:bg-blue-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"><Edit className="h-3.5 w-3.5"/>Edit Event</button>}
           </div>
-          {selectedEvent && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary sm:text-sm">
-            {selectedEvent.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-blue-600"/>{selectedEvent.location}</span>}
-            {selectedEvent.eventDate && <span className="inline-flex items-center gap-1.5"><Calendar className="h-4 w-4 text-blue-600"/>{new Date(selectedEvent.eventDate).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>}
+          {selectedEvent && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#64748B] dark:text-text-secondary">
+            {selectedEvent.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400"/>{selectedEvent.location}</span>}
+            {selectedEvent.eventDate && <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400"/>{new Date(selectedEvent.eventDate).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>}
           </div>}
-          {selectedEvent?.description && <p className="text-xs leading-relaxed text-text-secondary sm:text-sm">{selectedEvent.description}</p>}
+          {selectedEvent?.description && <p className="text-[12px] leading-relaxed text-[#64748B] dark:text-text-secondary">{selectedEvent.description}</p>}
         </section>
       </div>
 
       {/* ── 4. Event Metrics ─────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Users className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">Total Captured</h3><p className="text-xs text-slate-600">Attendees</p></div><span className="text-2xl font-extrabold text-slate-900">{metrics.totalCaptured}</span></div>
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><FaWhatsapp className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">WhatsApp Sent</h3><p className="text-xs text-slate-600">Follow-ups launched</p></div><span className="text-2xl font-extrabold text-emerald-800">{metrics.sentCount}</span></div>
-        <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Send className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">Sent Rate</h3><p className="text-xs text-slate-600">Follow-up rate</p></div><span className="text-2xl font-extrabold text-blue-700">{metrics.sentRate}%</span></div>
-        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><Clock className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">Pending Outreach</h3><p className="text-xs text-slate-600">Awaiting follow-up</p></div><span className="text-2xl font-extrabold text-amber-800">{metrics.pendingCount}</span></div>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400"><Users className="h-5 w-5"/></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[12.5px] font-semibold text-[#111827] dark:text-text-primary">Total Captured</h3>
+            <p className="text-[11px] text-[#64748B] dark:text-text-secondary">Attendees</p>
+          </div>
+          <span className="text-[22px] font-extrabold text-[#111827] dark:text-text-primary tabular-nums">{metrics.totalCaptured}</span>
+        </div>
+        <div className="flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] dark:bg-emerald-500/15 text-[#0F9D78] dark:text-emerald-400"><FaWhatsapp className="h-5 w-5"/></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[12.5px] font-semibold text-[#111827] dark:text-text-primary">WhatsApp Sent</h3>
+            <p className="text-[11px] text-[#64748B] dark:text-text-secondary">Follow-ups launched</p>
+          </div>
+          <span className="text-[22px] font-extrabold text-[#0F9D78] dark:text-emerald-400 tabular-nums">{metrics.sentCount}</span>
+        </div>
+        <div className="flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400"><Send className="h-5 w-5"/></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[12.5px] font-semibold text-[#111827] dark:text-text-primary">Sent Rate</h3>
+            <p className="text-[11px] text-[#64748B] dark:text-text-secondary">Follow-up rate</p>
+          </div>
+          <span className="text-[22px] font-extrabold text-[#2563EB] dark:text-blue-400 tabular-nums">{metrics.sentRate}%</span>
+        </div>
+        <div className="flex items-center gap-3 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] dark:bg-amber-500/15 text-[#D97706] dark:text-amber-400"><Clock className="h-5 w-5"/></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[12.5px] font-semibold text-[#111827] dark:text-text-primary">Pending Outreach</h3>
+            <p className="text-[11px] text-[#64748B] dark:text-text-secondary">Awaiting follow-up</p>
+          </div>
+          <span className="text-[22px] font-extrabold text-[#D97706] dark:text-amber-400 tabular-nums">{metrics.pendingCount}</span>
+        </div>
       </div>
 
-      {/* ── 4. Search, Filter & Attendees Directory ─────────────────────── */}
-      <div className="bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden">
-        <div className="flex flex-col gap-1 px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-          <h2 className="text-lg font-extrabold text-text-primary sm:text-xl">Attendees Directory ({contacts.length})</h2>
-          <p className="text-xs text-text-secondary sm:text-sm">Manage event attendees and send personalized WhatsApp follow-ups.</p>
+      {/* ── 5. Search, Filter & Attendees Directory ─────────────────────── */}
+      <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] overflow-hidden">
+        <div className="flex flex-col gap-0.5 px-4 pb-3 pt-4 sm:px-5">
+          <h2 className="text-[15px] sm:text-[16px] font-bold text-[#111827] dark:text-text-primary">Attendees Directory ({contacts.length})</h2>
+          <p className="text-[12px] text-[#64748B] dark:text-text-secondary">Manage event attendees and send personalized WhatsApp follow-ups.</p>
         </div>
         {/* Controls Toolbar */}
         <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border-main bg-bg-card px-4 py-3 sm:flex-row sm:items-center sm:px-5">
@@ -560,7 +594,7 @@ export default function EventDashboard() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[1020px] border-collapse text-left text-xs md:text-sm">
                 <thead>
-                  <tr className="border-b border-border-main bg-blue-50 text-slate-800 font-bold text-[11px]">
+                  <tr className="border-b border-[#E2E8F0] dark:border-border-main bg-[#EFF6FF] dark:bg-bg-secondary/60 text-[#1E293B] dark:text-text-secondary font-semibold text-[11px] uppercase tracking-wider">
                     <th className="py-3 px-4">Attendee Name</th>
                     <th className="py-3 px-4">Company / Designation</th>
                     <th className="py-3 px-4">Phone</th>
@@ -661,7 +695,7 @@ export default function EventDashboard() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center justify-end gap-1.5">
-                            <button type="button" onClick={() => openAttendeeDetails(contact)} title="View attendee details" aria-label={`View details for ${contact.name || "attendee"}`} className="rounded-lg border border-border-main bg-white p-2 text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><Eye className="h-4 w-4"/></button>
+                            <button type="button" onClick={() => openAttendeeDetails(contact)} title="View attendee details" aria-label={`View details for ${contact.name || "attendee"}`} className="rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-2 text-[#2563EB] dark:text-blue-400 transition hover:bg-[#EFF6FF] dark:hover:bg-blue-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"><Eye className="h-4 w-4"/></button>
                             <button
                               type="button"
                               onClick={() =>
@@ -669,7 +703,7 @@ export default function EventDashboard() {
                               }
                               title="Copy personalized message"
                               aria-label="Copy personalized message"
-                              className="rounded-lg border border-border-main bg-white p-2 text-text-secondary transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+                              className="rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-2 text-text-secondary transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none cursor-pointer"
                             >
                               {copiedId === contact._id ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -1143,6 +1177,7 @@ export default function EventDashboard() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

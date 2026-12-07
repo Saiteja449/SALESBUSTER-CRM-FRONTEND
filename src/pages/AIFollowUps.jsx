@@ -511,20 +511,20 @@ export default function AIFollowUps() {
         <div className="p-3.5 sm:p-4 border-b border-brand-secondary space-y-3">
           {/* Header */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-bold text-brand-primary leading-tight flex items-center gap-1.5">
+                <h1 className="text-[18px] sm:text-[19px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight flex items-center gap-2">
                   <span>AI Follow-ups</span>
                   {metrics.activeCount > 0 && (
-                    <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
+                    <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
                       {metrics.activeCount}
                     </span>
                   )}
                 </h1>
-                <p className="text-[11px] text-brand-primary/60 truncate">
+                <p className="text-[12px] text-[#64748B] dark:text-text-secondary truncate mt-0.5">
                   {metrics.overdueCount > 0 ? (
                     <span className="text-rose-600 dark:text-rose-400 font-semibold">
                       {metrics.overdueCount} overdue{" "}
@@ -537,21 +537,21 @@ export default function AIFollowUps() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowFilterPanel((prev) => !prev)}
                 aria-expanded={showFilterPanel}
                 aria-label="Toggle priority and representative filters"
-                className={`relative p-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                className={`relative p-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                   showFilterPanel || secondaryFilterCount > 0
-                    ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-                    : "text-brand-primary/70 hover:text-brand-primary hover:bg-brand-secondary/40"
+                    ? "bg-[#EFF6FF] dark:bg-blue-500/15 border-[#2563EB]/30 text-[#2563EB] dark:text-blue-400"
+                    : "bg-white dark:bg-bg-card border-[#E2E8F0] dark:border-border-main text-[#64748B] dark:text-text-secondary hover:text-[#111827] dark:hover:text-text-primary hover:bg-[#F8FAFC]"
                 }`}
               >
-                <SlidersHorizontal className="w-4 h-4" />
+                <SlidersHorizontal className="w-3.5 h-3.5" />
                 {secondaryFilterCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2563EB] text-white text-[9px] font-bold flex items-center justify-center">
                     {secondaryFilterCount}
                   </span>
                 )}
@@ -563,11 +563,11 @@ export default function AIFollowUps() {
                 disabled={isRefreshing}
                 title="Refresh follow-ups list"
                 aria-label="Refresh follow-ups list"
-                className="p-2 rounded-lg text-brand-primary/70 hover:text-brand-primary hover:bg-brand-secondary/40 transition-colors cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+                className="p-2 rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card text-[#64748B] dark:text-text-secondary hover:text-[#111827] dark:hover:text-text-primary hover:bg-[#F8FAFC] transition-colors cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
               >
                 <RefreshCw
-                  className={`w-4 h-4 ${
-                    isRefreshing ? "animate-spin text-blue-500" : ""
+                  className={`w-3.5 h-3.5 ${
+                    isRefreshing ? "animate-spin text-[#2563EB]" : ""
                   }`}
                 />
               </button>

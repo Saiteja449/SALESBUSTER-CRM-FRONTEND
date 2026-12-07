@@ -291,7 +291,7 @@ export default function ManagerDashboard({
               >
                 View Plan →
               </button>
-              <svg viewBox="0 0 120 80" className="w-24 h-16 shrink-0 -mb-1" aria-hidden="true">
+              <svg viewBox="0 0 120 80" className="w-24 h-12 shrink-0 -mb-1" aria-hidden="true">
                 <g transform="rotate(-10 60 40)">
                   <rect x="8" y="17" width="98" height="52" rx="8" fill="#0F766E" />
                   <rect x="13" y="12" width="98" height="52" rx="8" fill="#FACC15" stroke="#0F766E" strokeWidth="3" />
@@ -326,7 +326,7 @@ export default function ManagerDashboard({
               >
                 Configure →
               </button>
-              <AiRobotIllustration className="w-24 h-24 shrink-0 -mb-2 -mr-1" />
+              <AiRobotIllustration className="w-24 h-16 shrink-0 -mb-2 -mr-1" />
             </div>
           </div>
         </div>

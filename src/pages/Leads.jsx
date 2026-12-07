@@ -36,6 +36,7 @@ import {
   RefreshCw,
   Inbox,
   UserCheck,
+  Users,
   Building,
   ShieldCheck,
   Upload,
@@ -673,22 +674,27 @@ export default function Leads() {
 
   return (
     <div className="min-h-full bg-bg-main">
-      <div className="p-4 sm:p-6 space-y-4 max-w-[1360px] mx-auto">
+      <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto">
         {/* ── 1. Top Header & Action Buttons ──────────────────────────────── */}
-        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3.5">
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
-                Leads Directory
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{isSalesRep ? "Representative Workspace" : "Management View"}</span>
-              </span>
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 pb-0.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <Users className="w-[18px] h-[18px]" aria-hidden="true" />
             </div>
-            <p className="text-[12.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
-              Query, manage, schedule, and track customer lead profiles across the pipeline.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                  Leads Directory
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
+                  <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{isSalesRep ? "Representative Workspace" : "Management View"}</span>
+                </span>
+              </div>
+              <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Query, manage, schedule, and track customer lead profiles across the pipeline.
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto justify-start lg:justify-end">

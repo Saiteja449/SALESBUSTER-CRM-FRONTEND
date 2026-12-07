@@ -223,40 +223,47 @@ export default function WalletHistory() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1680px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"><Wallet className="h-6 w-6" aria-hidden="true" /></div>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-3xl">AI Wallet &amp; Transaction History</h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Track package credits, wallet recharges, and per-feature AI usage deductions.</p>
+    <div className="min-h-full bg-bg-main">
+      <main className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto">
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-0.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <Wallet className="w-[18px] h-[18px]" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                AI Wallet &amp; Transaction History
+              </h1>
+              <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Track package credits, wallet recharges, and per-feature AI usage deductions.
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <button type="button" onClick={() => setShowRatesModal(true)} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-800 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-200 dark:hover:bg-slate-800 sm:flex-none"><Info className="h-4 w-4" aria-hidden="true" /> Model Rates</button>
-          <button type="button" onClick={() => { fetchSummary(); fetchTransactions(pagination.page); }} disabled={loading} aria-label="Refresh wallet and transactions" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-700 transition hover:bg-blue-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-200 dark:hover:bg-slate-800"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button>
-          <button type="button" onClick={() => { setRechargeError(""); setShowRechargeModal(true); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:flex-none"><PlusCircle className="h-4 w-4" aria-hidden="true" /> Recharge Wallet</button>
-        </div>
-      </header>
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto justify-start sm:justify-end">
+            <button type="button" onClick={() => setShowRatesModal(true)} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card text-[12px] font-semibold text-[#1E293B] dark:text-text-primary transition hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary shadow-[0_1px_3px_rgba(15,23,42,0.04)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><Info className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400" aria-hidden="true" /> Model Rates</button>
+            <button type="button" onClick={() => { fetchSummary(); fetchTransactions(pagination.page); }} disabled={loading} aria-label="Refresh wallet and transactions" className="inline-flex items-center justify-center p-2 rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card text-[#334155] dark:text-text-secondary transition hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary shadow-[0_1px_3px_rgba(15,23,42,0.04)] disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#2563EB]" : ""}`} /></button>
+            <button type="button" onClick={() => { setRechargeError(""); setShowRechargeModal(true); }} className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-[12px] font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><PlusCircle className="h-3.5 w-3.5" aria-hidden="true" /> Recharge Wallet</button>
+          </div>
+        </header>
 
-      <section aria-label="Wallet summary" className="grid gap-3 md:grid-cols-3">
-        <article className="flex items-center gap-4 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white p-4 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:to-slate-900 sm:p-5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"><Wallet className="h-6 w-6" aria-hidden="true" /></div>
-          <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-xs font-bold text-slate-700 dark:text-slate-300">Available Wallet Balance</p><span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> Live</span></div><p className="mt-0.5 text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">{formatInr(wallet.balanceInr, 2)}</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Usable for AI features</p></div>
-        </article>
-        <article className="flex items-center gap-4 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-white p-4 dark:border-blue-900/60 dark:from-blue-950/30 dark:to-slate-900 sm:p-5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"><ArrowDownLeft className="h-6 w-6" aria-hidden="true" /></div>
-          <div><p className="text-xs font-bold text-slate-700 dark:text-slate-300">Total Credited / Recharged</p><p className="mt-0.5 text-2xl font-extrabold text-blue-700 dark:text-blue-300">{formatInr(wallet.totalCreditedInr, 2)}</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Wallet recharges and package credits</p></div>
-        </article>
-        <article className="flex items-center gap-4 rounded-xl border border-rose-200 bg-gradient-to-r from-rose-50 to-white p-4 dark:border-rose-900/60 dark:from-rose-950/30 dark:to-slate-900 sm:p-5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300"><Layers className="h-6 w-6" aria-hidden="true" /></div>
-          <div><p className="text-xs font-bold text-slate-700 dark:text-slate-300">Total AI Usage Deducted</p><p className="mt-0.5 text-2xl font-extrabold text-rose-700 dark:text-rose-300">{formatInr(wallet.totalDeductedInr, 4)}</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Usage deductions across AI features</p></div>
-        </article>
-      </section>
+        <section aria-label="Wallet summary" className="grid gap-3.5 md:grid-cols-3">
+          <article className="flex items-center gap-3.5 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] dark:bg-emerald-500/15 text-[#0F9D78] dark:text-emerald-400"><Wallet className="h-5 w-5" aria-hidden="true" /></div>
+            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-[12px] font-semibold text-[#334155] dark:text-text-secondary">Available Wallet Balance</p><span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] dark:bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live</span></div><p className="mt-0.5 text-[22px] font-extrabold text-[#0F9D78] dark:text-emerald-400 tabular-nums leading-tight">{formatInr(wallet.balanceInr, 2)}</p><p className="mt-0.5 text-[11px] text-[#64748B] dark:text-text-secondary">Usable for AI features</p></div>
+          </article>
+          <article className="flex items-center gap-3.5 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400"><ArrowDownLeft className="h-5 w-5" aria-hidden="true" /></div>
+            <div><p className="text-[12px] font-semibold text-[#334155] dark:text-text-secondary">Total Credited / Recharged</p><p className="mt-0.5 text-[22px] font-extrabold text-[#2563EB] dark:text-blue-400 tabular-nums leading-tight">{formatInr(wallet.totalCreditedInr, 2)}</p><p className="mt-0.5 text-[11px] text-[#64748B] dark:text-text-secondary">Wallet recharges and package credits</p></div>
+          </article>
+          <article className="flex items-center gap-3.5 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400"><Layers className="h-5 w-5" aria-hidden="true" /></div>
+            <div><p className="text-[12px] font-semibold text-[#334155] dark:text-text-secondary">Total AI Usage Deducted</p><p className="mt-0.5 text-[22px] font-extrabold text-rose-600 dark:text-rose-400 tabular-nums leading-tight">{formatInr(wallet.totalDeductedInr, 4)}</p><p className="mt-0.5 text-[11px] text-[#64748B] dark:text-text-secondary">Usage deductions across AI features</p></div>
+          </article>
+        </section>
 
-      <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100"><Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300" aria-hidden="true"/><p>Wallet recharge has a ₹100 minimum amount.</p></div>
+        <div className="flex items-center gap-2 rounded-[14px] border border-[#E2E8F0] dark:border-blue-500/20 bg-[#EFF6FF] dark:bg-blue-500/10 px-4 py-2.5 text-[12px] text-[#1E3A8A] dark:text-blue-200"><Info className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-blue-400" aria-hidden="true"/><p>Wallet recharge has a ₹100 minimum amount.</p></div>
 
-      <section className="w-full rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
+        <section className="w-full rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-3 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] sm:p-4">
           <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Wallet transaction type">
             {[{ id: "all", label: "All Transactions" }, { id: "credit", label: "Recharges & Credits" }, { id: "debit", label: "AI Usage Deductions" }].map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={typeFilter === tab.id} onClick={() => setTypeFilter(tab.id)} className={`min-h-10 shrink-0 rounded-lg px-4 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${typeFilter === tab.id ? "bg-blue-700 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"}`}>{tab.label}</button>)}
           </div>
@@ -366,6 +373,7 @@ export default function WalletHistory() {
           </div>
         </div>
       )}
-    </main>
+      </main>
+    </div>
   );
 }

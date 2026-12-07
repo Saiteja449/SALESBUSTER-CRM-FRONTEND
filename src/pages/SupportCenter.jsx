@@ -250,65 +250,66 @@ export default function SupportCenter() {
   const openTicketsCount = tickets.filter((t) => t.status === "open" || t.status === "in_progress").length;
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto p-3 sm:p-5 lg:p-6 space-y-4">
-      {/* Top Header Card */}
-      <div className="bg-bg-card border border-border-main rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
-            <LifeBuoy className="w-6 h-6" />
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto">
+        {/* Top Header */}
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pb-0.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <LifeBuoy className="w-[18px] h-[18px]" aria-hidden="true" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                  Support &amp; Help Center
+                </h1>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  24/7 AI &amp; Engineering Support
+                </span>
+              </div>
+              <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Ask instant technical questions, submit tickets directly to engineering, and track resolution in real time.
+              </p>
+            </div>
           </div>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl md:text-2xl font-extrabold text-text-primary tracking-tight">
-                Support & Help Center
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                24/7 AI & Engineering Support
+
+          {/* Quick Stats Pills */}
+          <div className="flex items-center gap-2.5 self-start md:self-auto">
+            <div className="px-3.5 py-2 rounded-[14px] bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+              <span className="text-[#64748B] dark:text-text-secondary block text-[10px] uppercase font-semibold tracking-wider">
+                Active Tickets
+              </span>
+              <span className="font-bold text-[#111827] dark:text-text-primary text-[14px] tabular-nums">
+                {openTicketsCount}
               </span>
             </div>
-            <p className="text-xs md:text-sm text-text-secondary mt-1">
-              Ask instant technical questions, submit tickets directly to engineering, and track resolution in real time.
-            </p>
+            <div className="px-3.5 py-2 rounded-[14px] bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+              <span className="text-[#64748B] dark:text-text-secondary block text-[10px] uppercase font-semibold tracking-wider">
+                Avg Response
+              </span>
+              <span className="font-bold text-[#0F9D78] dark:text-emerald-400 text-[14px]">
+                —
+              </span>
+            </div>
           </div>
-        </div>
-
-        {/* Quick Stats Pills */}
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-2 rounded-xl bg-bg-secondary/40 border border-border-main text-xs">
-            <span className="text-text-secondary block text-[10px] uppercase font-bold tracking-wider">
-              Active Tickets
-            </span>
-            <span className="font-extrabold text-text-primary text-sm">
-              {openTicketsCount}
-            </span>
-          </div>
-          <div className="px-3.5 py-2 rounded-xl bg-bg-secondary/40 border border-border-main text-xs">
-            <span className="text-text-secondary block text-[10px] uppercase font-bold tracking-wider">
-              Avg Response
-            </span>
-            <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
-              —
-            </span>
-          </div>
-        </div>
-      </div>
+        </header>
 
       {/* Tabs Navigation Bar */}
-      <div role="tablist" aria-label="Support options" className="flex items-center gap-1.5 rounded-2xl border border-border-main bg-bg-secondary/30 p-1.5 overflow-x-auto">
+      <div role="tablist" aria-label="Support options" className="flex items-center gap-1.5 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-1.5 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.04)] overflow-x-auto">
         {/* Tab 1: Instant Support (AI) */}
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "instant_ai"}
           onClick={() => handleTabChange("instant_ai")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[12px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "instant_ai"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
+              ? "bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)]"
+              : "bg-transparent text-[#64748B] dark:text-text-secondary hover:text-[#111827] dark:hover:text-text-primary hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary/40"
           }`}
         >
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-3.5 h-3.5" />
           <span>Instant Support</span>
           <span className="text-[11px] opacity-80">(AI Help)</span>
         </button>
@@ -319,13 +320,13 @@ export default function SupportCenter() {
           role="tab"
           aria-selected={activeTab === "report_issue"}
           onClick={() => handleTabChange("report_issue")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[12px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "report_issue"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
+              ? "bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)]"
+              : "bg-transparent text-[#64748B] dark:text-text-secondary hover:text-[#111827] dark:hover:text-text-primary hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary/40"
           }`}
         >
-          <AlertCircle className="w-4 h-4" />
+          <AlertCircle className="w-3.5 h-3.5" />
           <span>Report an Issue</span>
           <span className="text-[11px] opacity-80">(Human Support)</span>
         </button>
@@ -336,7 +337,7 @@ export default function SupportCenter() {
           role="tab"
           aria-selected={activeTab === "my_tickets"}
           onClick={() => handleTabChange("my_tickets")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[12px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "my_tickets"
               ? "bg-blue-600 text-white shadow-xs"
               : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
@@ -882,6 +883,7 @@ export default function SupportCenter() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

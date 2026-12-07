@@ -290,50 +290,78 @@ export default function TargetIntelligence() {
   const resolvedTotal = prospects.filter((p) => p.isResolved).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1700px] space-y-5 px-3 py-4 text-slate-900 animate-fadeIn sm:px-5 sm:py-6 xl:px-7">
-      {toastMessage && (
-        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl">
-          <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" /><span>{toastMessage}</span>
-        </div>
-      )}
-
-      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><Target className="h-5 w-5" aria-hidden="true" /></span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><h1 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">AI Target Intelligence</h1><span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${hasTargetIntelligenceAddon ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-blue-200 bg-blue-50 text-blue-800"}`}><CheckCircle2 size={12} aria-hidden="true" />{hasTargetIntelligenceAddon ? "Active Add-on" : "Add-on"}</span></div>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">Discover and enrich high-fit prospects with AI-powered company and contact intelligence.</p>
-            <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500"><Building2 size={12} aria-hidden="true" />{organization?.name || "Organization"} · SalesBuster CRM</p>
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto animate-fadeIn">
+        {toastMessage && (
+          <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl">
+            <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" /><span>{toastMessage}</span>
           </div>
-        </div>
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:min-w-[400px]">
-          <div className="min-w-0"><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-slate-700">Monthly Searches</span><span className="font-bold text-slate-900">{quota.searchesUsedThisMonth ?? 0} / {quota.isConfigured && quota.searchesLimit ? quota.searchesLimit : "No limit set"}</span></div>{quota.isConfigured && quota.searchesLimit ? <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Monthly search usage" aria-valuemin={0} aria-valuemax={quota.searchesLimit} aria-valuenow={Math.min(quota.searchesUsedThisMonth || 0, quota.searchesLimit)}><div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${Math.min(100, ((quota.searchesUsedThisMonth || 0) / (quota.searchesLimit || 1)) * 100)}%` }} /></div> : <p className="mt-1 text-[10px] text-slate-500">Usage count from your organization</p>}</div>
-          <div className="flex items-center gap-2 text-[10px] text-slate-500 sm:border-l sm:border-slate-200 sm:pl-3"><Clock size={14} aria-hidden="true" /><span>{quota.resetDate && Number.isFinite(new Date(quota.resetDate).getTime()) ? `Resets ${new Date(quota.resetDate).toLocaleDateString()}` : "Reset date unavailable"}</span></div>
-        </div>
-      </header>
+        )}
+
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 pb-0.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <Target className="w-[18px] h-[18px]" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                  AI Target Intelligence
+                </h1>
+                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${hasTargetIntelligenceAddon ? "border-emerald-200 dark:border-emerald-500/30 bg-[#ECFDF5] dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "border-[#E2E8F0] dark:border-blue-500/20 bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300"}`}>
+                  <CheckCircle2 size={12} aria-hidden="true" />
+                  {hasTargetIntelligenceAddon ? "Active Add-on" : "Add-on"}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[12px] text-[#64748B] dark:text-text-secondary">
+                Discover and enrich high-fit prospects with AI-powered company and contact intelligence · {organization?.name || "Organization"}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card px-4 py-2.5 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center w-full lg:w-auto lg:min-w-[360px]">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between gap-3 text-[12px]">
+                <span className="font-semibold text-[#334155] dark:text-text-secondary">Monthly Searches</span>
+                <span className="font-bold text-[#111827] dark:text-text-primary tabular-nums">{quota.searchesUsedThisMonth ?? 0} / {quota.isConfigured && quota.searchesLimit ? quota.searchesLimit : "No limit set"}</span>
+              </div>
+              {quota.isConfigured && quota.searchesLimit ? (
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-bg-secondary" role="progressbar" aria-label="Monthly search usage" aria-valuemin={0} aria-valuemax={quota.searchesLimit} aria-valuenow={Math.min(quota.searchesUsedThisMonth || 0, quota.searchesLimit)}>
+                  <div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${Math.min(100, ((quota.searchesUsedThisMonth || 0) / (quota.searchesLimit || 1)) * 100)}%` }} />
+                </div>
+              ) : (
+                <p className="mt-0.5 text-[11px] text-[#64748B] dark:text-text-secondary">Usage count from your organization</p>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-text-secondary sm:border-l sm:border-[#E2E8F0] dark:sm:border-border-main sm:pl-3">
+              <Clock size={13} aria-hidden="true" />
+              <span>{quota.resetDate && Number.isFinite(new Date(quota.resetDate).getTime()) ? `Resets ${new Date(quota.resetDate).toLocaleDateString()}` : "Reset date unavailable"}</span>
+            </div>
+          </div>
+        </header>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_350px] xl:gap-5">
         <main className="min-w-0 space-y-4">
           <TargetProfileForm onSearch={handleExecuteSearch} isLoading={isSearching} searchHistory={searchHistory} />
 
           {hasSearched && prospects.length > 0 && (
-            <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" aria-label="Prospect search summary">
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Prospect search summary">
               {[
-                { label: "Discovered", value: totalDiscovered, icon: Building2, color: "text-blue-700", tint: "bg-blue-50" },
-                { label: "Contacts found", value: contactsFound, icon: ShieldCheck, color: "text-blue-700", tint: "bg-blue-50" },
-                { label: "Phones found", value: verifiedPhones, icon: Phone, color: "text-emerald-700", tint: "bg-emerald-50" },
-                { label: "Emails found", value: verifiedEmails, icon: Mail, color: "text-blue-700", tint: "bg-blue-50" },
-                { label: "Resolved", value: resolvedTotal, icon: CheckCircle2, color: "text-blue-700", tint: "bg-blue-50" },
+                { label: "Discovered", value: totalDiscovered, icon: Building2, color: "text-[#2563EB] dark:text-blue-400", tint: "bg-[#EFF6FF] dark:bg-blue-500/15" },
+                { label: "Contacts found", value: contactsFound, icon: ShieldCheck, color: "text-[#2563EB] dark:text-blue-400", tint: "bg-[#EFF6FF] dark:bg-blue-500/15" },
+                { label: "Phones found", value: verifiedPhones, icon: Phone, color: "text-[#0F9D78] dark:text-emerald-400", tint: "bg-[#ECFDF5] dark:bg-emerald-500/15" },
+                { label: "Emails found", value: verifiedEmails, icon: Mail, color: "text-[#2563EB] dark:text-blue-400", tint: "bg-[#EFF6FF] dark:bg-blue-500/15" },
+                { label: "Resolved", value: resolvedTotal, icon: CheckCircle2, color: "text-[#0F9D78] dark:text-emerald-400", tint: "bg-[#ECFDF5] dark:bg-emerald-500/15" },
               ].map((metric) => {
                 const MetricIcon = metric.icon;
-                return <div key={metric.label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${metric.tint} ${metric.color}`}><MetricIcon size={15} aria-hidden="true" /></span><div className="min-w-0"><p className="truncate text-[10px] font-medium text-slate-500">{metric.label}</p><p className="text-base font-bold leading-5 text-slate-900">{metric.value}</p></div></div>;
+                return <div key={metric.label} className="flex min-w-0 items-center gap-2.5 rounded-[16px] border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card p-3 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${metric.tint} ${metric.color}`}><MetricIcon size={16} aria-hidden="true" /></span><div className="min-w-0"><p className="truncate text-[11px] font-medium text-[#64748B] dark:text-text-secondary">{metric.label}</p><p className="text-[16px] font-bold leading-5 text-[#111827] dark:text-text-primary tabular-nums">{metric.value}</p></div></div>;
               })}
             </section>
           )}
 
           <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-            <div><h2 className="text-sm font-bold text-slate-900">Prospect Results</h2><p className="mt-0.5 text-xs text-slate-500">Companies discovered from your search criteria.</p></div>
-            {hasSearched && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800">{totalDiscovered} result{totalDiscovered === 1 ? "" : "s"}</span>}
+            <div><h2 className="text-[15px] font-bold text-[#111827] dark:text-text-primary">Prospect Results</h2><p className="mt-0.5 text-[12px] text-[#64748B] dark:text-text-secondary">Companies discovered from your search criteria.</p></div>
+            {hasSearched && <span className="rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300">{totalDiscovered} result{totalDiscovered === 1 ? "" : "s"}</span>}
           </div>
 
           <ApolloResultsTable
@@ -378,6 +406,7 @@ export default function TargetIntelligence() {
             </section>
           )}
         </aside>
+      </div>
       </div>
     </div>
   );

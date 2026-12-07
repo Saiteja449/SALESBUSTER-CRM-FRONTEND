@@ -363,72 +363,71 @@ export default function MarketingROI() {
   const platforms = dashboardData.platforms || [];
 
   return (
-    <div className="w-full min-w-0 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 sm:space-y-6 antialiased selection:bg-blue-500 selection:text-white">
-      {/* 1. TOP HEADER STRIP (GA4 AESTHETIC) */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-bg-card p-4 sm:p-5 rounded-2xl border border-border-main shadow-xs">
-        <div className="min-w-0">
-        <div className="flex min-w-0 items-start sm:items-center gap-3">
-            <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-              <TrendingUp className="w-5 h-5" />
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto antialiased selection:bg-blue-500 selection:text-white">
+        {/* 1. TOP HEADER STRIP */}
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 pb-0.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#E8F0FE] dark:bg-blue-500/15 border border-[#E2E8F0] dark:border-blue-500/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shadow-[0_2px_8px_-2px_rgba(37,99,235,0.16)] shrink-0">
+              <TrendingUp className="w-[18px] h-[18px]" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold text-text-primary tracking-tight">
+                <h1 className="text-[20px] sm:text-[21px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
                   Marketing Investment ROI
                 </h1>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFDF5] dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Live Attribution
                 </span>
               </div>
-              <p className="text-xs text-text-secondary mt-0.5 max-w-3xl">
-                Google Analytics style performance tracking, ad platform auto-fetch & CRM conversion metrics
+              <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5 max-w-3xl">
+                Google Analytics style performance tracking, ad platform auto-fetch &amp; CRM conversion metrics
               </p>
             </div>
           </div>
-        </div>
 
-        {/* Top Actions */}
-        <div className="flex w-full md:w-auto flex-col sm:flex-row items-stretch sm:items-center flex-wrap gap-2">
-          {/* Live Sync Button */}
-          <button
-            type="button"
-            onClick={handleTriggerSync}
-            disabled={isSyncing}
-            className="inline-flex justify-center items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Auto-fetch ad platform metrics and sync CRM lead conversions"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-blue-500" : ""}`} />
-            <span>{isSyncing ? "Syncing..." : "Sync Platforms"}</span>
-          </button>
+          {/* Top Actions */}
+          <div className="flex w-full lg:w-auto flex-wrap items-center gap-2.5 justify-start lg:justify-end">
+            {/* Live Sync Button */}
+            <button
+              type="button"
+              onClick={handleTriggerSync}
+              disabled={isSyncing}
+              className="flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary text-[#1E293B] dark:text-text-primary border border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition cursor-pointer disabled:opacity-50"
+              title="Auto-fetch ad platform metrics and sync CRM lead conversions"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-[#2563EB]" : "text-[#334155] dark:text-text-secondary"}`} />
+              <span>{isSyncing ? "Syncing..." : "Sync Platforms"}</span>
+            </button>
 
-          {/* Export CSV Button */}
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="inline-flex justify-center items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
-          >
-            <FileDown className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Export CSV</span>
-          </button>
+            {/* Export CSV Button */}
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary text-[#1E293B] dark:text-text-primary border border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Export CSV</span>
+            </button>
 
-          {/* Add Campaign Data (Manual Entry/Override) */}
-          <button
-            type="button"
-            onClick={() => {
-              setEditingRecord(null);
-              setIsAddModalOpen(true);
-            }}
-            className="inline-flex justify-center items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Campaign Data</span>
-          </button>
-        </div>
-      </div>
+            {/* Add Campaign Data (Manual Entry/Override) */}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingRecord(null);
+                setIsAddModalOpen(true);
+              }}
+              className="w-full sm:w-auto inline-flex justify-center items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-semibold rounded-xl shadow-[0_2px_8px_rgba(37,99,235,0.28)] transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Campaign Data</span>
+            </button>
+          </div>
+        </header>
 
       {/* 2. GA4 FILTER & DATE SELECTOR BAR */}
-      <div className="min-w-0 bg-bg-card p-3 sm:p-5 rounded-2xl border border-border-main shadow-xs space-y-3.5">
+      <div className="min-w-0 bg-white dark:bg-bg-card p-4 rounded-[16px] border border-[#E2E8F0] dark:border-border-main shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Quick Preset Date Buttons */}
           <div className="flex min-w-0 items-center flex-wrap gap-1.5">
@@ -1064,6 +1063,7 @@ export default function MarketingROI() {
         onSaved={refreshAll}
         availableCampaigns={dashboardData.filterOptions?.campaigns || []}
       />
+      </div>
     </div>
   );
 }
