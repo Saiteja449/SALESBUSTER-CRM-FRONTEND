@@ -124,28 +124,28 @@ export function getStageColor(stage) {
  */
 export const serviceColors = {
   "General Enquiry": "#64748b", // Slate Gray
-  "Passenger Lift": "#28a0a4", // Logo Teal
-  "MRL Lift": "#8b5cf6", // Purple
+  "Passenger Lift": "#2563EB", // Logo Teal
+  "MRL Lift": "#1D4ED8", // Purple
   "Hydraulic Lift": "#f59e0b", // Amber
   "Hospital Bed Lift": "#ef4444", // Crimson Red
-  "Elevator Maintenance & AMC": "#10b981", // Emerald Green
-  "Elevator Modernization": "#245070", // Logo Petrol Navy
+  "Elevator Maintenance & AMC": "#0F9D78", // Emerald Green
+  "Elevator Modernization": "#1E3A8A", // Logo Petrol Navy
 };
 
 const DYNAMIC_PALETTE = [
-  "#28a0a4",
-  "#245070",
-  "#10b981",
+  "#2563EB",
+  "#1E3A8A",
+  "#0F9D78",
   "#f59e0b",
   "#ef4444",
-  "#6366f1",
+  "#2563EB",
   "#ec4899",
   "#14b8a6",
   "#f97316",
   "#06b6d4",
   "#84cc16",
-  "#a855f7",
-  "#3b82f6",
+  "#1E40AF",
+  "#2563EB",
   "#e11d48",
   "#0ea5e9",
 ];

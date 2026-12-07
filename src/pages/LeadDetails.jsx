@@ -351,7 +351,7 @@ export default function LeadDetails() {
     switch (s) {
       case "new":
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30">
             <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>New</span>
           </span>
@@ -451,8 +451,8 @@ export default function LeadDetails() {
       label: `Scheduled: ${formatDate(fwDate)}${lead.followupTime ? ` at ${lead.followupTime}` : ""}`,
       date: fwDate,
       time: lead.followupTime || lead.appointmentTime || "",
-      icon: <Calendar className="w-4 h-4 text-teal-600" />,
-      badgeClass: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30 font-semibold",
+      icon: <Calendar className="w-4 h-4 text-blue-600" />,
+      badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 font-semibold",
     };
   };
 
@@ -709,7 +709,7 @@ export default function LeadDetails() {
         {/* Top Header Row: Name, Status & Tags */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-brand-secondary/40">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow-xs">
               {currentLead.name ? currentLead.name.substring(0, 1).toUpperCase() : "L"}
             </div>
 
@@ -802,7 +802,7 @@ export default function LeadDetails() {
 
           {/* Email */}
           <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-bg-main/50 border border-brand-secondary/40">
-            <Mail className="w-4 h-4 text-purple-500 shrink-0 mt-0.5" />
+            <Mail className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
               <span className="text-[10px] font-bold text-brand-primary/50 uppercase block">
                 Email Address
@@ -810,7 +810,7 @@ export default function LeadDetails() {
               {currentLead.email ? (
                 <a
                   href={`mailto:${currentLead.email}`}
-                  className="font-semibold text-brand-primary hover:text-purple-600 truncate block mt-0.5"
+                  className="font-semibold text-brand-primary hover:text-blue-600 truncate block mt-0.5"
                   title="Send email"
                 >
                   {currentLead.email}
@@ -836,7 +836,7 @@ export default function LeadDetails() {
 
           {/* Assigned Representative */}
           <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-bg-main/50 border border-brand-secondary/40">
-            <User className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+            <User className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
               <span className="text-[10px] font-bold text-brand-primary/50 uppercase block">
                 Assigned Rep
@@ -855,7 +855,7 @@ export default function LeadDetails() {
                   }
                   onChange={handleAssigneeChange}
                   aria-label="Reassign sales representative"
-                  className="bg-brand-light border border-brand-secondary text-xs font-bold text-brand-primary rounded-lg px-2 py-1 mt-0.5 focus:outline-none focus:border-purple-500 cursor-pointer w-full"
+                  className="bg-brand-light border border-brand-secondary text-xs font-bold text-brand-primary rounded-lg px-2 py-1 mt-0.5 focus:outline-none focus:border-blue-500 cursor-pointer w-full"
                 >
                   <option value="Unassigned">Unassigned</option>
                   {allUsers.map((u) => (
@@ -919,7 +919,7 @@ export default function LeadDetails() {
                 state: { selectLeadId: currentLead.id || currentLead._id },
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             aria-label="Open WhatsApp chat for this lead"
           >
             <MessageSquare className="w-4 h-4" />
@@ -929,7 +929,7 @@ export default function LeadDetails() {
           <button
             type="button"
             onClick={() => setFollowupOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             aria-label="Schedule a follow-up task"
           >
             <Calendar className="w-4 h-4" />
@@ -954,13 +954,13 @@ export default function LeadDetails() {
                 setRecordingsRepFilter(null);
                 setIsRecordingsSidebarOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-violet-600/15 hover:bg-violet-600/25 text-violet-700 dark:text-violet-300 border border-violet-500/30 shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-300 border border-blue-500/30 shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
               aria-label="Open AI audio recordings and coaching analysis"
             >
-              <Mic className="w-4 h-4 text-violet-600" />
+              <Mic className="w-4 h-4 text-blue-600" />
               <span>Recordings & AI Analysis</span>
               {allLeadRecordings.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-violet-600 text-white text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-bold">
                   {allLeadRecordings.length}
                 </span>
               )}
@@ -1012,7 +1012,7 @@ export default function LeadDetails() {
           onClick={() => setActiveTab("overview")}
           className={`px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
             activeTab === "overview"
-              ? "border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-500/5 rounded-t-lg"
+              ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-500/5 rounded-t-lg"
               : "border-transparent text-brand-primary/70 hover:text-brand-primary"
           }`}
         >
@@ -1024,7 +1024,7 @@ export default function LeadDetails() {
           onClick={() => setActiveTab("history")}
           className={`px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
             activeTab === "history"
-              ? "border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-500/5 rounded-t-lg"
+              ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-500/5 rounded-t-lg"
               : "border-transparent text-brand-primary/70 hover:text-brand-primary"
           }`}
         >
@@ -1041,7 +1041,7 @@ export default function LeadDetails() {
           onClick={() => setActiveTab("update")}
           className={`px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
             activeTab === "update"
-              ? "border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-500/5 rounded-t-lg"
+              ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-500/5 rounded-t-lg"
               : "border-transparent text-brand-primary/70 hover:text-brand-primary"
           }`}
         >
@@ -1056,13 +1056,13 @@ export default function LeadDetails() {
           <div className="bg-brand-light border border-brand-secondary rounded-2xl p-5 shadow-xs">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-3 border-b border-brand-secondary/40">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <PhoneCall className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-brand-primary text-sm md:text-base flex items-center gap-2">
                     Sales Representatives Call Tracking
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
                       {totalCallCount} {totalCallCount === 1 ? "call" : "calls"}
                     </span>
                   </h3>
@@ -1095,11 +1095,11 @@ export default function LeadDetails() {
                   {repCallSummary.map((rep, idx) => (
                     <div
                       key={rep.salespersonId || rep.salespersonName || idx}
-                      className="p-3.5 rounded-xl bg-bg-main border border-brand-secondary/50 flex flex-col justify-between gap-3 hover:border-purple-500/30 transition-all shadow-2xs"
+                      className="p-3.5 rounded-xl bg-bg-main border border-brand-secondary/50 flex flex-col justify-between gap-3 hover:border-blue-500/30 transition-all shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                             {rep.salespersonName
                               ? rep.salespersonName.slice(0, 2).toUpperCase()
                               : "SR"}
@@ -1122,7 +1122,7 @@ export default function LeadDetails() {
 
                       <div className="pt-2 border-t border-brand-secondary/40 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-brand-primary/70 font-medium flex items-center gap-1">
-                          <Mic className="w-3 h-3 text-purple-500" />
+                          <Mic className="w-3 h-3 text-blue-500" />
                           {rep.recordingsCount} {rep.recordingsCount === 1 ? "recording" : "recordings"}
                         </span>
 
@@ -1143,7 +1143,7 @@ export default function LeadDetails() {
                               setRecordingsRepFilter(rep.salespersonId || rep.salespersonName);
                               setIsRecordingsSidebarOpen(true);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-colors cursor-pointer"
                           >
                             <FileAudio className="w-3 h-3" />
                             <span>Listen</span>
@@ -1158,11 +1158,11 @@ export default function LeadDetails() {
                 <div className="pt-4 border-t border-brand-secondary/40">
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                      <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       <h4 className="font-bold text-brand-primary text-xs md:text-sm">
                         Call History (Chronological)
                       </h4>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                         {callTimeline.length} {callTimeline.length === 1 ? "call" : "calls"}
                       </span>
                     </div>
@@ -1180,7 +1180,7 @@ export default function LeadDetails() {
                       return (
                         <div
                           key={call.id || call._id || `${call.calledAt}-${cIdx}`}
-                          className="p-3 rounded-xl bg-bg-main border border-brand-secondary/50 hover:border-purple-500/30 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
+                          className="p-3 rounded-xl bg-bg-main border border-brand-secondary/50 hover:border-blue-500/30 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {/* Call sequence index badge */}
@@ -1253,7 +1253,7 @@ export default function LeadDetails() {
                                 setRecordingsRepFilter(null);
                                 setIsRecordingsSidebarOpen(true);
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-colors cursor-pointer shrink-0 self-end sm:self-center"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/25 transition-colors cursor-pointer shrink-0 self-end sm:self-center"
                             >
                               <FileAudio className="w-3.5 h-3.5" />
                               <span>Listen Recording</span>
@@ -1272,7 +1272,7 @@ export default function LeadDetails() {
           <div className="bg-brand-light border border-brand-secondary rounded-2xl p-5 shadow-xs">
             <div className="flex justify-between items-center mb-3">
               <div className="flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-purple-600" />
+                <ClipboardList className="w-4 h-4 text-blue-600" />
                 <h3 className="font-bold text-brand-primary text-sm md:text-base">
                   Special Requirements & Internal Notes
                 </h3>
@@ -1337,15 +1337,15 @@ export default function LeadDetails() {
                 v !== null &&
                 v !== ""
             ) && (
-              <div className="bg-brand-light border border-purple-500/30 rounded-2xl shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-purple-500/20 bg-purple-500/5 flex items-center justify-between">
+              <div className="bg-brand-light border border-blue-500/30 rounded-2xl shadow-xs overflow-hidden">
+                <div className="p-4 border-b border-blue-500/20 bg-blue-500/5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-purple-600" />
-                    <h3 className="font-bold text-purple-600 text-sm md:text-base">
+                    <Sparkles className="w-4 h-4 text-blue-600" />
+                    <h3 className="font-bold text-blue-600 text-sm md:text-base">
                       AI Captured Lead Intelligence
                     </h3>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 border border-purple-500/25">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 border border-blue-500/25">
                     Extracted via WhatsApp
                   </span>
                 </div>
@@ -1353,11 +1353,11 @@ export default function LeadDetails() {
                 <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
                   {/* Service Intent */}
                   {(currentLead.aiQualification?.intent || currentLead.service) && (
-                    <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20">
-                      <span className="text-[10px] uppercase font-bold text-purple-600 block mb-1">
+                    <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                      <span className="text-[10px] uppercase font-bold text-blue-600 block mb-1">
                         Service Intent
                       </span>
-                      <span className="text-xs md:text-sm font-bold text-purple-700 dark:text-purple-300">
+                      <span className="text-xs md:text-sm font-bold text-blue-700 dark:text-blue-300">
                         {currentLead.service || currentLead.aiQualification?.intent}
                       </span>
                     </div>
@@ -1458,7 +1458,7 @@ export default function LeadDetails() {
                   onClick={() => setHistoryFilter("all")}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     historyFilter === "all"
-                      ? "bg-purple-600 text-white"
+                      ? "bg-blue-600 text-white"
                       : "text-brand-primary/70 hover:text-brand-primary"
                   }`}
                 >
@@ -1469,7 +1469,7 @@ export default function LeadDetails() {
                   onClick={() => setHistoryFilter("pending")}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     historyFilter === "pending"
-                      ? "bg-purple-600 text-white"
+                      ? "bg-blue-600 text-white"
                       : "text-brand-primary/70 hover:text-brand-primary"
                   }`}
                 >
@@ -1480,7 +1480,7 @@ export default function LeadDetails() {
                   onClick={() => setHistoryFilter("completed")}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     historyFilter === "completed"
-                      ? "bg-purple-600 text-white"
+                      ? "bg-blue-600 text-white"
                       : "text-brand-primary/70 hover:text-brand-primary"
                   }`}
                 >
@@ -1491,7 +1491,7 @@ export default function LeadDetails() {
               <button
                 type="button"
                 onClick={() => setFollowupOpen(true)}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
               >
                 + Schedule New
               </button>
@@ -1601,7 +1601,7 @@ export default function LeadDetails() {
                               </span>
                             )}
                             <span className="flex items-center gap-1">
-                              <User className="w-3.5 h-3.5 text-purple-500" />
+                              <User className="w-3.5 h-3.5 text-blue-500" />
                               By: {item.author}
                             </span>
                             <span>Recorded: {formatDateTime(item.createdAt)}</span>
@@ -1645,7 +1645,7 @@ export default function LeadDetails() {
                   onChange={(e) =>
                     setFormData({ ...formData, status: e.target.value })
                   }
-                  className="w-full bg-bg-main border border-brand-secondary rounded-xl p-2.5 text-xs md:text-sm text-brand-primary focus:outline-none focus:border-purple-500 cursor-pointer"
+                  className="w-full bg-bg-main border border-brand-secondary rounded-xl p-2.5 text-xs md:text-sm text-brand-primary focus:outline-none focus:border-blue-500 cursor-pointer"
                 >
                   <option value="New">New</option>
                   <option value="Follow Up">Follow Up</option>
@@ -1670,7 +1670,7 @@ export default function LeadDetails() {
                   onChange={(e) =>
                     setFormData({ ...formData, service: e.target.value })
                   }
-                  className="w-full bg-bg-main border border-brand-secondary rounded-xl p-2.5 text-xs md:text-sm text-brand-primary focus:outline-none focus:border-purple-500 cursor-pointer"
+                  className="w-full bg-bg-main border border-brand-secondary rounded-xl p-2.5 text-xs md:text-sm text-brand-primary focus:outline-none focus:border-blue-500 cursor-pointer"
                 >
                   {activeServices?.map((s) => (
                     <option key={s.code || s.id} value={s.code || s.name}>
@@ -1693,7 +1693,7 @@ export default function LeadDetails() {
                     id="update-lead-fwtype"
                     value={followupType}
                     onChange={(e) => setFollowupType(e.target.value)}
-                    className="w-full bg-bg-main border border-brand-secondary rounded-xl p-2.5 text-xs md:text-sm text-brand-primary focus:outline-none focus:border-purple-500 cursor-pointer"
+                    className="w-full bg-bg-main border border-brand-secondary rounded-xl p-2.5 text-xs md:text-sm text-brand-primary focus:outline-none focus:border-blue-500 cursor-pointer"
                   >
                     <option value="Call">Phone Call</option>
                     <option value="WhatsApp">WhatsApp Message</option>
@@ -1737,9 +1737,9 @@ export default function LeadDetails() {
                         importantLead: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer"
+                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
                   />
-                  <span className="text-xs md:text-sm font-bold text-brand-primary group-hover:text-purple-600 transition-colors">
+                  <span className="text-xs md:text-sm font-bold text-brand-primary group-hover:text-blue-600 transition-colors">
                     🔥 Mark as Important Hot Lead
                   </span>
                 </label>
@@ -1761,7 +1761,7 @@ export default function LeadDetails() {
                   onChange={(e) =>
                     setFormData({ ...formData, comments: e.target.value })
                   }
-                  className="w-full bg-bg-main border border-brand-secondary text-brand-primary text-xs md:text-sm rounded-xl p-3 focus:outline-none focus:border-purple-500 resize-y"
+                  className="w-full bg-bg-main border border-brand-secondary text-brand-primary text-xs md:text-sm rounded-xl p-3 focus:outline-none focus:border-blue-500 resize-y"
                 />
               </div>
 
@@ -1776,7 +1776,7 @@ export default function LeadDetails() {
                 <button
                   type="submit"
                   disabled={isSubmittingUpdate}
-                  className="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs md:text-sm rounded-xl transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs md:text-sm rounded-xl transition-colors cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   {isSubmittingUpdate ? "Saving..." : "Submit Updates"}
                 </button>
@@ -1920,7 +1920,7 @@ export default function LeadDetails() {
               <button
                 type="submit"
                 form="schedule-form"
-                className="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
               >
                 Schedule Task
               </button>

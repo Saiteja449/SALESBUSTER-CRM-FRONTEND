@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
 import {
@@ -32,6 +32,7 @@ import {
   FileText,
   CheckSquare,
   Loader2,
+  ChevronDown,
   ChevronRight,
   ChevronLeft,
   Play,
@@ -51,8 +52,6 @@ import {
   Lock,
   ExternalLink,
   Edit2,
-  Eye,
-  EyeOff,
   Key,
   FileJson,
   Code,
@@ -88,11 +87,11 @@ const STEPS = [
   },
   {
     id: 2,
-    title: "AI Connection & Quota",
-    shortTitle: "AI Connection",
-    subtitle: "Connect your Google Gemini API key and manage daily call quotas",
+    title: "AI Usage & Quota",
+    shortTitle: "AI Usage",
+    subtitle: "Review organization AI wallet activity and usage",
     icon: Bot,
-    description: "Provide an active Google Gemini API key to power WhatsApp automated replies, lead qualification, and call recording intelligence across your organization.",
+    description: "AI services are managed centrally. Review your organization's wallet activity and daily usage here.",
   },
   {
     id: 3,
@@ -143,6 +142,42 @@ const STEPS = [
     description: "Review your organization's subscription plan, allocated user seats, WhatsApp connection configuration, and daily usage statistics.",
   },
 ];
+
+const SETUP_PHASES = [
+  { id: "foundation", title: "Phase 1 · Business Foundation", description: "Set up your business profile, services, and lead qualification.", steps: [1, 3, 4] },
+  { id: "experience", title: "Phase 2 · AI & Customer Experience", description: "Review AI usage, configure customer messages, and add business knowledge.", steps: [2, 5, 6] },
+  { id: "launch", title: "Phase 3 · Launch", description: "Review, test, and activate your AI assistant.", steps: [7] },
+];
+const SETUP_ORDER = SETUP_PHASES.flatMap((phase) => phase.steps);
+
+function SetupStepTrigger({ step, status, expanded, onClick }) {
+  const StepIcon = step.icon;
+  const complete = status === "Completed";
+  const inProgress = status === "In progress";
+  return (
+    <button
+      type="button"
+      id={`setup-step-${step.id}`}
+      aria-expanded={expanded}
+      onClick={onClick}
+      className={`mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue ${
+        expanded
+          ? "border-blue-300 bg-blue-50/80"
+          : "border-slate-200 bg-white hover:border-blue-200 hover:bg-slate-50"
+      }`}
+    >
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${complete ? "bg-emerald-100 text-emerald-700" : inProgress ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"}`}>
+        {complete ? <CheckCircle2 size={17} aria-hidden="true" /> : <StepIcon size={16} aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-slate-900">{step.title}</span>
+        <span className="mt-0.5 block truncate text-xs text-slate-600">{step.subtitle}</span>
+      </span>
+      <span className={`inline-flex shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold sm:px-2.5 sm:text-[11px] ${complete ? "bg-emerald-100 text-emerald-800" : inProgress ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-600"}`}>{status}</span>
+      <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-slate-500 transition-transform ${expanded ? "rotate-180" : ""}`} />
+    </button>
+  );
+}
 
 
 
@@ -752,9 +787,10 @@ export default function OrganizationProfile() {
 
   const { openSupportModal } = useSupportModal();
 
-  // Primary Navigation: "wizard" | "billing"
+  // Primary Navigation: setup journey or integrations
   const [activeTab, setActiveTab] = useState("wizard");
   const [currentStep, setCurrentStep] = useState(1);
+  const [expandedStep, setExpandedStep] = useState(1);
   const openCheckout = (tab = "plans", selection = null) => {
     const navigationOptions = { state: buildCheckoutNavigationState(location) };
     if (tab === "addons") {
@@ -777,23 +813,6 @@ export default function OrganizationProfile() {
       navigationOptions
     );
   };
-  const stepperScrollRef = useRef(null);
-
-  useEffect(() => {
-    if (stepperScrollRef.current) {
-      const activeBtn = stepperScrollRef.current.querySelector(
-        '[aria-selected="true"]'
-      );
-      if (activeBtn) {
-        activeBtn.scrollIntoView({
-          behavior: "smooth",
-          block: "nearest",
-          inline: "center",
-        });
-      }
-    }
-  }, [currentStep]);
-
   // Data States
   const [orgData, setOrgData] = useState(cachedOrg || null);
   const [loading, setLoading] = useState(false);
@@ -843,10 +862,8 @@ export default function OrganizationProfile() {
   const [serviceFormError, setServiceFormError] = useState("");
   const [fieldFormError, setFieldFormError] = useState("");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [showApiKey, setShowApiKey] = useState(false);
   const [testingKey, setTestingKey] = useState(false);
   const [keyTestResult, setKeyTestResult] = useState(null);
-  const geminiKeyLooksValid = /^AIza[\w-]{10,}$/.test((aiSettings.geminiApiKey || "").trim());
   const [refreshingUsage, setRefreshingUsage] = useState(false);
   const [resetCountdown, setResetCountdown] = useState("");
   const [showEditLimitModal, setShowEditLimitModal] = useState(false);
@@ -1247,6 +1264,11 @@ export default function OrganizationProfile() {
 
       if (nextStep && nextStep <= STEPS.length) {
         setCurrentStep(nextStep);
+        if (nextStep === 8) {
+          setActiveTab("billing");
+        } else {
+          setExpandedStep(nextStep);
+        }
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     }
@@ -1872,14 +1894,6 @@ export default function OrganizationProfile() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!aiSettings.geminiApiKey?.trim()) {
-      alert(
-        "Please configure and save your Google Gemini API Key in Step 2 first. SalesBuster AI embeddings are required to index documents into Qdrant.",
-      );
-      e.target.value = "";
-      return;
-    }
-
     const formData = new FormData();
     formData.append("file", file);
 
@@ -2033,7 +2047,7 @@ export default function OrganizationProfile() {
     const walletBalance = Number(orgData?.aiWallet?.balanceInr ?? org?.aiWallet?.balanceInr ?? 0);
 
     return (
-      <div className="p-6 rounded-3xl bg-gradient-to-br from-bg-card via-bg-secondary/30 to-bg-card border border-border-main space-y-5 shadow-2xs animate-fadeIn">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 space-y-5 animate-fadeIn">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
@@ -2102,10 +2116,10 @@ export default function OrganizationProfile() {
     );
   };
 
-    const renderSubscriptionAndSeatsContent = () => (
-    <div className="space-y-6 animate-fadeIn">
+  const renderSubscriptionAndSeatsContent = () => (
+    <div className="space-y-5 animate-fadeIn">
       {/* ── Organization Identification & Validity ── */}
-      <div className="bg-bg-card border border-border-main rounded-3xl p-6 sm:p-8 shadow-xs">
+      <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/60 p-5 shadow-sm sm:p-7">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pilot-blue to-blue-700 text-white flex items-center justify-center font-black text-2xl shadow-sm shrink-0">
@@ -2143,7 +2157,7 @@ export default function OrganizationProfile() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 mt-6 border-t border-border-main text-xs">
+        <div className="grid grid-cols-1 gap-3 border-t border-blue-100 pt-5 mt-5 text-xs sm:grid-cols-3">
           <div className="flex items-center gap-2.5 text-text-secondary">
             <div className="p-2 rounded-xl bg-bg-secondary text-pilot-blue shrink-0">
               <Mail size={14} />
@@ -2172,9 +2186,9 @@ export default function OrganizationProfile() {
       </div>
 
       {/* ── Seat Utilization, Billing Model & WhatsApp Mode ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {/* Card 1: Seats */}
-        <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-main">
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-pilot-blue" />
@@ -2223,7 +2237,7 @@ export default function OrganizationProfile() {
         </div>
 
         {/* Card 2: Billing Model */}
-        <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-main">
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-pilot-blue" />
@@ -2303,7 +2317,7 @@ export default function OrganizationProfile() {
                 <button
                   type="button"
                   onClick={() => openCheckout("extra_reps")}
-                  className="py-2 px-3 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs transition-colors cursor-pointer"
+                  className="py-2 px-3 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 font-bold text-xs transition-colors cursor-pointer"
                   title="Purchase Additional Sales Rep Seats"
                 >
                   + Add Reps
@@ -2322,7 +2336,7 @@ export default function OrganizationProfile() {
         </div>
 
         {/* Card 3: WhatsApp Connection Mode */}
-        <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-main">
             <div className="flex items-center gap-2">
               <MessageCircle className="w-4 h-4 text-emerald-500" />
@@ -2363,7 +2377,7 @@ export default function OrganizationProfile() {
         </div>
 
         {/* Card 4: Organization Add-ons */}
-        <div className="bg-bg-card border border-border-main rounded-3xl p-6 shadow-xs space-y-4">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2 sm:p-6 xl:col-span-3">
           <div className="flex items-center justify-between pb-3 border-b border-border-main">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-pilot-blue" />
@@ -2478,10 +2492,80 @@ export default function OrganizationProfile() {
     </div>
   );
 
-  const activeStepObj = STEPS.find((s) => s.id === currentStep) || STEPS[0];
+  const stepCompletion = {
+    1: Boolean(aiSettings.companyName?.trim() && aiSettings.businessDescription?.trim() && aiSettings.agentPersona?.trim()),
+    2: Boolean(aiSettings.isAiConfigured),
+    3: Boolean(aiSettings.services?.some((service) => service.name?.trim() && (service.name !== DEFAULT_SERVICE_TEMPLATE.name || service.description !== DEFAULT_SERVICE_TEMPLATE.description))),
+    4: Boolean(aiSettings.qualificationFields?.some((field) => !DEFAULT_QUALIFICATION_FIELDS.some((defaultField) => defaultField.key === field.key && defaultField.label === field.label && defaultField.description === field.description))),
+    5: Boolean((aiSettings.welcomeMessageEnabled && aiSettings.welcomeTemplateName) || (aiSettings.missedCallMessageEnabled && aiSettings.missedCallTemplateName)),
+    6: Boolean(aiSettings.knowledgeDocs?.length),
+    7: Boolean(aiSettings.aiSetupCompletedAt || aiSettings.isAiConfigured),
+    8: Boolean((org.isTrial || org.subscriptionPlan) && totalSeats > 0 && !isExpired),
+  };
+  const completedStepCount = SETUP_ORDER.filter((stepId) => stepCompletion[stepId]).length;
+  const setupProgress = Math.round((completedStepCount / SETUP_ORDER.length) * 100);
+  const nextSetupStep = SETUP_ORDER.find((stepId) => !stepCompletion[stepId]) || 7;
+  const setupOrderIndex = SETUP_ORDER.indexOf(currentStep);
+  const previousSetupStep = SETUP_ORDER[setupOrderIndex - 1];
+  const followingSetupStep = SETUP_ORDER[setupOrderIndex + 1];
+  const statusForStep = (stepId) => stepCompletion[stepId]
+    ? "Completed"
+    : currentStep === stepId
+      ? "In progress"
+      : "Not started";
+  const selectSetupStep = (stepId, toggle = false) => {
+    if (stepId === 8) {
+      setCurrentStep(8);
+      setActiveTab("billing");
+      return;
+    }
+    setActiveTab("wizard");
+    if (toggle && expandedStep === stepId) {
+      setExpandedStep(null);
+      return;
+    }
+    setCurrentStep(stepId);
+    setExpandedStep(stepId);
+    window.setTimeout(() => {
+      document.getElementById(`setup-step-${stepId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 0);
+  };
+  const renderStepTrigger = (stepId) => {
+    const step = STEPS.find((item) => item.id === stepId);
+    if (!step) return null;
+    return <SetupStepTrigger key={stepId} step={step} status={statusForStep(stepId)} expanded={expandedStep === stepId} onClick={() => selectSetupStep(stepId, true)} />;
+  };
+  const renderPhaseHeading = (phase) => {
+    const done = phase.steps.filter((stepId) => stepCompletion[stepId]).length;
+    return (
+      <div className="mb-3 flex flex-col gap-2 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0"><span id={`phase-${phase.id}-heading`} className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">{phase.title}</span><p className="mt-2 text-xs leading-relaxed text-slate-600">{phase.description}</p></div>
+        <span className="shrink-0 text-xs font-medium text-slate-600"><span className="text-emerald-700">{done} of {phase.steps.length} complete</span></span>
+      </div>
+    );
+  };
+  const renderStepNavigation = () => (
+    <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between" aria-label={`Step ${currentStep} actions`}>
+      <p className="text-xs text-slate-600" aria-live="polite">
+        {aiSaving ? "Saving changes…" : saveToast || "Save your changes before continuing."}
+      </p>
+      <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+        <button type="button" onClick={() => previousSetupStep && selectSetupStep(previousSetupStep)} disabled={!previousSetupStep || aiSaving} className="inline-flex min-h-10 min-w-24 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+          <ChevronLeft size={16} aria-hidden="true" />Back
+        </button>
+        <button type="button" onClick={() => handleSaveStep()} disabled={aiSaving} className="inline-flex min-h-10 min-w-24 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50" title="Save changes without moving to the next step">
+          <Save size={15} aria-hidden="true" />{aiSaving ? "Saving…" : "Save"}
+        </button>
+        <button type="button" onClick={() => currentStep === 7 ? handleSaveStep(null, 8) : followingSetupStep && handleSaveStep(null, followingSetupStep)} disabled={aiSaving} className="inline-flex min-h-10 min-w-24 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+          Next<ChevronRight size={16} aria-hidden="true" />
+        </button>
+        {currentStep === 7 && <button type="button" onClick={handleFinishSetup} disabled={aiSaving} className="inline-flex min-h-10 min-w-44 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"><CheckCheck size={16} aria-hidden="true" />{aiSaving ? "Activating…" : "Finish & Activate AI"}</button>}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="w-full max-w-7xl mx-auto min-w-0 p-3.5 sm:p-6 lg:p-8 space-y-6">
+    <div className="w-full max-w-none mx-auto min-w-0 bg-slate-50 px-3.5 py-4 text-slate-900 sm:px-6 sm:py-6 lg:px-8">
       {/* ── Top Header with Brand Details & Clean Tab Switcher ───────────── */}
       <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs w-full min-w-0">
         <div className="flex flex-col 2xl:flex-row justify-between items-start 2xl:items-center gap-5">
@@ -2516,7 +2600,7 @@ export default function OrganizationProfile() {
                     className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 capitalize ${
                       org.isTrial
                         ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                        : "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                        : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
                     }`}
                   >
                     {org.isTrial ? "Free Trial" : `${org.subscriptionPlan} Plan`}
@@ -2530,71 +2614,12 @@ export default function OrganizationProfile() {
             </div>
           </div>
 
-          {/* Primary View Switcher Tabs */}
-          <div className="flex items-center p-1.5 bg-bg-secondary border border-border-main rounded-2xl gap-1.5 w-full 2xl:w-auto flex-wrap sm:flex-nowrap">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("wizard");
-                if (currentStep === 8) setCurrentStep(1);
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "wizard" && currentStep !== 8
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Bot size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">AI Setup Wizard</span>
-              <span className="hidden xl:inline text-[10px] opacity-80">(Steps 1–7)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("billing");
-                setCurrentStep(8);
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "billing" || currentStep === 8
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Building2 size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Subscription & Seats</span>
-              <span className="hidden xl:inline text-[10px] opacity-80">(Step 8)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("integrations");
-              }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "integrations"
-                  ? "bg-pilot-blue text-white shadow-sm"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-card/50"
-              }`}
-            >
-              <Globe size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Website & Webhooks</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                openSupportModal(
-                  "Book 1-on-1 Human Assistance & Consultation Session for AI Pilot Setup."
-                )
-              }
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-              title="Schedule a 1-on-1 support meeting via Calendly"
-            >
-              <Headphones size={15} className="shrink-0" />
-              <span className="whitespace-nowrap">Human Assistance</span>
-            </button>
-          </div>
+          <nav aria-label="Organization management" className="flex w-full flex-wrap items-center gap-2 2xl:w-auto">
+            <button type="button" onClick={() => { setActiveTab("wizard"); selectSetupStep(nextSetupStep); }} aria-current={activeTab === "wizard" && currentStep !== 8 ? "page" : undefined} className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue sm:flex-none ${activeTab === "wizard" && currentStep !== 8 ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}><Bot size={16} aria-hidden="true" />Setup journey</button>
+            <button type="button" onClick={() => setActiveTab("billing")} aria-current={activeTab === "billing" ? "page" : undefined} className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue sm:flex-none ${activeTab === "billing" ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}><CreditCard size={16} aria-hidden="true" />Subscription &amp; seats</button>
+            <button type="button" onClick={() => setActiveTab("integrations")} aria-current={activeTab === "integrations" ? "page" : undefined} className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue sm:flex-none ${activeTab === "integrations" ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}><Globe size={16} aria-hidden="true" />Website &amp; Webhooks</button>
+            <button type="button" onClick={() => openSupportModal("Book 1-on-1 Human Assistance & Consultation Session for AI Pilot Setup.")} title="Schedule a 1-on-1 support meeting via Calendly" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex-none"><Headphones size={16} aria-hidden="true" />Human assistance</button>
+          </nav>
         </div>
       </div>
 
@@ -2610,7 +2635,7 @@ export default function OrganizationProfile() {
             onClick={() => setSaveToast("")}
             aria-label="Dismiss save message"
             title="Dismiss message"
-            className="p-1 hover:bg-emerald-500/20 rounded-lg transition-colors shrink-0"
+            className="p-1 hover:bg-emerald-700/20 rounded-lg transition-colors shrink-0"
           >
             <X size={14} />
           </button>
@@ -2622,214 +2647,32 @@ export default function OrganizationProfile() {
       {/* ═════════════════════════════════════════════════════════════════════ */}
       {activeTab === "wizard" && (
         <div className="space-y-6 w-full min-w-0">
-          {/* ── AI DOCUMENT EXTRACTION & SETUP HERO GUIDE ────────────────────── */}
-          <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-r from-pilot-blue/15 via-indigo-600/10 to-bg-card border border-pilot-blue/30 shadow-sm relative overflow-hidden w-full min-w-0">
-            <div className="absolute top-0 right-0 -mt-8 -mr-8 w-44 h-44 bg-pilot-blue/10 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5 relative z-10 w-full min-w-0">
-              <div className="space-y-1.5 max-w-2xl min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-pilot-blue text-white shadow-xs shrink-0">
-                    <Sparkles size={11} className="animate-pulse" />
-                    AI Auto-Configuration Available
-                  </span>
-                  <span className="text-[11px] font-bold text-text-secondary">
-                    Extract from business documents in 60s
-                  </span>
-                </div>
-
-                <h3 className="text-base sm:text-lg font-black text-text-primary tracking-tight">
-                  Have a Company Brochure, Website, or Product Catalog?
-                </h3>
-
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  Use our specialized extraction system prompt with ChatGPT,
-                  Claude, or SalesBuster AI. Upload your business document, and it will
-                  generate your exact <strong>Catalog Services</strong> and{" "}
-                  <strong>Qualification Schema</strong> ready to paste into this
-                  dashboard.
-                </p>
+          <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="setup-progress-heading">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Organization setup</p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1"><h2 id="setup-progress-heading" className="text-lg font-bold text-slate-900">{completedStepCount} of {SETUP_ORDER.length} setup steps complete</h2><span className="text-sm font-medium text-slate-600">{setupProgress}%</span></div>
+                <p className="mt-1 text-sm text-slate-600" aria-live="polite">{loading ? "Refreshing your organization details…" : <>Continue with {STEPS.find((step) => step.id === nextSetupStep)?.title || "AI assistant review"} to move your setup forward.</>}</p>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Organization setup progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={setupProgress}><div className="h-full rounded-full bg-blue-600 transition-[width] duration-300" style={{ width: setupProgress + "%" }} /></div>
               </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap w-full xl:w-auto">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGuidanceTab("prompt");
-                    setShowAiGuidanceModal(true);
-                  }}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-black transition-all shadow-md shadow-pilot-blue/20 cursor-pointer group whitespace-nowrap"
-                >
-                  <Sparkles
-                    size={15}
-                    className="group-hover:rotate-12 transition-transform shrink-0"
-                  />
-                  <span>Document Extraction Guide</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCopyQuickPrompt}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 rounded-2xl bg-bg-card border border-border-main hover:border-pilot-blue/40 text-text-primary text-xs font-bold transition-all shadow-2xs cursor-pointer whitespace-nowrap"
-                  title="Copy the extraction prompt to clipboard directly"
-                >
-                  {copiedQuickPrompt ? (
-                    <>
-                      <Check size={14} className="text-emerald-500 shrink-0" />
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        Prompt Copied!
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} className="text-pilot-blue shrink-0" />
-                      <span>Copy System Prompt</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    openSupportModal(
-                      "Book 1-on-1 Human Assistance & Consultation Session for AI Pilot Setup."
-                    )
-                  }
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black transition-all shadow-md shadow-purple-600/20 cursor-pointer whitespace-nowrap"
-                  title="Schedule a 30-min strategy & onboarding call with our team"
-                >
-                  <Headphones size={15} className="shrink-0" />
-                  <span>Book Human Assistance</span>
-                </button>
+              <div className="flex flex-wrap gap-2 lg:justify-end">
+                <button type="button" onClick={() => selectSetupStep(nextSetupStep)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"><span>Continue setup</span><ArrowRight size={16} aria-hidden="true" /></button>
+                <button type="button" onClick={() => { setGuidanceTab("prompt"); setShowAiGuidanceModal(true); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><Sparkles size={15} aria-hidden="true" /><span>Document guide</span></button>
+                <button type="button" onClick={handleCopyQuickPrompt} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">{copiedQuickPrompt ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}<span>{copiedQuickPrompt ? "Prompt copied" : "Copy system prompt"}</span></button>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Stepper Progress Bar */}
-          <div className="bg-bg-card border border-border-main rounded-3xl p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 max-w-full overflow-hidden">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="font-black text-text-primary uppercase tracking-wider text-[11px]">
-                  Setup Progress: Step {currentStep} of {STEPS.length}
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pilot-blue/10 text-pilot-blue border border-pilot-blue/20">
-                  {Math.round(((currentStep - 1) / (STEPS.length - 1)) * 100)}% Complete
-                </span>
-              </div>
-              <span className="text-text-secondary text-[11px]">
-                {currentStep <= 7 ? "Click any step to review or update settings" : "Subscription & seat management"}
-              </span>
-            </div>
-
-            <div className="w-full bg-bg-secondary rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-pilot-blue h-1.5 rounded-full transition-all duration-300"
-                style={{ width: `${Math.max(12, Math.round((currentStep / STEPS.length) * 100))}%` }}
-              />
-            </div>
-
-            <div
-              ref={stepperScrollRef}
-              className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 w-full min-w-0 max-w-full scroll-smooth scrollbar-thin scrollbar-thumb-border-main scrollbar-track-transparent"
-              role="tablist"
-              aria-label="Setup steps"
-            >
-              {STEPS.map((step) => {
-                const StepIcon = step.icon;
-                const isCompleted = step.id < currentStep;
-                const isCurrent = step.id === currentStep;
-
-                return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isCurrent}
-                    aria-label={`Step ${step.id}: ${step.title}`}
-                    onClick={() => {
-                      if (step.id === 8) {
-                        setActiveTab("billing");
-                      } else if (activeTab === "billing") {
-                        setActiveTab("wizard");
-                      }
-                      setCurrentStep(step.id);
-                    }}
-                    className={`flex items-center gap-2 p-2 sm:px-3 sm:py-2.5 rounded-2xl transition-all text-left shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue ${
-                      isCurrent
-                        ? "bg-pilot-blue text-white shadow-md shadow-pilot-blue/20"
-                        : isCompleted
-                          ? "bg-bg-secondary text-text-primary hover:bg-bg-secondary/80"
-                          : "text-text-secondary/70 hover:text-text-primary hover:bg-bg-secondary/40"
-                    }`}
-                  >
-                    <div
-                      className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs shrink-0 transition-all ${
-                        isCurrent
-                          ? "bg-white/20 text-white"
-                          : isCompleted
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                            : "bg-bg-secondary border border-border-main text-text-secondary"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <Check size={14} />
-                      ) : (
-                        <StepIcon size={14} />
-                      )}
-                    </div>
-
-                    <div className="block">
-                      <div className="text-[9px] uppercase font-bold tracking-wider opacity-75">
-                        Step 0{step.id}
-                      </div>
-                      <div className="text-[11px] font-black tracking-tight whitespace-nowrap">
-                        {step.shortTitle}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Current Step Workspace Card */}
-          <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-8 shadow-xs space-y-7 w-full min-w-0 max-w-full overflow-hidden">
-            {/* Step Header & Template Picker */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-border-main">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-pilot-blue block">
-                  STEP {activeStepObj.id} OF {STEPS.length} &bull;{" "}
-                  {activeStepObj.subtitle}
-                </span>
-                <h2 className="text-xl font-black text-text-primary mt-1">
-                  {activeStepObj.title}
-                </h2>
-                <p className="text-xs text-text-secondary mt-1 max-w-xl leading-relaxed">
-                  {activeStepObj.description}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGuidanceTab("prompt");
-                    setShowAiGuidanceModal(true);
-                  }}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pilot-blue/15 to-indigo-600/15 border border-pilot-blue/30 text-pilot-blue text-xs font-bold hover:bg-pilot-blue/25 transition-all shadow-xs shrink-0 cursor-pointer"
-                  title="View document extraction guide & copy prompt for ChatGPT/Claude"
-                >
-                  <Sparkles size={14} className="text-pilot-blue" />
-                  <span>Document Extraction Guide</span>
-                </button>
-              </div>
-            </div>
-
-                        {/* ═════════════════════════════════════════════════════════════ */}
+          <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-6">
+            <div className="min-w-0 space-y-4">
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4" aria-labelledby="phase-foundation-heading">
+                {renderPhaseHeading(SETUP_PHASES[0])}
+                {renderStepTrigger(1)}
+            {/* ═════════════════════════════════════════════════════════════ */}
             {/* ── STEP 1: BUSINESS PROFILE ───────────────────────────────── */}
             {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 1 && (
-              <div className="space-y-6 animate-fadeIn">
+            {expandedStep === 1 && (
+              <div id="setup-step-content-1" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
                 {/* Step 1 Introduction & Organization Notice */}
                 <div className="p-4 sm:p-5 rounded-2xl bg-pilot-blue/10 border border-pilot-blue/20 text-xs text-text-primary flex items-start gap-3">
                   <Building2 size={18} className="text-pilot-blue shrink-0 mt-0.5" />
@@ -3001,35 +2844,16 @@ export default function OrganizationProfile() {
                     <strong>Organization-wide effect:</strong> These business profile details guide the AI across all customer WhatsApp conversations in your workspace.
                   </span>
                 </div>
+                {renderStepNavigation()}
               </div>
             )}
 
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {/* ── STEP 2: AI CONNECTION & QUOTA ─────────────────────────── */}
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 2 && (
-              <div className="space-y-6 animate-fadeIn">
-                {/* Organization-Wide Setting Notice */}
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-3">
-                  <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                  <div className="space-y-0.5">
-                    <span className="font-bold block text-sm">Platform-Managed AI Engine</span>
-                    <span className="text-[11px] opacity-90 leading-relaxed block">
-                      SalesBuster CRM serves all AI models directly—no custom API key is required. Usage is billed per token from your organization&apos;s AI Wallet.
-                    </span>
-                  </div>
-                </div>
-
-                {/* AI Wallet & Usage Monitor Card */}
-                {renderDailyAiUsageCard(true)}
-              </div>
-            )}
-
+                {renderStepTrigger(3)}
             {/* ═════════════════════════════════════════════════════════════ */}
             {/* ── STEP 3: PRODUCTS & SERVICES ────────────────────────────── */}
             {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 3 && (
-              <div className="space-y-6 animate-fadeIn">
+            {expandedStep === 3 && (
+              <div id="setup-step-content-3" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
                 {/* Step 3 Pro Guidance Callout */}
                 <div className="p-4 rounded-2xl bg-bg-secondary/40 border border-border-main flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="flex items-start gap-3">
@@ -3069,8 +2893,8 @@ export default function OrganizationProfile() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-bg-secondary border border-border-main shadow-2xs">
+                  <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-2 sm:justify-items-end">
+                    <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 shadow-sm sm:col-start-1">
                       <div className="flex flex-col text-left">
                         <span className="text-[11px] font-bold text-text-primary leading-tight">
                           Auto-Send Photos
@@ -3117,7 +2941,7 @@ export default function OrganizationProfile() {
                     <button
                       type="button"
                       onClick={openServicesImportModal}
-                      className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs font-bold hover:bg-bg-secondary/70 hover:border-pilot-blue/40 transition-all shadow-xs shrink-0 cursor-pointer"
+                      className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-50 sm:col-start-2"
                       title="Import products & services list from JSON structure"
                     >
                       <FileJson size={15} className="text-pilot-blue" />
@@ -3127,7 +2951,7 @@ export default function OrganizationProfile() {
                     <button
                       type="button"
                       onClick={handleOpenAddServiceModal}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-pilot-blue text-white text-xs font-bold hover:bg-pilot-blue-hover transition-all shadow-xs shrink-0 cursor-pointer"
+                      className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 sm:col-start-2"
                     >
                       <Plus size={15} />
                       <span>Add New Service</span>
@@ -3449,14 +3273,16 @@ export default function OrganizationProfile() {
                     </div>
                   </div>
                 )}
+                {renderStepNavigation()}
               </div>
             )}
 
+                {renderStepTrigger(4)}
             {/* ═════════════════════════════════════════════════════════════ */}
             {/* ── STEP 4: LEAD QUESTIONS & QUALIFICATION ─────────────────── */}
             {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 4 && (
-              <div className="space-y-6 animate-fadeIn">
+            {expandedStep === 4 && (
+              <div id="setup-step-content-4" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
                 {/* Step 4 Guidance Callout */}
                 <div className="p-4 rounded-2xl bg-bg-secondary/40 border border-border-main flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="flex items-start gap-3">
@@ -3787,14 +3613,38 @@ export default function OrganizationProfile() {
                     </div>
                   </div>
                 )}
+                {renderStepNavigation()}
               </div>
             )}
 
+              </section>
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4" aria-labelledby="phase-experience-heading">
+                {renderPhaseHeading(SETUP_PHASES[1])}
+                {renderStepTrigger(2)}
+            {/* ═════════════════════════════════════════════════════════════ */}
+            {/* ── STEP 2: AI CONNECTION & QUOTA ─────────────────────────── */}
+            {/* ═════════════════════════════════════════════════════════════ */}
+            {expandedStep === 2 && (
+              <div id="setup-step-content-2" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
+                <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
+                  <Sparkles size={18} className="mt-0.5 shrink-0 text-blue-700" aria-hidden="true" />
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">AI services are managed by SalesBuster</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">No organization API key is needed. Review wallet activity and daily usage below.</p>
+                  </div>
+                </div>
+
+                {/* AI Wallet & Usage Monitor Card */}
+                {renderDailyAiUsageCard(true)}
+                {renderStepNavigation()}
+              </div>
+            )}
+
+                {renderStepTrigger(5)}
             {/* ═════════════════════════════════════════════════════════════ */}
             {/* ── STEP 5: CUSTOMER MESSAGES & GREETINGS ─────────────────── */}
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 5 && (
-              <div className="space-y-5 animate-fadeIn">
+            {expandedStep === 5 && (
+              <div id="setup-step-content-5" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-5 animate-fadeIn">
                 <div className="p-6 rounded-2xl border border-border-main bg-bg-secondary/40">
                   <h3 className="text-sm font-black text-text-primary">WhatsApp automations</h3>
                   <p className="mt-2 text-xs leading-relaxed text-text-secondary">
@@ -3804,13 +3654,15 @@ export default function OrganizationProfile() {
                     Open WhatsApp Automations
                   </button>
                 </div>
+                {renderStepNavigation()}
               </div>
             )}
 
+                {renderStepTrigger(6)}
             {/* ── STEP 6: COMPANY KNOWLEDGE DOCUMENTS ────────────────────── */}
             {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 6 && (
-              <div className="space-y-6 animate-fadeIn">
+            {expandedStep === 6 && (
+              <div id="setup-step-content-6" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
                 {/* Knowledge Base Header Banner */}
                 <div className="p-5 rounded-2xl bg-bg-secondary/50 border border-border-main flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div className="space-y-1">
@@ -3928,14 +3780,19 @@ export default function OrganizationProfile() {
                     </div>
                   )}
                 </div>
+                {renderStepNavigation()}
               </div>
             )}
 
+              </section>
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4" aria-labelledby="phase-launch-heading">
+                {renderPhaseHeading(SETUP_PHASES[2])}
+                {renderStepTrigger(7)}
             {/* ═════════════════════════════════════════════════════════════ */}
             {/* ── STEP 7: REVIEW & TEST AI ASSISTANT ─────────────────────── */}
             {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 7 && (
-              <div className="space-y-6 animate-fadeIn">
+            {expandedStep === 7 && (
+              <div id="setup-step-content-7" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
                 {/* Pre-flight Requirement Verification Card */}
                 <div className="p-5 rounded-2xl border border-border-main bg-bg-secondary/40 space-y-3">
                   <div className="flex items-center justify-between">
@@ -3965,7 +3822,7 @@ export default function OrganizationProfile() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     {/* Item 1: Business Profile */}
                     <div
-                      onClick={() => !aiSettings.companyName?.trim() && setCurrentStep(1)}
+                      onClick={() => !aiSettings.companyName?.trim() && selectSetupStep(1)}
                       className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-all ${
                         aiSettings.companyName?.trim()
                           ? "bg-emerald-500/5 border-emerald-500/20"
@@ -4004,7 +3861,7 @@ export default function OrganizationProfile() {
 
                     {/* Item 3: Catalog Services */}
                     <div
-                      onClick={() => aiSettings.services?.length === 0 && setCurrentStep(3)}
+                      onClick={() => aiSettings.services?.length === 0 && selectSetupStep(3)}
                       className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-all ${
                         aiSettings.services?.length > 0
                           ? "bg-emerald-500/5 border-emerald-500/20"
@@ -4030,7 +3887,7 @@ export default function OrganizationProfile() {
 
                     {/* Item 4: Lead Questions */}
                     <div
-                      onClick={() => aiSettings.qualificationFields?.length === 0 && setCurrentStep(4)}
+                      onClick={() => aiSettings.qualificationFields?.length === 0 && selectSetupStep(4)}
                       className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-all ${
                         aiSettings.qualificationFields?.length > 0
                           ? "bg-emerald-500/5 border-emerald-500/20"
@@ -4163,106 +4020,45 @@ export default function OrganizationProfile() {
                     <span>Open AI Playground</span>
                   </button>
                 </div>
+                {renderStepNavigation()}
               </div>
             )}
 
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {/* ── STEP 8: SUBSCRIPTION & SEATS ───────────────────────────── */}
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {currentStep === 8 && (
-              <div className="space-y-6 animate-fadeIn">
-                <div className="p-4 rounded-2xl bg-pilot-blue/10 border border-pilot-blue/20 text-xs text-text-primary flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <Building2 size={16} className="text-pilot-blue shrink-0" />
-                    <span>
-                      <strong>Billing & Seat Management:</strong> Kept separate from AI configuration so licensing changes do not interrupt your assistant's setup.
-                    </span>
-                  </div>
-                </div>
-                {renderSubscriptionAndSeatsContent()}
-              </div>
-            )}
-
-            {/* ── Persistent Step Navigation Footer ───────────────────────── */}
-            <div className="sticky bottom-0 z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 py-3.5 sm:py-4 bg-bg-card/95 backdrop-blur border-t border-border-main flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 w-auto min-w-0">
-              <div className="flex items-center gap-2 text-xs text-text-secondary min-w-0" aria-live="polite">
-                {aiSaving ? (
-                  <><Loader2 size={14} className="animate-spin text-pilot-blue shrink-0" /><span>Saving changes…</span></>
-                ) : saveToast ? (
-                  <><Info size={14} className="text-pilot-blue shrink-0" /><span className="truncate">{saveToast}</span></>
-                ) : (
-                  <span className="truncate">Save to apply these settings across your organization.</span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap justify-between md:justify-end shrink-0">
-                {currentStep > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(currentStep - 1)}
-                    className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 rounded-xl border border-border-main text-xs font-bold text-text-secondary hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft size={16} className="shrink-0" />
-                    <span>Previous</span>
-                  </button>
-                ) : (
-                  <div />
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => handleSaveStep()}
-                  disabled={aiSaving}
-                  className="px-3.5 sm:px-4 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-xs font-bold text-text-primary hover:bg-bg-secondary/70 transition-colors cursor-pointer"
-                  title="Save changes to your organization without navigating to the next step"
-                >
-                  {aiSaving ? "Saving..." : "Save Draft"}
-                </button>
-
-                {currentStep < 7 ? (
-                  <button
-                    type="button"
-                    onClick={() => handleSaveStep(null, currentStep + 1)}
-                    disabled={aiSaving}
-                    className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-black transition-all shadow-sm shadow-pilot-blue/20 cursor-pointer"
-                  >
-                    <span>Save & Continue to Step {currentStep + 1}</span>
-                    <span className="hidden xl:inline font-normal opacity-85">({STEPS[currentStep]?.shortTitle || ""})</span>
-                    <ChevronRight size={16} className="shrink-0" />
-                  </button>
-                ) : currentStep === 7 ? (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStep(8)}
-                      className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-border-main text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer"
-                    >
-                      <span>Subscription & Seats</span>
-                      <ChevronRight size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleFinishSetup}
-                      disabled={aiSaving}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-sm cursor-pointer"
-                    >
-                      <CheckCheck size={16} />
-                      <span>
-                        {aiSaving ? "Activating..." : "Finish & Activate AI"}
-                      </span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(1)}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-                  >
-                    <span>Return to Step 1</span>
-                  </button>
-                )}
-              </div>
+            </section>
             </div>
+            <aside className="min-w-0 space-y-3 xl:sticky xl:top-20" aria-label="Organization setup summary">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="readiness-summary-heading">
+                <div className="flex items-start justify-between gap-3"><div><h2 id="readiness-summary-heading" className="text-base font-bold text-slate-900">AI Assistant Readiness</h2><p className="mt-1 text-xs text-slate-600">Setup progress and steps to launch.</p></div><Sparkles size={18} className="mt-0.5 shrink-0 text-blue-600" aria-hidden="true" /></div>
+                <div className="mt-3 space-y-1">
+                  {SETUP_ORDER.map((stepId) => { const step = STEPS.find((item) => item.id === stepId); const complete = stepCompletion[stepId]; return <button key={stepId} type="button" onClick={() => selectSetupStep(stepId)} className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-xs text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${complete ? "text-emerald-600" : "border border-slate-400 text-slate-400"}`}>{complete ? <CheckCircle2 size={15} aria-label="Complete" /> : <span className="sr-only">Not complete</span>}</span><span className="min-w-0 flex-1">{step?.title}</span><span className="sr-only">{complete ? "Completed" : statusForStep(stepId)}</span></button>; })}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="subscription-summary-heading">
+                <div className="flex items-center gap-2"><CreditCard size={18} className="text-blue-600" aria-hidden="true" /><h2 id="subscription-summary-heading" className="text-base font-bold text-slate-900">Subscription &amp; Seats</h2></div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"><span className="font-medium text-slate-600">Plan</span><span className="rounded-full bg-blue-50 px-2.5 py-1 font-semibold capitalize text-blue-800">{org.isTrial ? "Free trial" : org.subscriptionPlan || "Not set"}</span><span className={`rounded-full px-2.5 py-1 font-semibold ${isExpired ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{isExpired ? "Expired" : org.subscriptionPlan || org.isTrial ? "Active" : "Status unavailable"}</span></div>
+                <div className="mt-3 space-y-2 text-xs"><div className="flex justify-between gap-2"><span className="text-slate-600">Valid until</span><span className="font-medium text-slate-900">{org.subscriptionEndDate ? formatDate(org.subscriptionEndDate) : "Not set"}</span></div><div className="flex justify-between gap-2"><span className="text-slate-600">Representative seats</span><span className="font-medium text-slate-900">{usedSeats} used / {totalSeats} total</span></div></div>
+                <div className="mt-3 flex gap-2"><button type="button" onClick={() => setActiveTab("billing")} className="min-h-10 flex-1 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Review subscription</button><button type="button" onClick={() => navigate("/billing")} className="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Manage</button></div>
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="whatsapp-summary-heading">
+                <div className="flex items-center gap-2"><MessageCircle size={18} className="text-emerald-600" aria-hidden="true" /><h2 id="whatsapp-summary-heading" className="text-base font-bold text-slate-900">WhatsApp Connection</h2></div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">{org.whatsappLineLimit ? `${org.whatsappLineLimit} connection line${org.whatsappLineLimit === 1 ? "" : "s"} allowed on this organization.` : "Manage WhatsApp numbers and connection status in Channels."}</p>
+                <button type="button" onClick={() => navigate("/channels")} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Open Channels<ArrowRight size={14} aria-hidden="true" /></button>
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="knowledge-summary-heading">
+                <div className="flex items-center gap-2"><BookOpen size={18} className="text-blue-600" aria-hidden="true" /><h2 id="knowledge-summary-heading" className="text-base font-bold text-slate-900">Knowledge Documents</h2></div>
+                <p className="mt-2 text-xs text-slate-600">{aiSettings.knowledgeDocs?.length || 0} document{aiSettings.knowledgeDocs?.length === 1 ? "" : "s"} uploaded</p>
+                <button type="button" onClick={() => selectSetupStep(6)} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Manage documents<ArrowRight size={14} aria-hidden="true" /></button>
+              </section>
+
+              <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4" aria-labelledby="setup-help-heading">
+                <div className="flex items-center gap-2"><Headphones size={18} className="text-blue-700" aria-hidden="true" /><h2 id="setup-help-heading" className="text-base font-bold text-slate-900">Need help?</h2></div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">Get help with setup, integrations, or your account.</p>
+                <button type="button" onClick={() => openSupportModal("Book 1-on-1 Human Assistance & Consultation Session for AI Pilot Setup.")} className="mt-3 min-h-10 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Contact support</button>
+              </section>
+            </aside>
           </div>
 
           {/* ── 1. DEDICATED SERVICES CATALOG JSON IMPORT MODAL ────────── */}
@@ -4491,7 +4287,7 @@ export default function OrganizationProfile() {
                 {/* Modal Header */}
                 <div className="flex justify-between items-start pb-3 border-b border-border-main shrink-0">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
                       <ListFilter size={20} />
                     </div>
                     <div>
@@ -4499,7 +4295,7 @@ export default function OrganizationProfile() {
                         <h3 className="text-sm font-black text-text-primary">
                           Import Qualification Schema (JSON)
                         </h3>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20">
                           Step 3 Schema
                         </span>
                       </div>
@@ -4731,7 +4527,7 @@ export default function OrganizationProfile() {
                 {/* ── MODAL HEADER ──────────────────────────────────────────────── */}
                 <div className="flex items-center justify-between p-5 sm:p-6 border-b border-border-main/70 shrink-0 bg-white dark:bg-bg-card">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/10 to-indigo-500/15 border border-pilot-blue/20 text-pilot-blue flex items-center justify-center shadow-xs shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/10 to-blue-500/15 border border-pilot-blue/20 text-pilot-blue flex items-center justify-center shadow-xs shrink-0">
                       <Sparkles size={22} className="text-pilot-blue" />
                     </div>
                     <div className="min-w-0">
@@ -5120,7 +4916,7 @@ export default function OrganizationProfile() {
                 {activationResultModal.success ? (
                   <>
                     {/* Success Icon */}
-                    <div className="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/10">
+                    <div className="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-emerald-500/20 to-blue-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/10">
                       <CheckCircle2
                         size={36}
                         className="text-emerald-500 animate-pulse"
@@ -5251,7 +5047,7 @@ export default function OrganizationProfile() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setCurrentStep(err.step);
+                                    selectSetupStep(err.step);
                                     setActivationResultModal(null);
                                   }}
                                   className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 font-bold text-[10px] transition-colors shrink-0 cursor-pointer"
@@ -5282,7 +5078,7 @@ export default function OrganizationProfile() {
                                 (e) => e.step,
                               )?.step;
                             if (firstMissingStep)
-                              setCurrentStep(firstMissingStep);
+                              selectSetupStep(firstMissingStep);
                             setActivationResultModal(null);
                           }}
                           className="flex-1 py-2.5 px-4 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
@@ -5306,9 +5102,18 @@ export default function OrganizationProfile() {
         </div>
       )}
       {activeTab === "billing" && (
-        <div className="space-y-6 animate-fadeIn">
-          {renderSubscriptionAndSeatsContent()}
-        </div>
+        <main className="mt-5 w-full min-w-0 space-y-4 animate-fadeIn" aria-labelledby="subscription-page-heading">
+          <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><CreditCard size={19} aria-hidden="true" /></span>
+              <div><h2 id="subscription-page-heading" className="text-lg font-bold text-slate-900">Subscription &amp; Seats</h2><p className="mt-1 text-sm text-slate-600">Manage plan validity, representative seats, WhatsApp configuration, and daily usage.</p></div>
+            </div>
+            <button type="button" onClick={() => selectSetupStep(7)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><ChevronLeft size={16} aria-hidden="true" />Back to setup</button>
+          </section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            {renderSubscriptionAndSeatsContent()}
+          </section>
+        </main>
       )}
       {activeTab === "integrations" && (
         <div className="space-y-6 animate-fadeIn w-full min-w-0">
@@ -5473,7 +5278,7 @@ export default function OrganizationProfile() {
                     <div className="p-4 rounded-2xl bg-bg-secondary/40 border border-border-main space-y-2.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-lg bg-violet-500/10 text-violet-500 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
                             <Phone size={15} />
                           </div>
                           <div>
@@ -5494,7 +5299,7 @@ export default function OrganizationProfile() {
                                 calls: Math.max(0, parseInt(e.target.value, 10) || 0),
                               }))
                             }
-                            className="w-20 text-center bg-bg-card border border-border-main text-text-primary font-mono font-bold text-sm rounded-xl py-1 px-2 focus:border-violet-500 outline-none"
+                            className="w-20 text-center bg-bg-card border border-border-main text-text-primary font-mono font-bold text-sm rounded-xl py-1 px-2 focus:border-blue-500 outline-none"
                           />
                           <span className="text-[10px] text-text-secondary font-bold">calls</span>
                         </div>

@@ -250,11 +250,11 @@ export default function SupportCenter() {
   const openTicketsCount = tickets.filter((t) => t.status === "open" || t.status === "in_progress").length;
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto p-3 sm:p-5 lg:p-6 space-y-4">
       {/* Top Header Card */}
-      <div className="bg-bg-card border border-border-main rounded-2xl p-5 md:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-bg-card border border-border-main rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/25 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
             <LifeBuoy className="w-6 h-6" />
           </div>
           <div>
@@ -262,7 +262,7 @@ export default function SupportCenter() {
               <h1 className="text-xl md:text-2xl font-extrabold text-text-primary tracking-tight">
                 Support & Help Center
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                 24/7 AI & Engineering Support
               </span>
@@ -288,21 +288,23 @@ export default function SupportCenter() {
               Avg Response
             </span>
             <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
-              Instant (AI)
+              —
             </span>
           </div>
         </div>
       </div>
 
       {/* Tabs Navigation Bar */}
-      <div className="flex items-center gap-2 border-b border-border-main pb-2 overflow-x-auto">
+      <div role="tablist" aria-label="Support options" className="flex items-center gap-1.5 rounded-2xl border border-border-main bg-bg-secondary/30 p-1.5 overflow-x-auto">
         {/* Tab 1: Instant Support (AI) */}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "instant_ai"}
           onClick={() => handleTabChange("instant_ai")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "instant_ai"
-              ? "bg-purple-600 text-white shadow-xs"
+              ? "bg-blue-600 text-white shadow-xs"
               : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
           }`}
         >
@@ -314,10 +316,12 @@ export default function SupportCenter() {
         {/* Tab 2: Report an Issue */}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "report_issue"}
           onClick={() => handleTabChange("report_issue")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "report_issue"
-              ? "bg-purple-600 text-white shadow-xs"
+              ? "bg-blue-600 text-white shadow-xs"
               : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
           }`}
         >
@@ -329,10 +333,12 @@ export default function SupportCenter() {
         {/* Tab 3: My Tickets Tracker */}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "my_tickets"}
           onClick={() => handleTabChange("my_tickets")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "my_tickets"
-              ? "bg-purple-600 text-white shadow-xs"
+              ? "bg-blue-600 text-white shadow-xs"
               : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
           }`}
         >
@@ -354,10 +360,12 @@ export default function SupportCenter() {
         {/* Tab 4: 1-on-1 Consultation */}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "consultation"}
           onClick={() => handleTabChange("consultation")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "consultation"
-              ? "bg-purple-600 text-white shadow-xs"
+              ? "bg-blue-600 text-white shadow-xs"
               : "bg-bg-card border border-border-main text-text-secondary hover:text-text-primary hover:bg-bg-secondary/40"
           }`}
         >
@@ -370,11 +378,12 @@ export default function SupportCenter() {
       {/* TAB 1: INSTANT SUPPORT (AI HELP) */}
       {/* ========================================================================= */}
       {activeTab === "instant_ai" && (
-        <div className="bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden flex flex-col h-[720px] max-h-[80vh]">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(320px,0.9fr)] items-start gap-4">
+        <div className="bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden flex flex-col min-h-[540px] h-[min(700px,75vh)]">
           {/* AI Status Banner */}
-          <div className="px-5 py-3 border-b border-border-main bg-gradient-to-r from-bg-card via-purple-500/5 to-bg-card flex items-center justify-between gap-4">
+          <div className="px-5 py-3 border-b border-border-main bg-gradient-to-r from-bg-card via-blue-500/5 to-bg-card flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-xs text-text-secondary">
-              <Bot className="w-4 h-4 text-purple-500" />
+              <Bot className="w-4 h-4 text-blue-500" />
               <span>
                 Connected to <strong>SalesBuster Knowledge Base</strong> (WhatsApp Coexistence, Call Sync, Leads & Setup).
               </span>
@@ -382,7 +391,7 @@ export default function SupportCenter() {
             <button
               type="button"
               onClick={() => handleTabChange("report_issue")}
-              className="text-xs text-purple-600 dark:text-purple-400 font-semibold hover:underline flex items-center gap-1"
+              className="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1"
             >
               Need human engineers? Raise Ticket &rarr;
             </button>
@@ -407,7 +416,7 @@ export default function SupportCenter() {
                   }`}
                 >
                   {isAssistant && (
-                    <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                       <Bot className="w-5 h-5" />
                     </div>
                   )}
@@ -415,7 +424,7 @@ export default function SupportCenter() {
                     className={`max-w-[85%] md:max-w-[75%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
                       isAssistant
                         ? "bg-bg-secondary/40 border border-border-main text-text-primary shadow-xs"
-                        : "bg-purple-600 text-white rounded-br-xs shadow-xs"
+                        : "bg-blue-600 text-white rounded-br-xs shadow-xs"
                     }`}
                   >
                     <div className="whitespace-pre-wrap">{msg.content}</div>
@@ -426,7 +435,7 @@ export default function SupportCenter() {
                         <button
                           type="button"
                           onClick={handleMarkResolved}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-700/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Issue Resolved
@@ -448,11 +457,11 @@ export default function SupportCenter() {
 
             {isAiLoading && (
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
                   <Bot className="w-5 h-5" />
                 </div>
                 <div className="bg-bg-secondary/40 border border-border-main rounded-2xl px-4 py-2.5 text-xs text-text-secondary flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                   Analyzing CRM knowledge base...
                 </div>
               </div>
@@ -487,18 +496,51 @@ export default function SupportCenter() {
               onKeyDown={(e) => e.key === "Enter" && handleSendAiMessage()}
               placeholder="Ask anything about WhatsApp pairing, call recordings, leads, setup..."
               disabled={isAiLoading}
-              className="flex-1 bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-3 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-purple-500"
+              className="flex-1 bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-3 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-blue-500"
             />
             <button
               type="button"
               onClick={() => handleSendAiMessage()}
               disabled={!chatInput.trim() || isAiLoading}
-              className="px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-40 transition-all cursor-pointer font-semibold flex items-center gap-2 shadow-xs"
+              className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 transition-all cursor-pointer font-semibold flex items-center gap-2 shadow-xs"
             >
               <Send className="w-4 h-4" />
               <span className="hidden sm:inline">Send</span>
             </button>
           </div>
+        </div>
+        <aside className="space-y-4">
+          <section className="bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden">
+            <div className="flex items-center gap-2.5 border-b border-border-main bg-bg-secondary/20 px-4 py-3">
+              <AlertCircle className="h-4 w-4 text-blue-600" aria-hidden="true" />
+              <div className="min-w-0"><h2 className="text-sm font-bold text-text-primary">Report an Issue</h2><p className="text-[11px] text-text-secondary">Human support</p></div>
+              <button type="button" onClick={() => handleTabChange("report_issue")} className="ml-auto rounded text-xs font-semibold text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Full form</button>
+            </div>
+            {ticketSuccess ? (
+              <div className="p-4" role="status"><p className="text-sm font-semibold text-emerald-700">Ticket {ticketSuccess.ticketNumber} was submitted.</p><p className="mt-1 text-xs text-text-secondary">Opening your ticket list…</p></div>
+            ) : (
+              <form onSubmit={handleSubmitTicket} className="space-y-3 p-4">
+                <div><label htmlFor="support-inline-subject" className="mb-1 block text-xs font-semibold text-text-primary">Subject <span className="text-red-500">*</span></label><input id="support-inline-subject" required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Briefly describe the issue" className="w-full rounded-lg border border-border-main bg-bg-card px-3 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" /></div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div><label htmlFor="support-inline-category" className="mb-1 block text-xs font-semibold text-text-primary">Category</label><select id="support-inline-category" value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-lg border border-border-main bg-bg-card px-2.5 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">{CATEGORIES.map((cat) => <option key={cat.id} value={cat.id}>{cat.label}</option>)}</select></div>
+                  <div><label htmlFor="support-inline-priority" className="mb-1 block text-xs font-semibold text-text-primary">Priority</label><select id="support-inline-priority" value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full rounded-lg border border-border-main bg-bg-card px-2.5 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+                </div>
+                <div><label htmlFor="support-inline-description" className="mb-1 block text-xs font-semibold text-text-primary">Detailed explanation <span className="text-red-500">*</span></label><textarea id="support-inline-description" required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What happened? Include any error message." className="w-full resize-y rounded-lg border border-border-main bg-bg-card px-3 py-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" /></div>
+                {handoffData?.aiChatHistory?.length > 0 && <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-800 dark:text-emerald-300">AI troubleshooting transcript will be attached to this ticket.</p>}
+                <button type="submit" disabled={isSubmittingTicket} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">{isSubmittingTicket ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Ticket className="h-3.5 w-3.5" />}{isSubmittingTicket ? "Submitting…" : "Submit Ticket"}</button>
+              </form>
+            )}
+          </section>
+
+          <section className="bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-border-main bg-bg-secondary/20 px-4 py-3"><div className="flex items-center gap-2"><Ticket className="h-4 w-4 text-blue-600" aria-hidden="true" /><h2 className="text-sm font-bold text-text-primary">My Tickets <span className="text-text-secondary">({tickets.length})</span></h2></div><button type="button" onClick={() => handleTabChange("my_tickets")} className="rounded text-xs font-semibold text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">View all <span aria-hidden="true">→</span></button></div>
+            <div className="divide-y divide-border-main/70 px-4">
+              {isLoadingTickets ? <p className="py-4 text-xs text-text-secondary">Loading tickets…</p> : tickets.length === 0 ? <p className="py-4 text-xs text-text-secondary">No tickets yet. Submit an issue if you need help.</p> : tickets.slice(0, 3).map((ticket) => <button type="button" key={ticket._id} onClick={() => { setSelectedTicketId(ticket._id); handleTabChange("my_tickets"); }} className="flex w-full items-center gap-3 py-3 text-left hover:bg-bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-text-primary">{ticket.subject}</span><span className="mt-0.5 block text-[10px] text-text-secondary">{ticket.ticketNumber} · {new Date(ticket.createdAt).toLocaleDateString()}</span></span><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${ticket.status === "open" ? "bg-emerald-500/10 text-emerald-700" : ticket.status === "in_progress" ? "bg-amber-500/10 text-amber-700" : "bg-bg-secondary text-text-secondary"}`}>{ticket.status?.replace("_", " ")}</span></button>)}
+            </div>
+          </section>
+
+          <section className="flex items-center gap-3 rounded-2xl border border-border-main bg-bg-card p-4 shadow-xs"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700"><Headphones className="h-5 w-5" aria-hidden="true" /></div><div className="min-w-0 flex-1"><h2 className="text-sm font-bold text-text-primary">Book a consultation</h2><p className="mt-0.5 text-xs text-text-secondary">Get one-on-one setup and workflow help.</p></div><button type="button" onClick={() => handleTabChange("consultation")} className="shrink-0 rounded-lg border border-blue-300 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Book</button></section>
+        </aside>
         </div>
       )}
 
@@ -519,7 +561,7 @@ export default function SupportCenter() {
                 Ticket <strong>{ticketSuccess.ticketNumber}</strong> has been logged. Our engineering
                 team will review your issue and attached conversation history immediately.
               </p>
-              <div className="pt-2 text-xs text-purple-600 font-semibold animate-pulse">
+              <div className="pt-2 text-xs text-blue-600 font-semibold animate-pulse">
                 Redirecting to My Tickets...
               </div>
             </div>
@@ -555,7 +597,7 @@ export default function SupportCenter() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="e.g. WhatsApp pairing code expired repeatedly"
-                  className="w-full bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-purple-500"
+                  className="w-full bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
@@ -567,7 +609,7 @@ export default function SupportCenter() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-purple-500"
+                    className="w-full bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -584,7 +626,7 @@ export default function SupportCenter() {
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
-                    className="w-full bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-purple-500"
+                    className="w-full bg-bg-secondary/40 border border-border-main rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                   >
                     <option value="low">Low (General question)</option>
                     <option value="medium">Medium (Standard issue)</option>
@@ -604,7 +646,7 @@ export default function SupportCenter() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Provide any additional details or error messages encountered..."
-                  className="w-full bg-bg-secondary/40 border border-border-main rounded-xl p-4 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-purple-500"
+                  className="w-full bg-bg-secondary/40 border border-border-main rounded-xl p-4 text-xs sm:text-sm text-text-primary focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
@@ -632,7 +674,7 @@ export default function SupportCenter() {
                 <button
                   type="submit"
                   disabled={isSubmittingTicket}
-                  className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   {isSubmittingTicket ? "Submitting Ticket..." : "Submit Support Ticket"}
                 </button>
@@ -656,7 +698,7 @@ export default function SupportCenter() {
                   onClick={() => setTicketFilter(st)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
                     ticketFilter === st
-                      ? "bg-purple-600 text-white"
+                      ? "bg-blue-600 text-white"
                       : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
                   }`}
                 >
@@ -690,7 +732,7 @@ export default function SupportCenter() {
                 <button
                   type="button"
                   onClick={() => handleTabChange("report_issue")}
-                  className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700"
+                  className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
                 >
                   Create First Ticket
                 </button>
@@ -704,14 +746,14 @@ export default function SupportCenter() {
                       key={t._id}
                       className={`p-4 sm:p-5 rounded-xl border transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-purple-500/5 border-purple-500/40 shadow-xs"
-                          : "bg-bg-secondary/20 border-border-main hover:border-purple-500/30"
+                          ? "bg-blue-500/5 border-blue-500/40 shadow-xs"
+                          : "bg-bg-secondary/20 border-border-main hover:border-blue-500/30"
                       }`}
                       onClick={() => setSelectedTicketId(isSelected ? null : t._id)}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-md">
+                          <span className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md">
                             {t.ticketNumber}
                           </span>
                           <span className="text-sm font-bold text-text-primary">{t.subject}</span>
@@ -821,7 +863,7 @@ export default function SupportCenter() {
               )}&email=${encodeURIComponent(currentUser?.email || organization?.email || "")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs"
             >
               <span>Open in New Tab</span>
               <ExternalLink className="w-3.5 h-3.5" />

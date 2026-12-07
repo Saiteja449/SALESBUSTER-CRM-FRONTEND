@@ -222,7 +222,7 @@ export default function CampaignDetails() {
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-400 text-xs animate-pulse">
-        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-purple-600" />
+        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
         <span>Loading campaign details...</span>
       </div>
     );
@@ -241,7 +241,7 @@ export default function CampaignDetails() {
         <button
           type="button"
           onClick={() => navigate("/whatsapp/campaigns")}
-          className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white cursor-pointer"
+          className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
         >
           Back to Campaigns
         </button>
@@ -276,7 +276,7 @@ export default function CampaignDetails() {
                 campaign.status === "Running"
                   ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                   : campaign.status === "Scheduled"
-                  ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30"
+                  ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30"
                   : campaign.status === "Completed"
                   ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                   : campaign.status === "Paused"
@@ -288,7 +288,7 @@ export default function CampaignDetails() {
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
               )}
               {campaign.status === "Scheduled" && (
-                <Calendar className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+                <Calendar className="w-3 h-3 text-blue-600 dark:text-blue-400" />
               )}
               <span>{campaign.status}</span>
             </span>
@@ -309,7 +309,7 @@ export default function CampaignDetails() {
                 type="button"
                 disabled={actionLoading}
                 onClick={handleStart}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Run Now (Bypass Schedule)</span>
@@ -406,16 +406,16 @@ export default function CampaignDetails() {
 
       {/* Scheduled Campaign Information Card */}
       {campaign.status === "Scheduled" && (
-        <div className="p-5 rounded-2xl bg-gradient-to-r from-purple-500/10 via-blue-500/5 to-transparent border border-purple-500/30 space-y-3">
+        <div className="p-5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-blue-500/5 to-transparent border border-blue-500/30 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <span>Scheduled Broadcast Automation</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-700 dark:text-blue-300">
                     {campaign.scheduleType === "recurring"
                       ? "Recurring Schedule"
                       : campaign.scheduleType === "specific_dates"
@@ -434,14 +434,14 @@ export default function CampaignDetails() {
             </div>
 
             {campaign.recurringSchedule?.nextRunAt && (
-              <div className="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold shrink-0 self-start sm:self-auto shadow-xs flex items-center gap-1.5">
+              <div className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0 self-start sm:self-auto shadow-xs flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
                 <span>Next Run: {new Date(campaign.recurringSchedule.nextRunAt).toLocaleString()}</span>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-purple-500/20 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-blue-500/20 text-xs">
             <div>
               <span className="text-slate-400 text-[10px] uppercase font-bold block mb-0.5">
                 Target Lead Status
@@ -485,7 +485,7 @@ export default function CampaignDetails() {
             <span className="font-bold text-slate-900 dark:text-white">
               Dispatch Progress: {sent} / {campaign.totalRecipients} Messages
             </span>
-            <span className="font-black text-purple-600 dark:text-purple-400">
+            <span className="font-black text-blue-600 dark:text-blue-400">
               {percent}%
             </span>
           </div>
@@ -494,7 +494,7 @@ export default function CampaignDetails() {
               className={`h-full transition-all duration-500 ${
                 campaign.status === "Completed"
                   ? "bg-emerald-500"
-                  : "bg-gradient-to-r from-purple-500 via-indigo-500 to-blue-500"
+                  : "bg-gradient-to-r from-blue-500 via-blue-500 to-blue-500"
               }`}
               style={{ width: `${percent}%` }}
             />
@@ -523,14 +523,14 @@ export default function CampaignDetails() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-800/60">
-            <div className="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400 mb-1 flex items-center gap-1">
+          <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/60">
+            <div className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 mb-1 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               <span>Delivered</span>
             </div>
-            <div className="text-xl font-black text-indigo-700 dark:text-indigo-300 flex items-baseline justify-between">
+            <div className="text-xl font-black text-blue-700 dark:text-blue-300 flex items-baseline justify-between">
               <span>{campaign.deliveredCount || 0}</span>
-              <span className="text-xs font-semibold text-indigo-500">
+              <span className="text-xs font-semibold text-blue-500">
                 {analytics?.deliveryRate || 0}%
               </span>
             </div>
@@ -596,7 +596,7 @@ export default function CampaignDetails() {
         {/* Table Header Controls */}
         <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-4 h-4 text-purple-500" />
+            <Users className="w-4 h-4 text-blue-500" />
             <span>Recipients Dispatch Log</span>
           </h3>
 
@@ -679,7 +679,7 @@ export default function CampaignDetails() {
                           r.status === "Read"
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                             : r.status === "Delivered"
-                            ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"
+                            ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                             : r.status === "Sent"
                             ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                             : r.status === "Failed"
@@ -780,7 +780,7 @@ export default function CampaignDetails() {
       {showRetryModal && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
               <RotateCcw className="w-6 h-6" />
             </div>
             <div className="text-center">
@@ -803,7 +803,7 @@ export default function CampaignDetails() {
                 type="button"
                 onClick={handleRetryFailed}
                 disabled={actionLoading}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Retry Failed</span>

@@ -15,7 +15,15 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
   const [searchParams] = useSearchParams();
   const { fetchOrganization } = useAuth();
   const backPath = resolveCheckoutBackPath(location.state);
-  const backLabel = backPath === "/billing" ? "Back to Billing & Plans" : "Back";
+  const backLabel = backPath.startsWith("/performance")
+    ? "Back to Team Performance"
+    : location.state?.checkoutSource === "addons"
+    ? "Back to Add-ons"
+    : backPath.startsWith("/billing/addons")
+    ? "Back to Add-ons"
+    : backPath === "/billing"
+    ? "Back to Billing & Plans"
+    : "Back";
 
   const tabParam = searchParams.get("tab");
   const addonParam = searchParams.get("addon");
@@ -28,21 +36,22 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
   const headerMeta = {
     plans: {
       icon: Zap,
-      title: "Choose or Renew a Plan",
+      title: "Choose or Extend Plan",
       subtitle:
-        "Select a quarterly or yearly plan and optionally add extra sales rep seats.",
+        "Follow the steps below to select your plan, optional add-ons, and seats.",
     },
     addons: {
       icon: Sparkles,
-      title: "Features & Modular Add-ons",
-      subtitle:
-        "Unlock WhatsApp Campaigns, AI BI Analyst, Target Intelligence, or Instagram Automation.",
+      title: addonParam ? "Buy Add-on" : "Features & Modular Add-ons",
+      subtitle: addonParam
+        ? "Complete the purchase for the selected add-on."
+        : "Unlock supported features for your organization.",
     },
     extra_reps: {
       icon: Users,
-      title: "Add Sales Representative Seats",
+      title: "Add Sales Rep Seats",
       subtitle:
-        "Expand your team capacity with additional seats aligned to your current billing cycle.",
+        "Increase your sales team capacity by adding more sales rep seats.",
     },
   }[resolvedTab] || {
     icon: CreditCard,
@@ -59,53 +68,59 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fadeIn">
-      {/* Page Header */}
-      <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+    <div className="min-h-screen w-full max-w-none bg-[#F3F7FC] p-3 sm:p-5 xl:px-8 xl:py-6 space-y-5 animate-fadeIn">
+      {/* Unified Single Top Header */}
+      <div className="mx-auto max-w-6xl space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleBackToBilling}
             aria-label={backLabel}
-            className="p-2.5 rounded-2xl bg-bg-secondary border border-border-main text-text-secondary hover:text-text-primary hover:border-pilot-blue/40 transition-colors shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:text-[#0F9D78] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
+            <span>{backLabel}</span>
           </button>
-          <div className="w-12 h-12 rounded-2xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
-            <HeaderIcon className="w-6 h-6" />
+
+          <button
+            type="button"
+            onClick={() => navigate("/organization")}
+            className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#172033] transition-colors shadow-2xs cursor-pointer"
+          >
+            View Subscription &amp; Seats
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#0F9D78] flex items-center justify-center shrink-0">
+            <HeaderIcon className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-text-primary">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
               {headerMeta.title}
             </h1>
-            <p className="text-xs text-text-secondary mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
               {headerMeta.subtitle}
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => navigate("/organization")}
-          className="px-4 py-2 rounded-xl border border-border-main bg-bg-secondary/50 hover:bg-bg-secondary text-xs font-bold text-text-primary transition-colors self-start sm:self-center cursor-pointer"
-        >
-          View Subscription &amp; Seats
-        </button>
       </div>
 
-      <SubscriptionCheckoutFlow
-        initialTab={resolvedTab}
-        lockedTab={lockedTab}
-        initialSelection={resolvedSelection}
-        hasExplicitIntent={hasExplicitIntent}
-        onSuccess={() => {
-          if (typeof fetchOrganization === "function") {
-            fetchOrganization().catch(() => {});
-          }
-        }}
-        onCancel={handleBackToBilling}
-        cancelLabel={backLabel}
-      />
+      <div className="mx-auto max-w-6xl">
+        <SubscriptionCheckoutFlow
+          initialTab={resolvedTab}
+          lockedTab={lockedTab}
+          initialSelection={resolvedSelection}
+          hasExplicitIntent={hasExplicitIntent}
+          onSuccess={() => {
+            if (typeof fetchOrganization === "function") {
+              fetchOrganization().catch(() => {});
+            }
+          }}
+          onCancel={handleBackToBilling}
+          cancelLabel={backLabel}
+        />
+      </div>
     </div>
   );
 }

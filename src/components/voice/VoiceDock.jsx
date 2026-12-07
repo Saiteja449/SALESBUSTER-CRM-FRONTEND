@@ -31,13 +31,13 @@ export default function VoiceDock({
       <div className="flex items-center justify-between gap-3">
         {/* Left: Indicator & Status */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <Radio className={`w-4 h-4 ${isSpeaking ? "animate-spin" : "animate-pulse"}`} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-bold text-text-primary truncate">Live Voice</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 font-semibold font-mono">
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold font-mono">
                 {statusText}
               </span>
             </div>

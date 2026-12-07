@@ -63,7 +63,7 @@ export default function EmptyState({
   return (
     <div className="min-h-full flex flex-col items-center justify-center max-w-3xl sm:max-w-4xl mx-auto px-4 py-8 text-center animate-in fade-in duration-300">
       {/* Icon Orb */}
-      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-xl shadow-purple-500/20 mb-4">
+      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-gradient-to-tr from-blue-600 to-blue-600 flex items-center justify-center text-white shadow-xl shadow-blue-500/20 mb-4">
         <Sparkles className="w-7 h-7 sm:w-8 sm:h-8" />
       </div>
 

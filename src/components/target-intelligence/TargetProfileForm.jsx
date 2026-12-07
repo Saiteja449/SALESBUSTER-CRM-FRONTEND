@@ -209,7 +209,7 @@ export default function TargetProfileForm({
   };
 
   return (
-    <div className="bg-brand-light rounded-3xl border border-brand-secondary p-5 sm:p-7 shadow-xs space-y-6">
+    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       {/* ── 1. Header & Natural Language AI Search Area ─────────────────── */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -217,8 +217,8 @@ export default function TargetProfileForm({
             <span className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <Sparkles className="w-4 h-4" />
             </span>
-            <h2 className="text-sm sm:text-base font-black text-brand-primary tracking-tight">
-              AI Business Discovery & Contact Engine
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              Find Your Next Prospects
             </h2>
           </div>
 
@@ -249,7 +249,7 @@ export default function TargetProfileForm({
                         if (s.extractedFilters?.city) setCity(s.extractedFilters.city);
                         setShowHistoryDropdown(false);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-brand-primary hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition flex items-start gap-2"
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs text-brand-primary hover:bg-emerald-700/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition flex items-start gap-2"
                     >
                       <Clock className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-60" />
                       <span className="line-clamp-2">{s.originalPrompt}</span>
@@ -262,7 +262,7 @@ export default function TargetProfileForm({
         </div>
 
         {/* Large AI Prompt Textarea */}
-        <div className="relative rounded-2xl border border-brand-secondary bg-brand-primary/5 focus-within:border-emerald-500/60 focus-within:ring-2 focus-within:ring-emerald-500/15 transition-all p-3">
+        <div className="relative rounded-xl border border-slate-200 bg-slate-50 p-3 transition-all focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 sm:p-4">
           <textarea
             value={nlPrompt}
             onChange={(e) => setNlPrompt(e.target.value)}
@@ -274,7 +274,7 @@ export default function TargetProfileForm({
             }}
             placeholder="Describe your target companies in plain English... e.g. 'Find pet care businesses in Hyderabad with founder names, mobile numbers, business emails, and websites.'"
             rows={3}
-            className="w-full bg-transparent text-xs sm:text-sm text-brand-primary placeholder:text-brand-primary/45 resize-none focus:outline-none"
+            className="w-full resize-none bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-sm"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-brand-secondary/40">
@@ -316,7 +316,7 @@ export default function TargetProfileForm({
               type="button"
               onClick={handleSubmit}
               disabled={isLoading || isInterpreting}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-black bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white shadow-sm shadow-emerald-500/20 disabled:opacity-50 transition cursor-pointer"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
             >
               {isInterpreting ? (
                 <>
@@ -363,10 +363,10 @@ export default function TargetProfileForm({
       </div>
 
       {/* ── 2. Structured Filter Pills (Industry, City, Decision Maker Roles) ──── */}
-      <div className="pt-2 border-t border-brand-secondary space-y-3">
+      <div className="space-y-3 border-t border-slate-200 pt-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold text-brand-primary">
-            <Filter className="w-3.5 h-3.5 text-emerald-500" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <Filter className="h-3.5 w-3.5 text-blue-600" />
             <span>Structured Filters (Editable)</span>
           </div>
           <span className="text-[11px] text-brand-primary/50">

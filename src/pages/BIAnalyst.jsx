@@ -377,7 +377,7 @@ export default function BIAnalyst() {
   // Access Guard: add-on upgrade required
   if (!hasBIAnalystAddon || addonRequired) {
     return (
-      <div className="h-full w-full overflow-y-auto bg-bg-main">
+      <div className="w-full bg-bg-main">
         <AddonUpgradePrompt addon="biAnalyst" />
       </div>
     );
@@ -559,7 +559,7 @@ export default function BIAnalyst() {
           <div className="w-full max-w-lg bg-bg-card rounded-2xl shadow-2xl border border-border-main p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border-main">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
                   <Database className="w-5 h-5" />
                 </div>
                 <div>
@@ -589,7 +589,7 @@ export default function BIAnalyst() {
                     key={cIdx}
                     className="p-3 rounded-xl bg-bg-secondary/40 border border-border-main flex items-start gap-3"
                   >
-                    <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5">
+                    <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div>
@@ -610,7 +610,7 @@ export default function BIAnalyst() {
               <button
                 type="button"
                 onClick={() => setShowScopeModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
               >
                 Got it
               </button>

@@ -47,9 +47,9 @@ function SessionRowComponent({
           setConfirmDelete(true);
         }
       }}
-      className={`group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none ${
+      className={`group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
         isActive
-          ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 font-semibold border-l-2 border-purple-600"
+          ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold border-l-2 border-blue-600"
           : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50"
       }`}
     >

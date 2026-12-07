@@ -116,7 +116,7 @@ function renderInlineFormatting(text) {
       return (
         <code
           key={index}
-          className="px-1.5 py-0.5 mx-0.5 rounded bg-bg-secondary text-purple-600 dark:text-purple-400 font-mono text-[11px] border border-border-main"
+          className="px-1.5 py-0.5 mx-0.5 rounded bg-bg-secondary text-blue-600 dark:text-blue-400 font-mono text-[11px] border border-border-main"
         >
           {part.slice(1, -1)}
         </code>
@@ -144,7 +144,7 @@ function renderInlineFormatting(text) {
           href={linkMatch[2]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-purple-600 dark:text-purple-400 underline hover:opacity-80 font-medium"
+          className="text-blue-600 dark:text-blue-400 underline hover:opacity-80 font-medium"
         >
           {linkMatch[1]}
         </a>
@@ -259,8 +259,8 @@ function TableSection({ lines, sIdx }) {
               onClick={() => setShowChart((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                 showChart
-                  ? "bg-purple-600 text-white border-purple-600 shadow-2xs"
-                  : "bg-bg-card hover:bg-bg-secondary text-purple-700 dark:text-purple-300 border-border-main"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-bg-card hover:bg-bg-secondary text-blue-700 dark:text-blue-300 border-border-main"
               }`}
               title={showChart ? "View table only" : "Visualize table as interactive chart"}
               aria-label={showChart ? "Hide visualization" : "Visualize table data"}
@@ -401,10 +401,10 @@ export default function FormattedAIResponse({ content }) {
                   ? "bg-amber-500/10 border-amber-500/25 text-amber-900 dark:text-amber-200"
                   : isSuccess
                   ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-900 dark:text-emerald-200"
-                  : "bg-purple-500/10 border-purple-500/20 text-purple-950 dark:text-purple-200"
+                  : "bg-blue-500/10 border-blue-500/20 text-blue-950 dark:text-blue-200"
               }`}
             >
-              <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-purple-600 dark:text-purple-400" />
+              <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
               <div className="flex-1 min-w-0">
                 {renderInlineFormatting(calloutText)}
               </div>
@@ -462,7 +462,7 @@ export default function FormattedAIResponse({ content }) {
                   >
                     {currentList.items.map((item, iIdx) => (
                       <li key={iIdx} className="flex items-start gap-2 text-text-primary">
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-2 shrink-0 opacity-80" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0 opacity-80" />
                         <span className="flex-1 min-w-0">
                           {renderInlineFormatting(item)}
                         </span>
@@ -478,7 +478,7 @@ export default function FormattedAIResponse({ content }) {
                   >
                     {currentList.items.map((item, iIdx) => (
                       <li key={iIdx} className="flex items-start gap-2.5 text-text-primary">
-                        <span className="w-5 h-5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 border border-purple-500/30">
+                        <span className="w-5 h-5 rounded-md bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 border border-blue-500/30">
                           {iIdx + 1}
                         </span>
                         <span className="flex-1 min-w-0 font-medium pt-0.5">
@@ -513,7 +513,7 @@ export default function FormattedAIResponse({ content }) {
                   key={`step_${elements.length}`}
                   className="mt-3.5 mb-1.5 flex items-center gap-2 font-semibold text-text-primary"
                 >
-                  <span className="w-5 h-5 rounded-md bg-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                  <span className="w-5 h-5 rounded-md bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                     {line.match(/^(\d+)\./)?.[1] || "•"}
                   </span>
                   <span>{renderInlineFormatting(textOnly)}</span>

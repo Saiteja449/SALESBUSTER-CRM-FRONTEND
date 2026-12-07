@@ -109,7 +109,7 @@ export default function WhatsAppPreScreenModal({
             onClick={onProceed}
             className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl transition shadow-lg ${
               canProceed
-                ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-900/30 cursor-pointer"
+                ? "bg-emerald-600 hover:bg-emerald-600 text-white shadow-emerald-900/30 cursor-pointer"
                 : "bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700"
             }`}
           >

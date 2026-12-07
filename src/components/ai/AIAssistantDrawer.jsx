@@ -245,13 +245,13 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
         {/* Drawer Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border-main bg-bg-card/90 backdrop-blur-md shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-purple-500/20">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-text-primary">CRM AI Assistant</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                   Manager Intelligence
                 </span>
               </div>
@@ -269,7 +269,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
               onClick={() => setShowHistory((prev) => !prev)}
               className={`p-2 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 ${
                 showHistory
-                  ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30"
+                  ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30"
                   : "bg-bg-secondary/40 text-text-secondary hover:text-text-primary border-border-main"
               }`}
               title="Chat History"
@@ -313,7 +313,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                 <button
                   type="button"
                   onClick={handleStartNewChat}
-                  className="text-xs text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 font-semibold"
+                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-semibold"
                 >
                   <Plus className="w-3.5 h-3.5" /> New
                 </button>
@@ -332,7 +332,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                       }}
                       className={`group flex items-center justify-between p-2.5 rounded-lg text-xs cursor-pointer transition-all ${
                         activeSessionId === s.id
-                          ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 font-semibold border border-purple-500/25"
+                          ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold border border-blue-500/25"
                           : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary/60"
                       }`}
                     >
@@ -366,7 +366,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
               {/* If no messages in current chat, show Welcome & Quick Suggestions */}
               {messages.length === 0 && !loading && (
                 <div className="py-6 text-center max-w-lg mx-auto">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 text-white flex items-center justify-center mx-auto mb-3 shadow-lg shadow-purple-500/20">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-500 to-blue-500 text-white flex items-center justify-center mx-auto mb-3 shadow-lg shadow-blue-500/20">
                     <Bot className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-bold text-text-primary mb-1">
@@ -384,9 +384,9 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                           key={idx}
                           type="button"
                           onClick={() => handleSendMessage(item.prompt)}
-                          className="flex items-start gap-2.5 p-3 rounded-xl bg-bg-card border border-border-main hover:border-purple-500/40 hover:bg-purple-500/5 text-left transition-all group"
+                          className="flex items-start gap-2.5 p-3 rounded-xl bg-bg-card border border-border-main hover:border-blue-500/40 hover:bg-blue-500/5 text-left transition-all group"
                         >
-                          <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0 group-hover:bg-purple-500/20">
+                          <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0 group-hover:bg-blue-500/20">
                             <Icon className="w-4 h-4" />
                           </div>
                           <div>
@@ -416,8 +416,8 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                         isUser
-                          ? "bg-purple-600 text-white"
-                          : "bg-gradient-to-tr from-indigo-600 to-purple-600 text-white shadow-xs"
+                          ? "bg-blue-600 text-white"
+                          : "bg-gradient-to-tr from-blue-600 to-blue-600 text-white shadow-xs"
                       }`}
                     >
                       {isUser ? "You" : <Bot className="w-4 h-4" />}
@@ -428,7 +428,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                       <div
                         className={`p-3.5 rounded-2xl text-xs leading-relaxed ${
                           isUser
-                            ? "bg-purple-600 text-white rounded-tr-xs whitespace-pre-line"
+                            ? "bg-blue-600 text-white rounded-tr-xs whitespace-pre-line"
                             : "bg-bg-card border border-border-main text-text-primary shadow-xs rounded-tl-xs"
                         }`}
                       >
@@ -438,16 +438,16 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                           <>
                             <FormattedAIResponse content={m.content} />
                             {Array.isArray(m.options) && m.options.length > 0 && (
-                              <div className="mt-3 p-2 rounded-2xl bg-purple-500/5 dark:bg-purple-950/25 border border-purple-500/20 dark:border-purple-500/25 shadow-2xs flex flex-wrap items-center gap-2">
+                              <div className="mt-3 p-2 rounded-2xl bg-blue-500/5 dark:bg-blue-950/25 border border-blue-500/20 dark:border-blue-500/25 shadow-2xs flex flex-wrap items-center gap-2">
                                 {m.options.map((opt, oIdx) => (
                                   <button
                                     key={oIdx}
                                     type="button"
                                     onClick={() => handleSendMessage(opt)}
                                     disabled={loading}
-                                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-border-main hover:border-purple-500 dark:hover:border-purple-400 hover:bg-purple-50/80 dark:hover:bg-purple-950/40 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-purple-700 dark:hover:text-purple-300 transition-all duration-150 shadow-2xs hover:shadow-xs cursor-pointer disabled:opacity-50 text-left active:scale-[0.98]"
+                                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-border-main hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50/80 dark:hover:bg-blue-950/40 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-blue-700 dark:hover:text-blue-300 transition-all duration-150 shadow-2xs hover:shadow-xs cursor-pointer disabled:opacity-50 text-left active:scale-[0.98]"
                                   >
-                                    <CornerDownRight className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0 stroke-[2.5]" />
+                                    <CornerDownRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 stroke-[2.5]" />
                                     <span>{opt}</span>
                                   </button>
                                 ))}
@@ -464,11 +464,11 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
               {/* Loading State */}
               {loading && (
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-blue-600 text-white flex items-center justify-center shrink-0">
                     <Bot className="w-4 h-4 animate-spin" />
                   </div>
                   <div className="p-3.5 rounded-2xl rounded-tl-xs bg-bg-card border border-border-main text-xs text-text-secondary flex items-center gap-2 shadow-xs">
-                    <span className="w-2 h-2 rounded-full bg-purple-500 animate-ping"></span>
+                    <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span>
                     <span>Querying live MongoDB & synthesizing answer...</span>
                   </div>
                 </div>
@@ -497,14 +497,14 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
                   onKeyDown={handleKeyDown}
                   placeholder="Ask a question about leads, team, or CRM features..."
                   disabled={loading}
-                  className="w-full pl-4 pr-12 py-3 rounded-xl bg-bg-secondary/40 border border-border-main focus:border-purple-500 focus:bg-bg-card focus:outline-none text-xs text-text-primary placeholder:text-text-secondary transition-all"
+                  className="w-full pl-4 pr-12 py-3 rounded-xl bg-bg-secondary/40 border border-border-main focus:border-blue-500 focus:bg-bg-card focus:outline-none text-xs text-text-primary placeholder:text-text-secondary transition-all"
                 />
 
                 <button
                   type="button"
                   onClick={() => handleSendMessage()}
                   disabled={!inputValue.trim() || loading}
-                  className="absolute right-2 p-2 rounded-lg bg-purple-600 hover:bg-purple-700 disabled:opacity-40 disabled:hover:bg-purple-600 text-white transition-all cursor-pointer disabled:cursor-not-allowed shadow-xs"
+                  className="absolute right-2 p-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:hover:bg-blue-600 text-white transition-all cursor-pointer disabled:cursor-not-allowed shadow-xs"
                   aria-label="Send message"
                 >
                   <Send className="w-4 h-4" />
@@ -512,7 +512,7 @@ export default function AIAssistantDrawer({ isOpen, onClose }) {
               </div>
 
               <div className="flex items-center justify-between mt-2 px-1 text-[11px] text-text-secondary">
-                <span>Model: <code className="text-purple-600 dark:text-purple-400">SalesBuster AI</code></span>
+                <span>Model: <code className="text-blue-600 dark:text-blue-400">SalesBuster AI</code></span>
                 <span>Press <kbd className="px-1 py-0.5 rounded bg-bg-secondary text-[10px] font-mono border border-border-main">Enter</kbd> to ask</span>
               </div>
             </div>

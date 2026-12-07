@@ -37,6 +37,13 @@ import {
   Inbox,
   UserCheck,
   Building,
+  ShieldCheck,
+  Upload,
+  Globe,
+  MessageCircle,
+  Mail,
+  CalendarClock,
+  CalendarX,
 } from "lucide-react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
@@ -287,11 +294,8 @@ export default function Leads() {
     ? 1
     : Math.max(1, Math.ceil(totalLeadsCount / effectiveLimit));
 
-  // Only show the "Next Follow-up" column on Today Followups and Upcoming Followups (or when filtered to Follow Up)
-  const showFollowUpColumn =
-    leadTypeTab === "TodayFollowup" ||
-    leadTypeTab === "UpcomingFollowup" ||
-    status === "Follow Up";
+  // Always show the "Next Follow-up" column on desktop to match the Leads Directory layout
+  const showFollowUpColumn = true;
 
   // Filter state indicators
   const hasActiveFilters = Boolean(
@@ -430,42 +434,42 @@ export default function Leads() {
     switch (s) {
       case "new":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/25">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-500/15 dark:text-blue-300 whitespace-nowrap">
+            <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>New</span>
           </span>
         );
       case "missed call":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FEE2E2] text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 whitespace-nowrap">
             <PhoneMissed className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Missed Call</span>
           </span>
         );
       case "follow up":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/15 dark:text-amber-300 whitespace-nowrap">
             <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Follow Up</span>
           </span>
         );
       case "converted":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300 whitespace-nowrap">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Converted</span>
           </span>
         );
       case "not attended":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FEE2E2] text-[#B91C1C] dark:bg-red-500/15 dark:text-red-300 whitespace-nowrap">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Not Attended</span>
           </span>
         );
       case "price issue":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/25">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FFEDD5] text-[#C2410C] dark:bg-orange-500/15 dark:text-orange-300 whitespace-nowrap">
             <DollarSign className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Price Issue</span>
           </span>
@@ -473,14 +477,14 @@ export default function Leads() {
       case "not interested":
       case "lost":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#F1F5F9] text-[#475569] dark:bg-slate-500/15 dark:text-slate-300 whitespace-nowrap">
             <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{statusName || "Lost"}</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-brand-secondary/40 text-brand-primary border border-brand-secondary/60">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#F1F5F9] text-[#334155] dark:bg-slate-500/15 dark:text-slate-300 whitespace-nowrap">
             <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{statusName}</span>
           </span>
@@ -488,11 +492,14 @@ export default function Leads() {
     }
   };
 
-  // Follow-up Urgency Indicator (Explicit Overdue icon + text, never relying on color alone)
+  // Follow-up Urgency Indicator
   const renderFollowUpIndicator = (lead) => {
     if (!lead.nextFollowUp) {
       return (
-        <span className="text-xs text-brand-primary/45 font-medium">—</span>
+        <div className="flex flex-col text-[11.5px] text-[#94A3B8] dark:text-text-secondary">
+          <span className="font-medium">—</span>
+          <span>No Follow-up</span>
+        </div>
       );
     }
 
@@ -502,56 +509,41 @@ export default function Leads() {
 
     if (isOverdue) {
       return (
-        <div className="flex flex-col gap-0.5">
-          <span
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400 bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20"
-            title={`Follow-up was scheduled for ${formatDate(fwDate)}`}
-          >
-            <AlertTriangle
-              className="w-3.5 h-3.5 shrink-0"
-              aria-hidden="true"
-            />
-            <span>({formatDate(fwDate)})</span>
-          </span>
-          {lead.followupTime && (
-            <span className="text-[11px] text-brand-primary/60 pl-5">
-              Time: {lead.followupTime}
+        <div className="flex items-start gap-2">
+          <div className="flex flex-col items-center">
+            <CalendarX className="w-3.5 h-3.5 text-[#EF4444] shrink-0 mt-0.5" aria-hidden="true" />
+            <span className="text-[10px] font-extrabold text-[#EF4444] leading-none mt-0.5">!</span>
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className="text-[12px] font-semibold text-[#111827] dark:text-text-primary whitespace-nowrap">
+              {formatDate(fwDate)}
             </span>
-          )}
-        </div>
-      );
-    }
-
-    if (isToday) {
-      return (
-        <div className="flex flex-col gap-0.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
-            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Today{lead.followupTime ? `, ${lead.followupTime}` : ""}
-            </span>
-          </span>
-          <span className="text-[11px] text-brand-primary/60 pl-5">
-            Type: {lead.followupType || "Call"}
-          </span>
+            {lead.followupTime && (
+              <span className="text-[11px] font-semibold text-[#EF4444] mt-0.5">
+                {lead.followupTime}
+              </span>
+            )}
+          </div>
         </div>
       );
     }
 
     return (
-      <div className="flex flex-col gap-0.5">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-primary">
-          <Calendar
-            className="w-3.5 h-3.5 text-brand-primary/50 shrink-0"
-            aria-hidden="true"
-          />
-          <span>{formatDate(fwDate)}</span>
-        </span>
-        {lead.followupTime && (
-          <span className="text-[11px] text-brand-primary/60 pl-5">
-            {lead.followupTime} · {lead.followupType || "Call"}
+      <div className="flex items-start gap-2">
+        <Calendar
+          className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isToday ? "text-[#2563EB]" : "text-[#334155] dark:text-text-secondary"}`}
+          aria-hidden="true"
+        />
+        <div className="flex flex-col leading-tight">
+          <span className="text-[12px] font-semibold text-[#111827] dark:text-text-primary whitespace-nowrap">
+            {formatDate(fwDate)}
           </span>
-        )}
+          {lead.followupTime && (
+            <span className="text-[11px] text-[#64748B] dark:text-text-secondary mt-0.5">
+              {lead.followupTime}
+            </span>
+          )}
+        </div>
       </div>
     );
   };
@@ -584,937 +576,909 @@ export default function Leads() {
     exportToCSV(formattedData, `leads_${leadTypeTab.toLowerCase()}_export.csv`);
   };
 
+  const getInitials = (name = "") =>
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || "")
+      .join("") || "?";
+
+  const formatCompactCount = (n) => {
+    const num = Number(n || 0);
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+    return num.toLocaleString("en-IN");
+  };
+
+  const getTabMeta = (name) => {
+    switch (name) {
+      case "OldLeads":
+        return { Icon: Clock, bg: "bg-[#F1F5F9] dark:bg-slate-800", text: "text-[#64748B]" };
+      case "New":
+        return { Icon: UserCheck, bg: "bg-[#EFF6FF] dark:bg-blue-500/15", text: "text-[#2563EB]" };
+      case "MissedCalls":
+        return { Icon: PhoneMissed, bg: "bg-[#EFF6FF] dark:bg-blue-500/15", text: "text-[#2563EB]" };
+      case "TodayFollowup":
+        return { Icon: Calendar, bg: "bg-[#EFF6FF] dark:bg-blue-500/15", text: "text-[#9333EA]" };
+      case "UpcomingFollowup":
+        return { Icon: CalendarClock, bg: "bg-[#EFF6FF] dark:bg-blue-500/15", text: "text-[#2563EB]" };
+      case "NotAttended":
+        return { Icon: Ban, bg: "bg-[#FEE2E2] dark:bg-rose-500/15", text: "text-[#EF4444]" };
+      case "Converted":
+        return { Icon: CheckCircle2, bg: "bg-[#ECFDF5] dark:bg-emerald-500/15", text: "text-[#0F9D78]" };
+      case "Lost":
+        return { Icon: XCircle, bg: "bg-[#FEE2E2] dark:bg-rose-500/15", text: "text-[#EF4444]" };
+      default:
+        return { Icon: Info, bg: "bg-[#F1F5F9]", text: "text-[#64748B]" };
+    }
+  };
+
+  const renderSourceBadge = (lead) => {
+    const isIgSource =
+      lead.source?.toLowerCase().includes("instagram") ||
+      Boolean(lead.instagramIgsid || lead.instagramUsername);
+    const displaySource = isIgSource ? "Instagram" : lead.source || "Direct";
+    const lower = displaySource.toLowerCase();
+
+    if (lower.includes("whatsapp")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300 whitespace-nowrap">
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>WhatsApp</span>
+        </span>
+      );
+    }
+    if (lower.includes("instagram")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FCE7F3] text-[#BE185D] dark:bg-blue-500/15 dark:text-blue-300 whitespace-nowrap">
+          <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Instagram</span>
+        </span>
+      );
+    }
+    if (lower.includes("meta")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#4338CA] dark:bg-blue-500/15 dark:text-blue-300 whitespace-nowrap">
+          <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{displaySource}</span>
+        </span>
+      );
+    }
+    if (lower.includes("website")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#E0F2FE] text-[#0369A1] dark:bg-blue-500/15 dark:text-blue-300 whitespace-nowrap">
+          <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{displaySource}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#F1F5F9] text-[#475569] dark:bg-slate-500/15 dark:text-slate-300 whitespace-nowrap">
+        <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>{displaySource}</span>
+      </span>
+    );
+  };
+
+  const activeTabLabel =
+    tabsData.find((t) => t.name === leadTypeTab)?.label || "New Leads";
+
+  const visiblePageNumbers = useMemo(() => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i);
+    }
+    const start = Math.max(0, Math.min(page - 1, totalPages - 3));
+    return [start, start + 1, start + 2];
+  }, [page, totalPages]);
+
   return (
-    <div className="p-4 md:p-6 space-y-5 w-full max-w-full overflow-x-hidden">
-      {/* ── 1. Top Header & Fast Action Buttons ────────────────────────── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2 border-b border-brand-secondary/40">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl md:text-3xl font-extrabold text-brand-primary tracking-tight">
-              Leads Directory
-            </h1>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pilot-blue/15 text-pilot-blue border border-pilot-blue/30 capitalize">
-              {isSalesRep ? "Representative Workspace" : "Management View"}
-            </span>
-          </div>
-          <p className="text-xs md:text-sm text-brand-primary/70 mt-1">
-            Query, manage, schedule, and track customer lead profiles across the
-            pipeline.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={handleExportLeads}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 bg-brand-light hover:bg-brand-secondary/40 text-brand-primary text-xs font-bold rounded-xl border border-brand-secondary transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-            title="Export current leads view to CSV spreadsheet"
-            aria-label="Export leads to spreadsheet with Sales Rep name"
-          >
-            <Download className="w-4 h-4 text-purple-500" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setImportOpen(true)}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition-colors shadow-2xs cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
-            aria-label="Bulk import leads from Excel spreadsheet"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Import Excel</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-            aria-label="Create a new customer lead"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add New Lead</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ── 2. Scrollable Pipeline Category Tabs ────────────────────────── */}
-      <div className="relative border-b border-brand-secondary/60 w-full flex items-center">
-        {/* Scroll Left Button */}
-        <button
-          type="button"
-          onClick={() => handleScroll("left")}
-          className="p-1.5 rounded-lg border border-brand-secondary hover:bg-brand-secondary/40 text-brand-primary/70 transition-colors mr-2 hidden sm:flex shrink-0 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-          title="Scroll Tabs Left"
-          aria-label="Scroll tabs to the left"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        <div
-          ref={scrollContainerRef}
-          role="tablist"
-          aria-label="Lead status pipeline tabs"
-          className="flex overflow-x-auto scroll-smooth w-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] py-1"
-        >
-          {tabsData.map((tab) => {
-            const isActive = leadTypeTab === tab.name;
-            return (
-              <button
-                key={tab.name}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setPage(0);
-                  navigate(`/leads/${tabToParam[tab.name]}`);
-                }}
-                className={`flex-shrink-0 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 whitespace-nowrap transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
-                  isActive
-                    ? "border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-500/5 rounded-t-lg"
-                    : "border-transparent text-brand-primary/70 hover:text-brand-primary hover:border-brand-secondary"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                    isActive
-                      ? "bg-purple-600 text-white"
-                      : "bg-brand-secondary/50 text-brand-primary/70"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Scroll Right Button */}
-        <button
-          type="button"
-          onClick={() => handleScroll("right")}
-          className="p-1.5 rounded-lg border border-brand-secondary hover:bg-brand-secondary/40 text-brand-primary/70 transition-colors ml-2 hidden sm:flex shrink-0 focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-          title="Scroll Tabs Right"
-          aria-label="Scroll tabs to the right"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* ── 3. Smart Search & Filter Control Bar ─────────────────────────── */}
-      <div className="bg-brand-light border border-brand-secondary rounded-2xl p-4 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-          {/* Search Box with Clear Button */}
-          <div className="lg:col-span-5 relative">
-            <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-primary/50"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              placeholder="Search by name, phone, email, or service..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(0);
-              }}
-              className="w-full pl-9 pr-9 py-2.5 bg-bg-main border border-brand-secondary rounded-xl text-xs md:text-sm text-brand-primary placeholder:text-brand-primary/50 focus:outline-none focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-purple-500 transition-colors"
-              aria-label="Search leads by customer name, phone number, email address, or service"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setPage(0);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-brand-primary/50 hover:text-brand-primary rounded-md transition-colors cursor-pointer"
-                title="Clear search text"
-                aria-label="Clear search text"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Service Filter */}
-          <div className="lg:col-span-3 relative">
-            <select
-              value={service}
-              onChange={(e) => {
-                setService(e.target.value);
-                setPage(0);
-              }}
-              aria-label="Filter leads by service category"
-              className="w-full px-3.5 py-2.5 bg-bg-main border border-brand-secondary rounded-xl text-xs md:text-sm text-brand-primary focus:outline-none focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-purple-500 transition-colors appearance-none pr-8 cursor-pointer"
-            >
-              <option value="All">
-                All Services ({activeServices.length})
-              </option>
-              {activeServices.map((s) => (
-                <option key={s.code || s.id} value={s.code || s.name}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-primary/50 pointer-events-none"
-              aria-hidden="true"
-            />
-          </div>
-
-          {/* Sales Representative Filter (Manager Only) */}
-          {!isSalesRep ? (
-            <div className="lg:col-span-2 relative">
-              <select
-                value={salesperson}
-                onChange={(e) => {
-                  setSalesperson(e.target.value);
-                  setPage(0);
-                }}
-                aria-label="Filter leads by sales representative"
-                className="w-full px-3.5 py-2.5 bg-bg-main border border-brand-secondary rounded-xl text-xs md:text-sm text-brand-primary focus:outline-none focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-purple-500 transition-colors appearance-none pr-8 cursor-pointer"
-              >
-                <option value="All">All Reps</option>
-                {(allUsers || []).map((rep) => (
-                  <option key={rep.id || rep._id} value={rep.id || rep._id}>
-                    {rep.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-primary/50 pointer-events-none"
-                aria-hidden="true"
-              />
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-6 space-y-4 max-w-[1360px] mx-auto">
+        {/* ── 1. Top Header & Action Buttons ──────────────────────────────── */}
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3.5">
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                Leads Directory
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isSalesRep ? "Representative Workspace" : "Management View"}</span>
+              </span>
             </div>
-          ) : (
-            <div className="lg:col-span-2 hidden lg:block" />
-          )}
-
-          {/* Status Filter */}
-          <div className="lg:col-span-2 relative">
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(0);
-              }}
-              aria-label="Filter leads by lead status"
-              className="w-full px-3.5 py-2.5 bg-bg-main border border-brand-secondary rounded-xl text-xs md:text-sm text-brand-primary focus:outline-none focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-purple-500 transition-colors appearance-none pr-8 cursor-pointer"
-            >
-              <option value="All">All Statuses</option>
-              <option value="New">New</option>
-              <option value="Missed Call">Missed Call</option>
-              <option value="Follow Up">Follow Up</option>
-              <option value="Not Interested">Not Interested</option>
-              <option value="Not Attended">Not Attended</option>
-              <option value="Price Issue">Price Issue</option>
-              <option value="Converted">Converted</option>
-            </select>
-            <ChevronDown
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-primary/50 pointer-events-none"
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-
-        {/* ── Active Filter Summary Strip & Reset ─────────────────────── */}
-        <div className="pt-2 border-t border-brand-secondary/40 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-brand-primary/70">
-              {isLoading ? (
-                <span className="flex items-center gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  Loading directory...
-                </span>
-              ) : (
-                <span>
-                  Showing{" "}
-                  <strong className="text-brand-primary">
-                    {totalLeadsCount === 0
-                      ? 0
-                      : isAll
-                        ? totalLeadsCount
-                        : `${page * effectiveLimit + 1}–${Math.min(
-                            (page + 1) * effectiveLimit,
-                            totalLeadsCount,
-                          )}`}
-                  </strong>{" "}
-                  of{" "}
-                  <strong className="text-brand-primary">
-                    {totalLeadsCount}
-                  </strong>{" "}
-                  matching leads
-                </span>
-              )}
-            </span>
-
-            {/* Active filter badges */}
-            {search && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/25">
-                <span>Search: "{search}"</span>
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="hover:text-purple-800 dark:hover:text-purple-200 cursor-pointer"
-                  aria-label="Remove search filter"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {service !== "All" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/25">
-                <span>Service: {service}</span>
-                <button
-                  type="button"
-                  onClick={() => setService("All")}
-                  className="hover:text-teal-800 dark:hover:text-teal-200 cursor-pointer"
-                  aria-label="Remove service filter"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {salesperson !== "All" && !isSalesRep && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">
-                <span>Rep: {getRepName(salesperson, allUsers)}</span>
-                <button
-                  type="button"
-                  onClick={() => setSalesperson("All")}
-                  className="hover:text-blue-800 dark:hover:text-blue-200 cursor-pointer"
-                  aria-label="Remove representative filter"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {status !== "All" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25">
-                <span>Status: {status}</span>
-                <button
-                  type="button"
-                  onClick={() => setStatus("All")}
-                  className="hover:text-amber-800 dark:hover:text-amber-200 cursor-pointer"
-                  aria-label="Remove status filter"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
+            <p className="text-[12.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
+              Query, manage, schedule, and track customer lead profiles across the pipeline.
+            </p>
           </div>
 
-          {hasActiveFilters && (
+          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto justify-start lg:justify-end">
             <button
               type="button"
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-red-600 hover:text-red-700 dark:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
-              aria-label="Reset all search and filter dropdowns to defaults"
+              onClick={handleExportLeads}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] text-[#1E293B] dark:text-text-primary text-[12px] font-semibold rounded-xl border border-[#E2E8F0] dark:border-border-main transition-colors cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] focus-visible:ring-2 focus-visible:ring-blue-500"
+              title="Export current leads view to CSV spreadsheet"
+              aria-label="Export leads to spreadsheet with Sales Rep name"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Filters</span>
+              <Download className="w-3.5 h-3.5 text-[#334155] dark:text-text-secondary" />
+              <span>Export CSV</span>
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* ── 4. Error Banner ──────────────────────────────────────────────── */}
-      {fetchError && (
-        <div
-          role="alert"
-          className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-red-600 dark:text-red-400"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 shrink-0" />
-            <span className="text-xs md:text-sm font-semibold">
-              {fetchError}
-            </span>
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white dark:bg-bg-card hover:bg-[#F8FAFC] text-[#1E293B] dark:text-text-primary text-[12px] font-semibold rounded-xl border border-[#E2E8F0] dark:border-border-main transition-colors cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)] focus-visible:ring-2 focus-visible:ring-blue-500"
+              aria-label="Bulk import leads from Excel spreadsheet"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#334155] dark:text-text-secondary" />
+              <span>Import Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-semibold rounded-xl transition-colors shadow-[0_2px_8px_rgba(37,99,235,0.28)] cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
+              aria-label="Create a new customer lead"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add New Lead</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setTriggerFetch((prev) => prev + 1)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition-colors cursor-pointer shrink-0"
+        </header>
+
+        {/* ── 2. Pipeline Category Tabs Strip ────────────────────────────── */}
+        <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.04)] overflow-hidden">
+          <div
+            ref={scrollContainerRef}
+            role="tablist"
+            aria-label="Lead status pipeline tabs"
+            className="flex items-stretch overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
           >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* ── 5. Leads Directory Results ───────────────────────────────────── */}
-      <div className="bg-brand-light border border-brand-secondary rounded-2xl overflow-hidden shadow-2xs">
-        {/* Desktop Table View (Hidden on mobile) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[950px]">
-            <thead>
-              <tr className="bg-bg-main/60 border-b border-brand-secondary text-[11px] font-bold text-brand-primary/70 uppercase tracking-wider">
-                <th className="px-4 py-3.5">Client & Contact</th>
-                <th className="px-4 py-3.5">Service</th>
-                <th className="px-4 py-3.5">Source</th>
-                <th className="px-4 py-3.5">Status</th>
-                {showFollowUpColumn && (
-                  <th className="px-4 py-3.5">Next Follow-up</th>
-                )}
-                {!isSalesRep && <th className="px-4 py-3.5">Assigned Rep</th>}
-                <th className="px-4 py-3.5">Enquired On</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-brand-secondary/40 text-xs">
-              {isLoading ? (
-                // Skeleton loading rows
-                [
-                  ...Array(
-                    rowsPerPage === "All" ? 10 : Math.min(rowsPerPage, 8),
-                  ),
-                ].map((_, i) => (
-                  <tr key={`skeleton-${i}`} className="animate-pulse">
-                    <td className="px-4 py-3.5">
-                      <div className="h-4 bg-brand-secondary/40 rounded w-32 mb-1.5" />
-                      <div className="h-3 bg-brand-secondary/30 rounded w-24" />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="h-4 bg-brand-secondary/30 rounded w-24" />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="h-4 bg-brand-secondary/30 rounded w-16" />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="h-5 bg-brand-secondary/40 rounded-full w-20" />
-                    </td>
-                    {showFollowUpColumn && (
-                      <td className="px-4 py-3.5">
-                        <div className="h-4 bg-brand-secondary/30 rounded w-28" />
-                      </td>
-                    )}
-                    {!isSalesRep && (
-                      <td className="px-4 py-3.5">
-                        <div className="h-4 bg-brand-secondary/30 rounded w-20" />
-                      </td>
-                    )}
-                    <td className="px-4 py-3.5">
-                      <div className="h-4 bg-brand-secondary/30 rounded w-20" />
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="h-6 bg-brand-secondary/30 rounded w-24 ml-auto" />
-                    </td>
-                  </tr>
-                ))
-              ) : paginatedLeads.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={(!isSalesRep ? 7 : 6) + (showFollowUpColumn ? 1 : 0)}
-                    className="py-14 text-center"
-                  >
-                    <div className="flex flex-col items-center justify-center max-w-sm mx-auto px-4">
-                      <div className="w-12 h-12 rounded-2xl bg-brand-secondary/30 flex items-center justify-center text-brand-primary/50 mb-3">
-                        <Inbox className="w-6 h-6" />
-                      </div>
-                      <h3 className="text-sm font-bold text-brand-primary">
-                        {hasActiveFilters
-                          ? "No matching leads found"
-                          : `No leads in ${leadTypeTab}`}
-                      </h3>
-                      <p className="text-xs text-brand-primary/60 mt-1 text-center">
-                        {hasActiveFilters
-                          ? "Try clearing or adjusting your search and filter criteria to view results."
-                          : "New inquiries and assigned contacts in this category will appear here."}
-                      </p>
-                      <div className="mt-4 flex items-center gap-2.5">
-                        {hasActiveFilters ? (
-                          <button
-                            type="button"
-                            onClick={handleResetFilters}
-                            className="px-3.5 py-1.5 rounded-xl bg-pilot-blue text-white text-xs font-bold cursor-pointer"
-                          >
-                            Reset Filters
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleOpenAdd}
-                            className="px-3.5 py-1.5 rounded-xl bg-pilot-blue text-white text-xs font-bold cursor-pointer"
-                          >
-                            Add New Lead
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                paginatedLeads.map((lead) => {
-                  const leadId = lead.id || lead._id;
-                  const serviceName = normalizeServices(lead.service);
-                  const sColor = getServiceColor(serviceName);
-
-                  return (
-                    <tr
-                      key={leadId}
-                      className="hover:bg-brand-secondary/20 transition-colors group"
-                    >
-                      {/* 1. Client & Contact */}
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-col gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/lead-details/${leadId}`)}
-                            className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline text-left cursor-pointer flex items-center gap-1.5 group-hover:text-pilot-blue transition-colors"
-                          >
-                            <span>{lead.name || "Unnamed Client"}</span>
-                          </button>
-                          {lead.company && (
-                            <span className="text-[11px] text-brand-primary/60 font-medium flex items-center gap-1 truncate max-w-[200px]">
-                              <Building className="w-3 h-3 shrink-0" />
-                              <span>{lead.company}</span>
-                            </span>
-                          )}
-                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                            <a
-                              href={`tel:${lead.phone}`}
-                              className="text-[11px] text-brand-primary/75 hover:text-emerald-600 flex items-center gap-1"
-                              title="Call client"
-                            >
-                              <Phone className="w-3 h-3 text-emerald-500" />
-                              <span>{lead.phone}</span>
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleCopyPhone(leadId, lead.phone)
-                              }
-                              className="p-0.5 text-brand-primary/40 hover:text-brand-primary transition-colors cursor-pointer"
-                              title="Copy phone number"
-                              aria-label={`Copy phone number for ${lead.name}`}
-                            >
-                              {copiedPhoneId === leadId ? (
-                                <Check className="w-3 h-3 text-emerald-500" />
-                              ) : (
-                                <Copy className="w-3 h-3" />
-                              )}
-                            </button>
-                            {(() => {
-                              const leadTotalCalls =
-                                lead.callCount ||
-                                (Array.isArray(lead.repCallCounts)
-                                  ? lead.repCallCounts.reduce(
-                                      (acc, curr) => acc + (curr.count || 0),
-                                      0,
-                                    )
-                                  : 0) ||
-                                (lead.recordings?.length || 0);
-                              if (leadTotalCalls <= 0) return null;
-                              const repBreakdownTooltip =
-                                Array.isArray(lead.repCallCounts) &&
-                                lead.repCallCounts.length > 0
-                                  ? lead.repCallCounts
-                                      .map(
-                                        (r) =>
-                                          `${r.salespersonName || "Rep"}: ${r.count} ${r.count === 1 ? "call" : "calls"}`,
-                                      )
-                                      .join(" • ")
-                                  : `${leadTotalCalls} calls`;
-                              return (
-                                <span
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0"
-                                  title={`Call breakdown: ${repBreakdownTooltip}`}
-                                >
-                                  <PhoneCall className="w-2.5 h-2.5" />
-                                  <span>
-                                    {leadTotalCalls}{" "}
-                                    {leadTotalCalls === 1 ? "call" : "calls"}
-                                  </span>
-                                </span>
-                              );
-                            })()}
-                          </div>
-                          {lead.email && (
-                            <span className="text-[10px] text-brand-primary/50 truncate max-w-[200px]">
-                              {lead.email}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 2. Service */}
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: sColor }}
-                          />
-                          <span className="text-xs font-semibold text-brand-primary truncate max-w-[140px]">
-                            {serviceName}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 3. Source */}
-                      <td className="px-4 py-3.5">
-                        {(() => {
-                          const isIgSource =
-                            lead.source?.toLowerCase().includes("instagram") ||
-                            Boolean(lead.instagramIgsid || lead.instagramUsername);
-                          const displaySource = isIgSource ? "Instagram" : lead.source || "Direct";
-                          return (
-                            <Badge
-                              colorClass={
-                                displaySource === "Website Chat"
-                                  ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30"
-                                  : displaySource === "WhatsApp"
-                                    ? "bg-green-500/15 text-green-600 dark:text-green-400 border border-green-500/30"
-                                    : displaySource === "Instagram" || displaySource === "Meta Ads"
-                                      ? "bg-pink-500/15 text-pink-600 dark:text-pink-400 border border-pink-500/30"
-                                      : "bg-brand-secondary/40 text-brand-primary border border-brand-secondary/60"
-                              }
-                            >
-                              {displaySource}
-                            </Badge>
-                          );
-                        })()}
-                      </td>
-
-                      {/* 4. Status (Multi-modal) */}
-                      <td className="px-4 py-3.5">
-                        {renderStatusBadge(lead.status)}
-                      </td>
-
-                      {/* 5. Next Follow-up (Non-color Overdue Warning) */}
-                      {showFollowUpColumn && (
-                        <td className="px-4 py-3.5">
-                          {renderFollowUpIndicator(lead)}
-                        </td>
-                      )}
-
-                      {/* 6. Assigned Representative */}
-                      {!isSalesRep && (
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-1.5">
-                            <div className="w-5 h-5 rounded-full bg-brand-secondary/60 flex items-center justify-center text-[9px] font-bold text-brand-primary shrink-0">
-                              {getRepName(lead.assignedTo, allUsers)[0] || "?"}
-                            </div>
-                            <span className="text-xs text-brand-primary truncate max-w-[120px]">
-                              {getRepName(lead.assignedTo, allUsers)}
-                            </span>
-                          </div>
-                        </td>
-                      )}
-
-                      {/* 7. Enquired On */}
-                      <td className="px-4 py-3.5 text-xs text-brand-primary/70">
-                        {lead.joinedAt || lead.createdAt ? (
-                          <div className="flex flex-col gap-0.5">
-                            <span className="font-medium text-brand-primary">
-                              {formatDate(lead.joinedAt || lead.createdAt)}
-                            </span>
-                            <span className="text-[11px] text-brand-primary/50">
-                              {formatTime(lead.joinedAt || lead.createdAt)}
-                            </span>
-                          </div>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-
-                      {/* 8. Action Tools */}
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(lead)}
-                            className="p-1.5 text-brand-primary/70 hover:text-brand-primary hover:bg-brand-secondary/40 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                            title="Edit customer lead details"
-                            aria-label={`Edit lead details for ${lead.name}`}
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/lead-details/${leadId}`)}
-                            className="p-1.5 text-purple-600 hover:text-purple-700 hover:bg-purple-500/10 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                            title="Open full lead profile workspace"
-                            aria-label={`Open workspace details for ${lead.name}`}
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </button>
-
-                          {!isSalesRep && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteId(leadId)}
-                              className="p-1.5 text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
-                              title="Delete customer record"
-                              aria-label={`Delete customer record for ${lead.name}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* ── Mobile Touch Cards View (md:hidden) ───────────────────────── */}
-        <div className="block md:hidden divide-y divide-brand-secondary/40">
-          {isLoading ? (
-            <div className="p-4 space-y-3">
-              {[...Array(4)].map((_, i) => (
-                <div
-                  key={`mobile-skeleton-${i}`}
-                  className="p-4 rounded-xl border border-brand-secondary/40 animate-pulse space-y-2.5"
+            {tabsData.map((tab) => {
+              const isActive = leadTypeTab === tab.name;
+              const { Icon: TabIcon, bg, text } = getTabMeta(tab.name);
+              return (
+                <button
+                  key={tab.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setPage(0);
+                    navigate(`/leads/${tabToParam[tab.name]}`);
+                  }}
+                  className={`flex-1 min-w-[138px] flex items-center gap-2.5 px-3.5 py-3 text-left border-b-[2.5px] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                    isActive
+                      ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10"
+                      : "border-transparent hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/40"
+                  }`}
                 >
-                  <div className="h-4 bg-brand-secondary/40 rounded w-40" />
-                  <div className="h-3 bg-brand-secondary/30 rounded w-28" />
-                  <div className="h-6 bg-brand-secondary/30 rounded w-20" />
-                </div>
-              ))}
+                  <div
+                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${bg} ${text}`}
+                  >
+                    <TabIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div
+                      className={`text-[11px] truncate leading-tight ${
+                        isActive
+                          ? "font-semibold text-[#1D4ED8] dark:text-blue-400"
+                          : "font-medium text-[#64748B] dark:text-text-secondary"
+                      }`}
+                    >
+                      {tab.label}
+                    </div>
+                    <div
+                      className={`text-[14px] font-bold tabular-nums leading-tight mt-0.5 ${
+                        isActive
+                          ? "text-[#1D4ED8] dark:text-blue-300"
+                          : "text-[#111827] dark:text-text-primary"
+                      }`}
+                    >
+                      {formatCompactCount(tab.count)}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── 3. Error Banner ──────────────────────────────────────────────── */}
+        {fetchError && (
+          <div
+            role="alert"
+            className="p-4 rounded-[16px] bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-red-600 dark:text-red-400"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <span className="text-xs md:text-sm font-semibold">
+                {fetchError}
+              </span>
             </div>
-          ) : paginatedLeads.length === 0 ? (
-            <div className="p-8 text-center">
-              <Inbox className="w-8 h-8 text-brand-primary/40 mx-auto mb-2" />
-              <h3 className="text-sm font-bold text-brand-primary">
-                No matching leads
-              </h3>
-              <p className="text-xs text-brand-primary/60 mt-1">
-                {hasActiveFilters
-                  ? "Adjust search or filters to see leads."
-                  : "No customer leads in this category."}
-              </p>
-              {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => setTriggerFetch((prev) => prev + 1)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition-colors cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* ── 4. Unified Search, Filter, Responsive Table & Pagination Card ── */}
+        <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] overflow-hidden">
+          {/* Search & Filter Toolbar */}
+          <div className="p-4 border-b border-[#F1F5F9] dark:border-border-main space-y-2.5">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+              {/* Search Box */}
+              <div className="relative flex-1 min-w-[220px]">
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  placeholder="Search by name, phone, email, or service..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(0);
+                  }}
+                  className="w-full pl-9 pr-9 py-2 bg-[#EFF6FF] dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main rounded-xl text-[12.5px] text-[#111827] dark:text-text-primary placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB] focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
+                  aria-label="Search leads by customer name, phone number, email address, or service"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setPage(0);
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#111827] rounded-md transition-colors cursor-pointer"
+                    title="Clear search text"
+                    aria-label="Clear search text"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Filter Dropdowns */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <select
+                    value={service}
+                    onChange={(e) => {
+                      setService(e.target.value);
+                      setPage(0);
+                    }}
+                    aria-label="Filter leads by service category"
+                    className="appearance-none bg-white dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main rounded-xl pl-3 pr-8 py-2 text-[12px] font-medium text-[#1E293B] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                  >
+                    <option value="All">All Services</option>
+                    {activeServices.map((s) => (
+                      <option key={s.code || s.id} value={s.code || s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#64748B] pointer-events-none"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                {!isSalesRep && (
+                  <div className="relative">
+                    <select
+                      value={salesperson}
+                      onChange={(e) => {
+                        setSalesperson(e.target.value);
+                        setPage(0);
+                      }}
+                      aria-label="Filter leads by sales representative"
+                      className="appearance-none bg-white dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main rounded-xl pl-3 pr-8 py-2 text-[12px] font-medium text-[#1E293B] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                    >
+                      <option value="All">All Reps</option>
+                      {(allUsers || []).map((rep) => (
+                        <option key={rep.id || rep._id} value={rep.id || rep._id}>
+                          {rep.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#64748B] pointer-events-none"
+                      aria-hidden="true"
+                    />
+                  </div>
+                )}
+
+                <div className="relative">
+                  <select
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value);
+                      setPage(0);
+                    }}
+                    aria-label="Filter leads by lead status"
+                    className="appearance-none bg-white dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main rounded-xl pl-3 pr-8 py-2 text-[12px] font-medium text-[#1E293B] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                  >
+                    <option value="All">All Statuses</option>
+                    <option value="New">New</option>
+                    <option value="Missed Call">Missed Call</option>
+                    <option value="Follow Up">Follow Up</option>
+                    <option value="Not Interested">Not Interested</option>
+                    <option value="Not Attended">Not Attended</option>
+                    <option value="Price Issue">Price Issue</option>
+                    <option value="Converted">Converted</option>
+                  </select>
+                  <ChevronDown
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#64748B] pointer-events-none"
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+
+              {/* Results Count & Reset Filters */}
+              <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0">
+                <span className="text-[12.5px] font-bold text-[#111827] dark:text-text-primary tabular-nums">
+                  {isLoading
+                    ? "Loading..."
+                    : `${totalLeadsCount.toLocaleString("en-IN")} Results`}
+                </span>
+
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="mt-3 px-3.5 py-1.5 rounded-xl bg-pilot-blue text-white text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-border-main bg-[#EFF6FF] hover:bg-[#EFF6FF] dark:bg-bg-main text-[#2563EB] dark:text-blue-400 text-[12px] font-semibold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
+                  aria-label="Reset all search and filter dropdowns to defaults"
                 >
-                  Reset Filters
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Filters</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Active Filter Chips */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
+                <span>{activeTabLabel}</span>
+              </span>
+
+              {search && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#E2E8F0]">
+                  <span>Search: &quot;{search}&quot;</span>
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="hover:text-[#0F172A] cursor-pointer"
+                    aria-label="Remove search filter"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {service !== "All" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#E2E8F0]">
+                  <span>{service}</span>
+                  <button
+                    type="button"
+                    onClick={() => setService("All")}
+                    className="hover:text-[#0F172A] cursor-pointer"
+                    aria-label="Remove service filter"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {salesperson !== "All" && !isSalesRep && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#E2E8F0]">
+                  <span>{getRepName(salesperson, allUsers)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSalesperson("All")}
+                    className="hover:text-[#0F172A] cursor-pointer"
+                    aria-label="Remove representative filter"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {status !== "All" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#E2E8F0]">
+                  <span>{status}</span>
+                  <button
+                    type="button"
+                    onClick={() => setStatus("All")}
+                    className="hover:text-[#0F172A] cursor-pointer"
+                    aria-label="Remove status filter"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
               )}
             </div>
-          ) : (
-            paginatedLeads.map((lead) => {
-              const leadId = lead.id || lead._id;
-              const serviceName = normalizeServices(lead.service);
-              const sColor = getServiceColor(serviceName);
-
-              return (
-                <div
-                  key={`mobile-lead-${leadId}`}
-                  className="p-4 space-y-3 hover:bg-brand-secondary/10 transition-colors"
-                >
-                  {/* Card Header: Name + Status */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/lead-details/${leadId}`)}
-                        className="text-sm font-bold text-purple-600 dark:text-purple-400 text-left hover:underline"
-                      >
-                        {lead.name || "Unnamed Client"}
-                      </button>
-                      {lead.company && (
-                        <p className="text-xs text-brand-primary/60 font-medium">
-                          {lead.company}
-                        </p>
-                      )}
-                    </div>
-                    {renderStatusBadge(lead.status)}
-                  </div>
-
-                  {/* Contact & Service Row */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                      <span className="text-[10px] text-brand-primary/50 block uppercase font-bold">
-                        Phone
-                      </span>
-                      <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                        <a
-                          href={`tel:${lead.phone}`}
-                          className="font-semibold text-brand-primary hover:text-emerald-600 flex items-center gap-1"
-                        >
-                          <Phone className="w-3 h-3 text-emerald-500" />
-                          <span>{lead.phone}</span>
-                        </a>
-                        {(() => {
-                          const leadTotalCalls =
-                            lead.callCount ||
-                            (Array.isArray(lead.repCallCounts)
-                              ? lead.repCallCounts.reduce(
-                                  (acc, curr) => acc + (curr.count || 0),
-                                  0,
-                                )
-                              : 0) ||
-                            (lead.recordings?.length || 0);
-                          if (leadTotalCalls <= 0) return null;
-                          return (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                              <PhoneCall className="w-2.5 h-2.5" />
-                              <span>{leadTotalCalls} calls</span>
-                            </span>
-                          );
-                        })()}
-                      </div>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] text-brand-primary/50 block uppercase font-bold">
-                        Service
-                      </span>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: sColor }}
-                        />
-                        <span className="font-medium text-brand-primary truncate">
-                          {serviceName}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Follow-up info */}
-                  {showFollowUpColumn && (
-                    <div className="p-2.5 rounded-xl bg-bg-main border border-brand-secondary/40 text-xs">
-                      <span className="text-[10px] text-brand-primary/50 block uppercase font-bold mb-1">
-                        Next Follow-up
-                      </span>
-                      {renderFollowUpIndicator(lead)}
-                    </div>
-                  )}
-
-                  {/* Card Bottom Actions */}
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-brand-secondary/30">
-                    <div className="text-[11px] text-brand-primary/60">
-                      {!isSalesRep && (
-                        <span>
-                          Rep: {getRepName(lead.assignedTo, allUsers)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <a
-                        href={`tel:${lead.phone}`}
-                        className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
-                        title="Call lead"
-                        aria-label={`Call ${lead.name}`}
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                      </a>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(lead)}
-                        className="p-2 rounded-lg border border-brand-secondary text-brand-primary hover:bg-brand-secondary/40"
-                        title="Edit lead"
-                        aria-label={`Edit ${lead.name}`}
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/lead-details/${leadId}`)}
-                        className="px-3 py-1.5 rounded-lg bg-pilot-blue text-white text-xs font-bold flex items-center gap-1"
-                        aria-label={`Open details for ${lead.name}`}
-                      >
-                        <span>Workspace</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* ── 6. Enhanced Pagination Bar ──────────────────────────────────── */}
-        <div className="px-4 py-3 border-t border-brand-secondary/60 bg-bg-main/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-brand-primary/70">
-          <div className="flex items-center gap-3">
-            <span className="font-medium">Rows per page:</span>
-            <select
-              value={rowsPerPage}
-              onChange={(e) => {
-                const val =
-                  e.target.value === "All" ? "All" : Number(e.target.value);
-                setRowsPerPage(val);
-                setPage(0);
-              }}
-              aria-label="Select number of leads displayed per page"
-              className="bg-brand-light border border-brand-secondary rounded-lg px-2.5 py-1 text-xs text-brand-primary focus:outline-none focus:border-purple-500 cursor-pointer"
-            >
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value="All">All</option>
-            </select>
           </div>
 
-          <div className="flex items-center gap-4">
-            <span className="font-semibold text-brand-primary">
-              {totalLeadsCount === 0
-                ? "0 of 0"
-                : isAll
-                  ? `All ${totalLeadsCount} leads`
-                  : `Page ${page + 1} of ${totalPages} (${totalLeadsCount} total)`}
-            </span>
+          {/* Desktop Responsive Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[980px]">
+              <thead>
+                <tr className="bg-[#EFF6FF] dark:bg-bg-main/60 border-b border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary">
+                  <th className="px-4 py-3">Client &amp; Contact</th>
+                  <th className="px-4 py-3">Service</th>
+                  <th className="px-4 py-3">Source</th>
+                  <th className="px-4 py-3">Status</th>
+                  {showFollowUpColumn && (
+                    <th className="px-4 py-3">Next Follow-up</th>
+                  )}
+                  {!isSalesRep && <th className="px-4 py-3">Assigned Rep</th>}
+                  <th className="px-4 py-3">Enquired On</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9] dark:divide-border-main/50 text-xs">
+                {isLoading ? (
+                  [
+                    ...Array(
+                      rowsPerPage === "All" ? 10 : Math.min(rowsPerPage, 8),
+                    ),
+                  ].map((_, i) => (
+                    <tr key={`skeleton-${i}`} className="animate-pulse">
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-[#EFF6FF]" />
+                          <div>
+                            <div className="h-3.5 bg-[#EFF6FF] rounded w-28 mb-1.5" />
+                            <div className="h-3 bg-[#F1F5F9] rounded w-24" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="h-3.5 bg-[#F1F5F9] rounded w-24" />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="h-6 bg-[#F1F5F9] rounded-full w-24" />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="h-6 bg-[#EFF6FF] rounded-full w-20" />
+                      </td>
+                      {showFollowUpColumn && (
+                        <td className="px-4 py-3.5">
+                          <div className="h-4 bg-[#F1F5F9] rounded w-24" />
+                        </td>
+                      )}
+                      {!isSalesRep && (
+                        <td className="px-4 py-3.5">
+                          <div className="h-4 bg-[#F1F5F9] rounded w-24" />
+                        </td>
+                      )}
+                      <td className="px-4 py-3.5">
+                        <div className="h-4 bg-[#F1F5F9] rounded w-20" />
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <div className="h-7 bg-[#F1F5F9] rounded w-24 ml-auto" />
+                      </td>
+                    </tr>
+                  ))
+                ) : paginatedLeads.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={(!isSalesRep ? 7 : 6) + (showFollowUpColumn ? 1 : 0)}
+                      className="py-14 text-center"
+                    >
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto px-4">
+                        <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] flex items-center justify-center text-[#2563EB] mb-3">
+                          <Inbox className="w-6 h-6" />
+                        </div>
+                        <h3 className="text-sm font-bold text-[#111827] dark:text-text-primary">
+                          {hasActiveFilters
+                            ? "No matching leads found"
+                            : `No leads in ${activeTabLabel}`}
+                        </h3>
+                        <p className="text-xs text-[#64748B] dark:text-text-secondary mt-1 text-center">
+                          {hasActiveFilters
+                            ? "Try clearing or adjusting your search and filter criteria to view results."
+                            : "New inquiries and assigned contacts in this category will appear here."}
+                        </p>
+                        <div className="mt-4">
+                          {hasActiveFilters ? (
+                            <button
+                              type="button"
+                              onClick={handleResetFilters}
+                              className="px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+                            >
+                              Reset Filters
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleOpenAdd}
+                              className="px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+                            >
+                              Add New Lead
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedLeads.map((lead) => {
+                    const leadId = lead.id || lead._id;
+                    const serviceName = normalizeServices(lead.service);
+                    const repName = getRepName(lead.assignedTo, allUsers);
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setPage(0)}
-                disabled={page === 0 || isAll}
-                className="p-1.5 hover:bg-brand-secondary/40 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                title="First Page"
-                aria-label="Go to first page"
-              >
-                <ChevronsLeft className="w-4 h-4" />
-              </button>
+                    return (
+                      <tr
+                        key={leadId}
+                        className="hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/30 transition-colors group"
+                      >
+                        {/* 1. Client & Contact */}
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/lead-details/${leadId}`)}
+                              className="w-9 h-9 rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300 font-bold text-[12px] flex items-center justify-center shrink-0 cursor-pointer"
+                              aria-label={`Open ${lead.name || "lead"} details`}
+                            >
+                              {getInitials(lead.name)}
+                            </button>
+                            <div className="min-w-0 flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/lead-details/${leadId}`)}
+                                className="text-[13px] font-bold text-[#111827] dark:text-text-primary hover:text-[#2563EB] text-left cursor-pointer truncate"
+                              >
+                                {lead.name || "Unnamed Client"}
+                              </button>
+                              {lead.company && (
+                                <span className="text-[11px] text-[#64748B] dark:text-text-secondary truncate max-w-[190px]">
+                                  {lead.company}
+                                </span>
+                              )}
+                              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                <a
+                                  href={`tel:${lead.phone}`}
+                                  className="text-[11px] font-medium text-[#334155] dark:text-text-secondary hover:text-[#2563EB] inline-flex items-center gap-1"
+                                  title="Call client"
+                                >
+                                  <Phone className="w-3 h-3 text-[#64748B]" />
+                                  <span>{lead.phone}</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopyPhone(leadId, lead.phone)
+                                  }
+                                  className="p-0.5 text-[#94A3B8] hover:text-[#111827] transition-colors cursor-pointer"
+                                  title="Copy phone number"
+                                  aria-label={`Copy phone number for ${lead.name}`}
+                                >
+                                  {copiedPhoneId === leadId ? (
+                                    <Check className="w-3 h-3 text-emerald-500" />
+                                  ) : (
+                                    <Copy className="w-3 h-3" />
+                                  )}
+                                </button>
+                              </div>
+                              {lead.email && (
+                                <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B] dark:text-text-secondary truncate max-w-[190px] mt-0.5">
+                                  <Mail className="w-3 h-3 shrink-0 text-[#94A3B8]" />
+                                  <span className="truncate">{lead.email}</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
 
+                        {/* 2. Service */}
+                        <td className="px-4 py-3.5">
+                          <span className="text-[12.5px] font-medium text-[#1E293B] dark:text-text-primary truncate max-w-[140px] block">
+                            {serviceName}
+                          </span>
+                        </td>
+
+                        {/* 3. Source */}
+                        <td className="px-4 py-3.5">
+                          {renderSourceBadge(lead)}
+                        </td>
+
+                        {/* 4. Status */}
+                        <td className="px-4 py-3.5">
+                          {renderStatusBadge(lead.status)}
+                        </td>
+
+                        {/* 5. Next Follow-up */}
+                        {showFollowUpColumn && (
+                          <td className="px-4 py-3.5">
+                            {renderFollowUpIndicator(lead)}
+                          </td>
+                        )}
+
+                        {/* 6. Assigned Rep */}
+                        {!isSalesRep && (
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-2">
+                              <div className="w-7 h-7 rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                {getInitials(repName)}
+                              </div>
+                              <span className="text-[12.5px] font-medium text-[#1E293B] dark:text-text-primary truncate max-w-[120px]">
+                                {repName}
+                              </span>
+                            </div>
+                          </td>
+                        )}
+
+                        {/* 7. Enquired On */}
+                        <td className="px-4 py-3.5">
+                          {lead.joinedAt || lead.createdAt ? (
+                            <div className="flex flex-col leading-tight">
+                              <span className="text-[12px] font-medium text-[#334155] dark:text-text-primary whitespace-nowrap">
+                                {formatDate(lead.joinedAt || lead.createdAt)}
+                              </span>
+                              <span className="text-[11px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                                {formatTime(lead.joinedAt || lead.createdAt)}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[#94A3B8]">—</span>
+                          )}
+                        </td>
+
+                        {/* 8. Actions */}
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(lead)}
+                              className="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#475569] hover:text-[#111827] hover:bg-[#F8FAFC] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
+                              title="Edit customer lead details"
+                              aria-label={`Edit lead details for ${lead.name}`}
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/lead-details/${leadId}`)}
+                              className="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#2563EB] hover:bg-[#EFF6FF] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
+                              title="Open full lead profile workspace"
+                              aria-label={`Open workspace details for ${lead.name}`}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+
+                            {!isSalesRep && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteId(leadId)}
+                                className="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#EF4444] hover:bg-rose-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-red-500"
+                                title="Delete customer record"
+                                aria-label={`Delete customer record for ${lead.name}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Responsive Cards View */}
+          <div className="block md:hidden divide-y divide-[#F1F5F9] dark:divide-border-main/50">
+            {isLoading ? (
+              <div className="p-4 space-y-3">
+                {[...Array(4)].map((_, i) => (
+                  <div
+                    key={`mobile-skeleton-${i}`}
+                    className="p-4 rounded-xl border border-[#E2E8F0] animate-pulse space-y-2.5"
+                  >
+                    <div className="h-4 bg-[#EFF6FF] rounded w-40" />
+                    <div className="h-3 bg-[#F1F5F9] rounded w-28" />
+                    <div className="h-6 bg-[#F1F5F9] rounded w-20" />
+                  </div>
+                ))}
+              </div>
+            ) : paginatedLeads.length === 0 ? (
+              <div className="p-8 text-center">
+                <Inbox className="w-8 h-8 text-[#94A3B8] mx-auto mb-2" />
+                <h3 className="text-sm font-bold text-[#111827] dark:text-text-primary">
+                  No matching leads
+                </h3>
+                <p className="text-xs text-[#64748B] mt-1">
+                  {hasActiveFilters
+                    ? "Adjust search or filters to see leads."
+                    : "No customer leads in this category."}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="mt-3 px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              paginatedLeads.map((lead) => {
+                const leadId = lead.id || lead._id;
+                const serviceName = normalizeServices(lead.service);
+
+                return (
+                  <div
+                    key={`mobile-lead-${leadId}`}
+                    className="p-4 space-y-3 hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/20 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0">
+                          {getInitials(lead.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/lead-details/${leadId}`)}
+                            className="text-[13.5px] font-bold text-[#111827] dark:text-text-primary hover:text-[#2563EB] text-left truncate block"
+                          >
+                            {lead.name || "Unnamed Client"}
+                          </button>
+                          {lead.company && (
+                            <p className="text-[11px] text-[#64748B] truncate">
+                              {lead.company}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {renderStatusBadge(lead.status)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <span className="text-[10px] text-[#64748B] block uppercase font-semibold">
+                          Phone
+                        </span>
+                        <a
+                          href={`tel:${lead.phone}`}
+                          className="font-semibold text-[#1E293B] dark:text-text-primary hover:text-[#2563EB] inline-flex items-center gap-1 mt-0.5"
+                        >
+                          <Phone className="w-3 h-3 text-[#64748B]" />
+                          <span>{lead.phone}</span>
+                        </a>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#64748B] block uppercase font-semibold">
+                          Service &amp; Source
+                        </span>
+                        <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                          <span className="font-medium text-[#1E293B] dark:text-text-primary truncate">
+                            {serviceName}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F1F5F9] dark:border-border-main/50">
+                      <div className="flex items-center gap-2">
+                        {renderSourceBadge(lead)}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(lead)}
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]"
+                          aria-label={`Edit ${lead.name}`}
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/lead-details/${leadId}`)}
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#2563EB] hover:bg-[#EFF6FF]"
+                          aria-label={`Open details for ${lead.name}`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                        {!isSalesRep && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteId(leadId)}
+                            className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#EF4444] hover:bg-rose-50"
+                            aria-label={`Delete ${lead.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Pagination Footer */}
+          <div className="px-4 py-3 border-t border-[#F1F5F9] dark:border-border-main bg-white dark:bg-bg-card flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 text-[#475569] dark:text-text-secondary">
+              <span className="font-medium">Rows per page:</span>
+              <div className="relative">
+                <select
+                  value={rowsPerPage}
+                  onChange={(e) => {
+                    const val =
+                      e.target.value === "All" ? "All" : Number(e.target.value);
+                    setRowsPerPage(val);
+                    setPage(0);
+                  }}
+                  aria-label="Select number of leads displayed per page"
+                  className="appearance-none bg-white dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main rounded-lg pl-2.5 pr-7 py-1 text-xs font-semibold text-[#111827] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value="All">All</option>
+                </select>
+                <ChevronDown
+                  className="w-3.5 h-3.5 text-[#64748B] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setPage(Math.max(0, page - 1))}
                 disabled={page === 0 || isAll}
-                className="p-1.5 hover:bg-brand-secondary/40 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 title="Previous Page"
                 aria-label="Go to previous page"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
+              {!isAll &&
+                visiblePageNumbers.map((pIdx) => {
+                  const active = pIdx === page;
+                  return (
+                    <button
+                      key={pIdx}
+                      type="button"
+                      onClick={() => setPage(pIdx)}
+                      className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#2563EB] text-white shadow-[0_2px_6px_rgba(37,99,235,0.3)]"
+                          : "border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#334155] dark:text-text-primary hover:bg-[#F8FAFC]"
+                      }`}
+                    >
+                      {pIdx + 1}
+                    </button>
+                  );
+                })}
+
               <button
                 type="button"
                 onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
                 disabled={page >= totalPages - 1 || isAll}
-                className="p-1.5 hover:bg-brand-secondary/40 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 title="Next Page"
                 aria-label="Go to next page"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
-
-              <button
-                type="button"
-                onClick={() => setPage(totalPages - 1)}
-                disabled={page >= totalPages - 1 || isAll}
-                className="p-1.5 hover:bg-brand-secondary/40 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                title="Last Page"
-                aria-label="Go to last page"
-              >
-                <ChevronsRight className="w-4 h-4" />
-              </button>
             </div>
           </div>
         </div>
-      </div>
 
       {/* ── 7. Add / Edit Lead Dialog Modal ──────────────────────────────── */}
       {(addOpen || editOpen) && (
@@ -1924,6 +1888,7 @@ export default function Leads() {
         onClose={() => setImportOpen(false)}
         onImportSuccess={handleImportSuccess}
       />
+      </div>
     </div>
   );
 }

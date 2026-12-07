@@ -22,6 +22,7 @@ import {
   X,
   HelpCircle,
   RotateCcw,
+  Megaphone,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useLeads } from "../context/LeadsContext.jsx";
@@ -385,103 +386,117 @@ export default function CreateCampaign() {
   });
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
-      {/* Top Header */}
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => navigate("/whatsapp/campaigns")}
-          className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Campaigns</span>
-        </button>
-
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
-          Step {currentStep} of {STEPS.length}: {STEPS[currentStep - 1]?.title}
-        </span>
-      </div>
-
-      {/* Cloud API Not Configured Banner */}
-      {cloudStatus && !cloudStatus.isConfigured && (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
-          <div className="flex items-start gap-3">
-            <Radio className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 animate-pulse" />
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-6 space-y-4 max-w-[1200px] mx-auto w-full">
+        {/* Top Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Megaphone className="w-5 h-5" />
+            </div>
             <div>
-              <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                WhatsApp Cloud API is not connected
-              </h4>
-              <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
-                Connect your Meta Business Account credentials to ensure templates load and campaigns can be dispatched.
+              <h1 className="text-[22px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                Create WhatsApp Campaign
+              </h1>
+              <p className="text-[12.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Reach your contacts with personalized messages
               </p>
             </div>
           </div>
+
           <button
             type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-xs shrink-0 self-start sm:self-auto cursor-pointer"
+            onClick={() => navigate("/whatsapp/campaigns")}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary hover:text-[#111827] transition-colors cursor-pointer self-start sm:self-auto"
           >
-            Setup Cloud API
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Campaigns</span>
           </button>
-        </div>
-      )}
+        </header>
 
-      {/* Stepper Wizard Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div className="flex items-center justify-between relative">
-          {STEPS.map((step, idx) => {
-            const Icon = step.icon;
-            const isDone = currentStep > step.id;
-            const isCurrent = currentStep === step.id;
-
-            return (
-              <div
-                key={step.id}
-                onClick={() => {
-                  if (step.id < currentStep) setCurrentStep(step.id);
-                }}
-                className={`flex flex-col items-center gap-1.5 z-10 transition-all ${
-                  step.id < currentStep ? "cursor-pointer" : ""
-                } ${
-                  isCurrent
-                    ? "text-purple-600 dark:text-purple-400 font-bold"
-                    : isDone
-                    ? "text-slate-700 dark:text-slate-300 font-medium"
-                    : "text-slate-400"
-                }`}
-              >
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
-                    isCurrent
-                      ? "bg-purple-600 text-white ring-4 ring-purple-500/20"
-                      : isDone
-                      ? "bg-emerald-500 text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-400"
-                  }`}
-                >
-                  {isDone ? <Check className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
-                </div>
-                <div className="text-center hidden sm:block">
-                  <span className="text-[11px] block">{step.title}</span>
-                  <span className="text-[9px] text-slate-400 block">{step.desc}</span>
-                </div>
+        {/* Cloud API Not Configured Banner */}
+        {cloudStatus && !cloudStatus.isConfigured && (
+          <div className="p-4 rounded-[16px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
+            <div className="flex items-start gap-3">
+              <Radio className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 animate-pulse" />
+              <div>
+                <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                  WhatsApp Cloud API is not connected
+                </h4>
+                <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+                  Connect your Meta Business Account credentials to ensure templates load and campaigns can be dispatched.
+                </p>
               </div>
-            );
-          })}
-        </div>
-      </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-xs shrink-0 self-start sm:self-auto cursor-pointer"
+            >
+              Setup Cloud API
+            </button>
+          </div>
+        )}
 
-      {error && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex items-start gap-3 animate-fadeIn">
-          <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-rose-700 dark:text-rose-300 font-medium leading-relaxed">
-            {error}
+        {/* Stepper Wizard Bar */}
+        <div className="bg-white dark:bg-bg-card px-4 py-3 rounded-[16px] border border-[#E2E8F0] dark:border-border-main shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)]">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            {STEPS.map((step, idx) => {
+              const isDone = currentStep > step.id;
+              const isCurrent = currentStep === step.id;
+
+              return (
+                <React.Fragment key={step.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (step.id < currentStep) setCurrentStep(step.id);
+                    }}
+                    className={`flex flex-col items-center gap-1 pb-1.5 border-b-[2.5px] min-w-[90px] transition-all ${
+                      step.id < currentStep ? "cursor-pointer" : "cursor-default"
+                    } ${
+                      isCurrent
+                        ? "border-[#2563EB] text-[#1D4ED8] dark:text-blue-400"
+                        : isDone
+                        ? "border-transparent text-[#334155] dark:text-text-primary"
+                        : "border-transparent text-[#94A3B8]"
+                    }`}
+                  >
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold transition-all ${
+                        isCurrent
+                          ? "bg-[#2563EB] text-white shadow-[0_2px_6px_rgba(37,99,235,0.35)]"
+                          : isDone
+                          ? "bg-[#0B7D61] text-white"
+                          : "bg-[#F1F5F9] dark:bg-bg-secondary text-[#64748B]"
+                      }`}
+                    >
+                      {isDone ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : step.id}
+                    </div>
+                    <span className={`text-[11.5px] whitespace-nowrap ${isCurrent ? "font-bold" : "font-medium"}`}>
+                      {step.title}
+                    </span>
+                  </button>
+                  {idx < STEPS.length - 1 && (
+                    <div className="hidden sm:block flex-1 h-[1.5px] bg-[#E2E8F0] dark:bg-border-main -mt-4" />
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
         </div>
-      )}
 
-      {/* Step Contents */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+        {error && (
+          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex items-start gap-3 animate-fadeIn">
+            <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-rose-700 dark:text-rose-300 font-medium leading-relaxed">
+              {error}
+            </div>
+          </div>
+        )}
+
+        {/* Step Contents */}
+        <div className="bg-white dark:bg-bg-card rounded-[16px] border border-[#E2E8F0] dark:border-border-main p-5 sm:p-6 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)]">
         {/* ================= STEP 1: CAMPAIGN INFO ================= */}
         {currentStep === 1 && (
           <div className="space-y-6 max-w-xl">
@@ -503,7 +518,7 @@ export default function CreateCampaign() {
                 placeholder="e.g. March Product Launch Special"
                 value={campaignName}
                 onChange={(e) => setCampaignName(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-sm focus:ring-2 focus:ring-purple-500 outline-none"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
               />
               <p className="text-[11px] text-slate-400 mt-1">
                 This name is only visible internally within your CRM team.
@@ -526,15 +541,15 @@ export default function CreateCampaign() {
               </div>
 
               {/* Estimate Badge */}
-              <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/80 flex items-center gap-3">
-                <Users className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
+              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/80 flex items-center gap-3">
+                <Users className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
                 <div>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     {estimating ? (
                       <span className="animate-pulse">Calculating estimate...</span>
                     ) : (
                       <>
-                        <span className="text-base text-purple-600 dark:text-purple-400">
+                        <span className="text-base text-blue-600 dark:text-blue-400">
                           {audienceEstimate?.eligibleCount || 0}
                         </span>{" "}
                         Eligible Recipients
@@ -556,7 +571,7 @@ export default function CreateCampaign() {
             </div>
 
             {/* Lead Segment: All, Old Leads, New Leads */}
-            <div className="p-4 rounded-xl bg-purple-500/5 border border-purple-500/20">
+            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                 Audience Lead Segment
               </label>
@@ -584,8 +599,8 @@ export default function CreateCampaign() {
                       }}
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                         active
-                          ? "bg-purple-600 text-white shadow-xs font-bold"
-                          : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-purple-500/40"
+                          ? "bg-blue-600 text-white shadow-xs font-bold"
+                          : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500/40"
                       }`}
                     >
                       {seg.label}
@@ -596,11 +611,11 @@ export default function CreateCampaign() {
 
               {/* Target Specific Import Batch Dropdown */}
               {audienceCriteria.leadType === "old_leads_only" && (
-                <div className="mt-4 pt-3.5 border-t border-purple-500/20">
+                <div className="mt-4 pt-3.5 border-t border-blue-500/20">
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                       <span>Target Specific Excel Batch</span>
-                      <span className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">
                         Differentiate Uploads
                       </span>
                     </label>
@@ -611,7 +626,7 @@ export default function CreateCampaign() {
                           setSelectedBatchTag("");
                           setAudienceCriteria((prev) => ({ ...prev, tags: [] }));
                         }}
-                        className="text-[11px] text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                        className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline font-semibold"
                       >
                         Reset to All Old Leads
                       </button>
@@ -631,7 +646,7 @@ export default function CreateCampaign() {
                           tags: val ? [val] : [],
                         }));
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs font-medium border border-purple-300 dark:border-purple-700/60 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-purple-500 outline-none shadow-xs"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs font-medium border border-blue-300 dark:border-blue-700/60 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none shadow-xs"
                     >
                       <option value="">
                         -- All Old Leads Combined ({availableBatches.reduce((acc, b) => acc + (b.count || 0), 0)} leads) --
@@ -685,7 +700,7 @@ export default function CreateCampaign() {
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                           active
-                            ? "bg-purple-600 text-white shadow-xs"
+                            ? "bg-blue-600 text-white shadow-xs"
                             : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                         }`}
                       >
@@ -724,7 +739,7 @@ export default function CreateCampaign() {
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                           active
-                            ? "bg-purple-600 text-white shadow-xs"
+                            ? "bg-blue-600 text-white shadow-xs"
                             : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                         }`}
                       >
@@ -748,7 +763,7 @@ export default function CreateCampaign() {
                       requireConsent: e.target.checked,
                     }))
                   }
-                  className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300 dark:border-slate-600"
+                  className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600"
                 />
                 <div>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -784,7 +799,7 @@ export default function CreateCampaign() {
                   placeholder="Search templates..."
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
-                  className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 {templateSearch && (
                   <button
@@ -816,7 +831,7 @@ export default function CreateCampaign() {
                 <button
                   type="button"
                   onClick={() => navigate("/whatsapp/templates")}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer"
                 >
                   Go to Templates
                 </button>
@@ -843,13 +858,13 @@ export default function CreateCampaign() {
                       onClick={() => handleSelectTemplate(template)}
                       className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? "border-purple-600 bg-purple-50/20 dark:bg-purple-950/20 ring-2 ring-purple-600"
+                          ? "border-blue-600 bg-blue-50/20 dark:bg-blue-950/20 ring-2 ring-blue-600"
                           : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/30 dark:bg-slate-800/20"
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
                             {typeof template.category === "object"
                               ? template.category?.name
                               : template.category || "UTILITY"}
@@ -871,7 +886,7 @@ export default function CreateCampaign() {
                           {template.language || "en_US"}
                         </span>
                         {isSelected && (
-                          <span className="text-purple-600 dark:text-purple-400 font-bold flex items-center gap-1">
+                          <span className="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1">
                             <Check className="w-3.5 h-3.5" /> Selected
                           </span>
                         )}
@@ -910,7 +925,7 @@ export default function CreateCampaign() {
                       placeholder="https://your-domain.com/banner.jpg"
                       value={headerMediaUrl}
                       onChange={(e) => setHeaderMediaUrl(e.target.value)}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                 )}
@@ -926,7 +941,7 @@ export default function CreateCampaign() {
                       className="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200 dark:border-slate-700 space-y-3"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-md">
+                        <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md">
                           Tag {"{{" + mapping.paramIndex + "}}"}
                         </span>
                         <div className="flex items-center gap-2">
@@ -939,7 +954,7 @@ export default function CreateCampaign() {
                             }
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md cursor-pointer ${
                               mapping.sourceType === "lead_field"
-                                ? "bg-purple-600 text-white"
+                                ? "bg-blue-600 text-white"
                                 : "text-slate-400"
                             }`}
                           >
@@ -954,7 +969,7 @@ export default function CreateCampaign() {
                             }
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md cursor-pointer ${
                               mapping.sourceType === "static_value"
-                                ? "bg-purple-600 text-white"
+                                ? "bg-blue-600 text-white"
                                 : "text-slate-400"
                             }`}
                           >
@@ -1031,7 +1046,7 @@ export default function CreateCampaign() {
               <div className="lg:col-span-5">
                 <div className="sticky top-6 p-4 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                   <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                    <Sparkles className="w-3.5 h-3.5 text-blue-500" />
                     <span>Live WhatsApp Simulation</span>
                   </div>
 
@@ -1071,7 +1086,7 @@ export default function CreateCampaign() {
                 Scheduling &amp; Launch Options
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Choose whether to dispatch this campaign immediately or schedule it to run on specific dates based on lead status and service.
+                Review your campaign details and launch immediately to eligible leads, or save as a draft.
               </p>
             </div>
 
@@ -1087,7 +1102,7 @@ export default function CreateCampaign() {
                   onClick={() => setScheduleMode("immediate")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "immediate"
-                      ? "border-purple-600 bg-purple-50/60 dark:bg-purple-950/30 ring-2 ring-purple-500/20"
+                      ? "border-blue-600 bg-blue-50/60 dark:bg-blue-950/30 ring-2 ring-blue-500/20"
                       : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
@@ -1095,7 +1110,7 @@ export default function CreateCampaign() {
                     <Zap
                       className={`w-4 h-4 ${
                         scheduleMode === "immediate"
-                          ? "text-purple-600 dark:text-purple-400"
+                          ? "text-blue-600 dark:text-blue-400"
                           : "text-slate-400"
                       }`}
                     />
@@ -1113,7 +1128,7 @@ export default function CreateCampaign() {
                   onClick={() => setScheduleMode("once")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "once"
-                      ? "border-purple-600 bg-purple-50/60 dark:bg-purple-950/30 ring-2 ring-purple-500/20"
+                      ? "border-blue-600 bg-blue-50/60 dark:bg-blue-950/30 ring-2 ring-blue-500/20"
                       : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
@@ -1121,7 +1136,7 @@ export default function CreateCampaign() {
                     <Clock
                       className={`w-4 h-4 ${
                         scheduleMode === "once"
-                          ? "text-purple-600 dark:text-purple-400"
+                          ? "text-blue-600 dark:text-blue-400"
                           : "text-slate-400"
                       }`}
                     />
@@ -1139,7 +1154,7 @@ export default function CreateCampaign() {
                   onClick={() => setScheduleMode("recurring")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "recurring"
-                      ? "border-purple-600 bg-purple-50/60 dark:bg-purple-950/30 ring-2 ring-purple-500/20"
+                      ? "border-blue-600 bg-blue-50/60 dark:bg-blue-950/30 ring-2 ring-blue-500/20"
                       : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
@@ -1147,7 +1162,7 @@ export default function CreateCampaign() {
                     <Calendar
                       className={`w-4 h-4 ${
                         scheduleMode === "recurring"
-                          ? "text-purple-600 dark:text-purple-400"
+                          ? "text-blue-600 dark:text-blue-400"
                           : "text-slate-400"
                       }`}
                     />
@@ -1164,8 +1179,8 @@ export default function CreateCampaign() {
 
             {/* Configuration for Schedule Once (Commented out: keeping only instant) */}
             {/* {scheduleMode === "once" && (
-              <div className="p-4 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 space-y-3.5 animate-fadeIn">
-                <div className="flex items-center gap-2 text-xs font-bold text-purple-700 dark:text-purple-300">
+              <div className="p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 space-y-3.5 animate-fadeIn">
+                <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                   <Clock className="w-4 h-4" />
                   <span>One-Time Scheduled Launch Date & Time</span>
                 </div>
@@ -1180,7 +1195,7 @@ export default function CreateCampaign() {
                       min={new Date().toISOString().split("T")[0]}
                       value={scheduledDate}
                       onChange={(e) => setScheduledDate(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 shadow-xs"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
                     />
                   </div>
 
@@ -1192,7 +1207,7 @@ export default function CreateCampaign() {
                       type="time"
                       value={scheduledTime}
                       onChange={(e) => setScheduledTime(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 shadow-xs"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
                     />
                   </div>
                 </div>
@@ -1205,13 +1220,13 @@ export default function CreateCampaign() {
 
             {/* Configuration for Recurring / Multi-Date Check (Commented out: keeping only instant) */}
             {/* {scheduleMode === "recurring" && (
-              <div className="p-4 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 space-y-4 animate-fadeIn">
+              <div className="p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 space-y-4 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold text-purple-700 dark:text-purple-300">
+                  <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                     <Calendar className="w-4 h-4" />
                     <span>Recurring Schedule Configuration</span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-200 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">
                     Dynamic Check on Run Dates
                   </span>
                 </div>
@@ -1232,7 +1247,7 @@ export default function CreateCampaign() {
                         onClick={() => setRecurringFrequency(f.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                           recurringFrequency === f.id
-                            ? "bg-purple-600 text-white shadow-xs font-bold"
+                            ? "bg-blue-600 text-white shadow-xs font-bold"
                             : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                         }`}
                       >
@@ -1271,7 +1286,7 @@ export default function CreateCampaign() {
                             }}
                             className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                               active
-                                ? "bg-purple-600 text-white shadow-xs"
+                                ? "bg-blue-600 text-white shadow-xs"
                                 : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500"
                             }`}
                           >
@@ -1304,7 +1319,7 @@ export default function CreateCampaign() {
                             setNewDateInput("");
                           }
                         }}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-bold rounded-xl bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
                       >
                         + Add Date
                       </button>
@@ -1315,7 +1330,7 @@ export default function CreateCampaign() {
                         {customDatesList.map((d) => (
                           <span
                             key={d}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
                           >
                             <span>📅 {d}</span>
                             <button
@@ -1325,7 +1340,7 @@ export default function CreateCampaign() {
                                   prev.filter((item) => item !== d)
                                 )
                               }
-                              className="text-purple-600 dark:text-purple-400 hover:text-rose-600 ml-1 font-bold cursor-pointer"
+                              className="text-blue-600 dark:text-blue-400 hover:text-rose-600 ml-1 font-bold cursor-pointer"
                             >
                               ×
                             </button>
@@ -1349,7 +1364,7 @@ export default function CreateCampaign() {
                       type="time"
                       value={scheduledTime}
                       onChange={(e) => setScheduledTime(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 shadow-xs"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
                     />
                   </div>
 
@@ -1362,18 +1377,18 @@ export default function CreateCampaign() {
                       min={new Date().toISOString().split("T")[0]}
                       value={scheduleEndDate}
                       onChange={(e) => setScheduleEndDate(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500 shadow-xs"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
                     />
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-purple-200/60 dark:border-purple-800/40">
+                <div className="pt-2 border-t border-blue-200/60 dark:border-blue-800/40">
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={preventDuplicateLeads}
                       onChange={(e) => setPreventDuplicateLeads(e.target.checked)}
-                      className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300 dark:border-slate-600 mt-0.5"
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 mt-0.5"
                     />
                     <div>
                       <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -1398,7 +1413,7 @@ export default function CreateCampaign() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Schedule Mode:</span>
-                <span className="font-bold text-purple-600 dark:text-purple-400">
+                <span className="font-bold text-blue-600 dark:text-blue-400">
                   {scheduleMode === "immediate"
                     ? "Immediate Dispatch"
                     : scheduleMode === "once"
@@ -1424,7 +1439,7 @@ export default function CreateCampaign() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Current Matching Leads:</span>
-                <span className="font-bold text-purple-600 dark:text-purple-400">
+                <span className="font-bold text-blue-600 dark:text-blue-400">
                   {audienceEstimate?.eligibleCount || 0} Leads
                   {scheduleMode !== "immediate" && " (re-checked on run dates)"}
                 </span>
@@ -1446,12 +1461,12 @@ export default function CreateCampaign() {
         )}
 
         {/* Wizard Footer Nav Buttons */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-100 dark:border-slate-800 mt-6">
+        <div className="flex items-center justify-between pt-6 border-t border-[#F1F5F9] dark:border-border-main mt-6">
           {currentStep > 1 ? (
             <button
               type="button"
               onClick={() => setCurrentStep(currentStep - 1)}
-              className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl text-[12px] font-semibold border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#334155] dark:text-text-primary hover:bg-[#F8FAFC] transition-colors cursor-pointer"
             >
               Previous
             </button>
@@ -1474,9 +1489,9 @@ export default function CreateCampaign() {
                 setError("");
                 setCurrentStep(currentStep + 1);
               }}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2 rounded-xl text-[12px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all shadow-[0_2px_8px_rgba(37,99,235,0.28)] flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Next Step</span>
+              <span>Continue</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
@@ -1485,16 +1500,16 @@ export default function CreateCampaign() {
                 type="button"
                 disabled={loading}
                 onClick={() => handleCreateAndLaunch(false)}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-[12px] font-semibold border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#334155] dark:text-text-primary hover:bg-[#F8FAFC] transition-colors cursor-pointer"
               >
-                Save as Draft
+                Save Draft
               </button>
 
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => handleCreateAndLaunch(true)}
-                className="px-6 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2 rounded-xl text-[12px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all shadow-[0_2px_8px_rgba(37,99,235,0.28)] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {scheduleMode === "immediate" ? (
                   <>
@@ -1522,6 +1537,7 @@ export default function CreateCampaign() {
           fetchTemplates();
         }}
       />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -14,16 +14,13 @@ import {
   Users,
   Search,
   X,
-  CheckCircle2,
   AlertTriangle,
   RotateCcw,
-  ShieldCheck,
   PhoneCall,
   PhoneIncoming,
   PhoneOutgoing,
   PhoneMissed,
   ArrowRight,
-  UserCheck,
 } from "lucide-react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
@@ -131,6 +128,28 @@ export default function SalesPersonDetails() {
 
   // Call analytics aggregates
   const todayStrDate = getLocalTodayDateString();
+  const weeklyCallActivity = useMemo(() => {
+    const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const today = new Date();
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() - 6 + index);
+      const dateString = dateKey(date);
+      const dayAnalytics = analytics.find((entry) => entry.date === dateString);
+      return {
+        date: dateString,
+        label: date.toLocaleDateString(undefined, { weekday: "short" }),
+        totalCalls: dayAnalytics?.totalCalls || 0,
+        talkTime: dayAnalytics?.talkTime || 0,
+        incoming: dayAnalytics?.incoming || 0,
+        outgoing: dayAnalytics?.outgoing || 0,
+        missed: dayAnalytics?.missed || 0,
+        connected: dayAnalytics?.connected || 0,
+        rejected: dayAnalytics?.rejected || 0,
+        notConnected: dayAnalytics?.notConnected || 0,
+      };
+    });
+  }, [analytics]);
   const todayAnalytics = analytics.find((a) => a.date === todayStrDate) || {
     totalCalls: 0,
     talkTime: 0,
@@ -142,7 +161,7 @@ export default function SalesPersonDetails() {
     notConnected: 0,
   };
 
-  const weeklyAnalytics = analytics.reduce(
+  const weeklyAnalytics = weeklyCallActivity.reduce(
     (acc, curr) => ({
       totalCalls: acc.totalCalls + (curr.totalCalls || 0),
       talkTime: acc.talkTime + (curr.talkTime || 0),
@@ -220,6 +239,17 @@ export default function SalesPersonDetails() {
     repLeads.length > 0
       ? Math.round((convertedLeads.length / repLeads.length) * 100)
       : 0;
+  const repInitials = (repName || "Sales Representative")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+  const isRepActive =
+    repUser?.isActive !== false &&
+    !/inactive|suspended|disabled/i.test(String(repUser?.status || ""));
+  const repTeam = typeof repUser?.team === "string" ? repUser.team : repUser?.team?.name || repUser?.teamName;
+  const weeklyCallMax = Math.max(1, ...weeklyCallActivity.map((day) => day.totalCalls));
 
   // Selected tab list
   const tabFilteredLeads = useMemo(() => {
@@ -328,103 +358,42 @@ export default function SalesPersonDetails() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto min-w-0 p-4 sm:p-6 space-y-6">
-      {/* ── Top Navigation Link ────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => navigate("/performance")}
-          className="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary transition-colors text-xs font-bold p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-pilot-blue"
-        >
-          <ArrowLeft size={16} />
-          <span>Back to Team Performance</span>
+    <div className="mx-auto w-full max-w-[1600px] min-w-0 space-y-4 px-3 py-4 sm:px-5 lg:px-7">
+      <div className="space-y-3">
+        <button type="button" onClick={() => navigate("/performance")} className="inline-flex min-h-8 items-center gap-2 rounded-md px-1 text-xs font-semibold text-pilot-blue transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue">
+          <ArrowLeft size={15} aria-hidden="true" /> Back to Team Performance
         </button>
-
-        <span className="text-[11px] font-bold text-text-secondary">
-          Member Profile & Pipeline
-        </span>
-      </div>
-
-      {/* ── 1. Representative Profile Summary Card ─────────────────────────── */}
-      <div className="bg-bg-card border border-border-main rounded-3xl p-6 sm:p-7 shadow-xs">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-          {/* Avatar and Identity */}
-          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-pilot-blue to-blue-700 text-white flex items-center justify-center font-black text-2xl shadow-sm shrink-0">
-              {(repName || "S").substring(0, 1).toUpperCase()}
-            </div>
-
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight truncate">
-                  {repName}
-                </h1>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Active
-                </span>
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-pilot-blue/10 text-pilot-blue border border-pilot-blue/20 shrink-0">
-                  {repUser?.role || "Sales Representative"}
-                </span>
-              </div>
-
-              {/* Direct Contact Links */}
-              <div className="flex items-center gap-3 text-xs text-text-secondary flex-wrap">
-                {repUser?.phone ? (
-                  <a
-                    href={`tel:${repUser.phone}`}
-                    className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
-                    title="Click to call representative"
-                  >
-                    <Phone size={13} className="shrink-0" />
-                    <span>{repUser.phone}</span>
-                  </a>
-                ) : (
-                  <span className="text-text-secondary/70">No phone registered</span>
-                )}
-
-                {repUser?.email && (
-                  <>
-                    <span className="text-border-main">•</span>
-                    <a
-                      href={`mailto:${repUser.email}`}
-                      className="inline-flex items-center gap-1.5 hover:text-text-primary hover:underline truncate"
-                      title="Click to email representative"
-                    >
-                      <Mail size={13} className="shrink-0" />
-                      <span className="truncate">{repUser.email}</span>
-                    </a>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
-            <button
-              type="button"
-              onClick={() => navigate(`/salesperson/${repId}/reports`)}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold transition-all shadow-md shadow-pilot-blue/20 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
-              title="View daily call breakdown, talk time charts, and timeline logs"
-            >
-              <BarChart2 size={15} className="shrink-0" />
-              <span>Call Analytics & Reports</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExport}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-bg-secondary hover:bg-bg-secondary/70 border border-border-main text-text-primary text-xs font-bold transition-all shadow-2xs cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
-              title="Download currently filtered assigned leads as CSV"
-            >
-              <Download size={15} className="shrink-0" />
-              <span>{exportFeedback ? "Exported!" : "Export Leads"}</span>
-            </button>
-          </div>
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight text-text-primary sm:text-2xl">Sales Representative Details</h1>
+          <p className="mt-1 text-sm text-text-secondary">Performance, call activity and assigned leads for the representative.</p>
         </div>
       </div>
 
+      <section aria-label="Sales representative profile" className="rounded-xl border border-[#E2E8F0] bg-gradient-to-r from-white via-[#EFF6FF] to-[#F1F6FF] p-4 dark:border-border-main dark:from-bg-card dark:via-bg-card dark:to-bg-card sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xl font-extrabold text-blue-900 dark:bg-blue-500/15 dark:text-blue-200 sm:h-20 sm:w-20 sm:text-2xl" aria-hidden="true">{repInitials}</div>
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="truncate text-xl font-extrabold tracking-tight text-text-primary sm:text-2xl">{repName}</h2>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${isRepActive ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"}`}><span className={`h-2 w-2 rounded-full ${isRepActive ? "bg-emerald-600" : "bg-slate-400"}`} aria-hidden="true"/>{isRepActive ? "Active" : "Inactive"}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary sm:text-sm">
+                {repUser?.email && <a href={`mailto:${repUser.email}`} className="inline-flex min-w-0 items-center gap-1.5 hover:text-pilot-blue hover:underline"><Mail size={14} aria-hidden="true"/><span className="truncate">{repUser.email}</span></a>}
+                {repUser?.phone && <a href={`tel:${repUser.phone}`} className="inline-flex items-center gap-1.5 hover:text-pilot-blue hover:underline"><Phone size={14} aria-hidden="true"/>{repUser.phone}</a>}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+                <span className="inline-flex items-center gap-1.5"><Users size={13} aria-hidden="true"/>{repUser?.role || "Sales Representative"}</span>
+                {repTeam && <><span className="text-border-main" aria-hidden="true">|</span><span>Team: <strong className="font-semibold text-text-primary">{repTeam}</strong></span></>}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 border-t border-[#E2E8F0] pt-3 dark:border-border-main lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+            <button type="button" onClick={() => navigate(`/salesperson/${repId}/reports`)} className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-border-main bg-bg-card px-3.5 text-xs font-semibold text-text-primary transition hover:bg-bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue sm:flex-none" title="View daily call breakdown, talk time charts, and timeline logs"><BarChart2 size={14} aria-hidden="true"/>Call Analytics &amp; Reports</button>
+            <button type="button" onClick={handleExport} className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-bg-card px-3.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 sm:flex-none" title="Download currently filtered assigned leads as CSV"><Download size={14} aria-hidden="true"/>{exportFeedback ? "Exported!" : "Export CSV"}</button>
+          </div>
+        </div>
+      </section>
       {/* ── 2. Performance & Call Activity KPI Grid ─────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Today's Calls */}
@@ -450,25 +419,20 @@ export default function SalesPersonDetails() {
           </div>
         </div>
 
-        {/* Metric 2: Today's Talk Time */}
+        {/* Metric 2: Weekly Talk Time */}
         <div className="bg-bg-card border border-border-main rounded-2xl p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-text-secondary">
-            <span className="uppercase tracking-wider text-[10px]">Talk Time (Today)</span>
-            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+            <span className="uppercase tracking-wider text-[10px]">Weekly Talk Time</span>
+            <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Clock size={16} />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-xl sm:text-2xl font-black text-text-primary">
-              {formatTalkTime(todayAnalytics.talkTime)}
+              {formatTalkTime(weeklyAnalytics.talkTime)}
             </span>
           </div>
-          <div className="text-[11px] text-text-secondary pt-1 border-t border-border-main/50 truncate">
-            Total logged:{" "}
-            <strong className="text-text-primary font-bold">
-              {formatTalkTime(weeklyAnalytics.talkTime)}
-            </strong>
-          </div>
+          <div className="text-[11px] text-text-secondary pt-1 border-t border-border-main/50">Last 7 days</div>
         </div>
 
         {/* Metric 3: Active Assigned Leads */}
@@ -515,6 +479,20 @@ export default function SalesPersonDetails() {
         </div>
       </div>
 
+      <section aria-labelledby="call-activity-overview" className="grid gap-3 rounded-xl border border-border-main bg-bg-card p-4 shadow-xs sm:p-5 ">
+        <div className="min-w-0">
+          <h2 id="call-activity-overview" className="text-base font-extrabold tracking-tight text-text-primary">Call Activity Overview</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            <div className="flex items-center gap-2.5"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><PhoneIncoming size={17}/></div><div><p className="text-[10px] text-text-secondary">Incoming</p><p className="text-base font-extrabold text-text-primary">{isLoadingAnalytics ? "—" : weeklyAnalytics.incoming}</p></div></div>
+            <div className="flex items-center gap-2.5"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"><PhoneOutgoing size={17}/></div><div><p className="text-[10px] text-text-secondary">Outgoing</p><p className="text-base font-extrabold text-text-primary">{isLoadingAnalytics ? "—" : weeklyAnalytics.outgoing}</p></div></div>
+            <div className="flex items-center gap-2.5"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"><PhoneMissed size={17}/></div><div><p className="text-[10px] text-text-secondary">Missed</p><p className="text-base font-extrabold text-text-primary">{isLoadingAnalytics ? "—" : weeklyAnalytics.missed}</p></div></div>
+            <div className="flex items-center gap-2.5"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><Phone size={17}/></div><div><p className="text-[10px] text-text-secondary">Connected</p><p className="text-base font-extrabold text-text-primary">{isLoadingAnalytics ? "—" : weeklyAnalytics.connected}</p></div></div>
+            <div className="flex items-center gap-2.5 border-t border-border-main/70 pt-2 sm:border-0 sm:pt-0"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-bg-secondary text-text-secondary"><Clock size={17}/></div><div><p className="text-[10px] text-text-secondary">Talk Time</p><p className="text-sm font-extrabold text-text-primary">{isLoadingAnalytics ? "—" : formatTalkTime(weeklyAnalytics.talkTime)}</p></div></div>
+          </div>
+        </div>
+
+        
+      </section>
       {/* ── 3. Leads Repository Section with Search & Filter Tabs ─────────── */}
       <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
         {/* Section Header & Search */}

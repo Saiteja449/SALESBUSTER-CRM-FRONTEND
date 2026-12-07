@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from "react";
 import {
   Target,
-  Sparkles,
   ShieldCheck,
   CheckCircle2,
   Building2,
   Phone,
   Mail,
   Clock,
-  Download,
   Check,
+  Search,
+  ArrowUpRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { targetIntelligenceService } from "../services/targetIntelligence.js";
@@ -17,8 +17,45 @@ import TargetProfileForm from "../components/target-intelligence/TargetProfileFo
 import ApolloResultsTable from "../components/target-intelligence/ApolloResultsTable.jsx";
 import ProspectDetailPanel from "../components/target-intelligence/ProspectDetailPanel.jsx";
 
+function ProviderQualityCard({ providerStatuses, isSearching }) {
+  const entries = providerStatuses && typeof providerStatuses === "object"
+    ? Object.entries(providerStatuses)
+    : [];
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="provider-quality-title">
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><ShieldCheck size={17} aria-hidden="true" /></span>
+        <div className="min-w-0"><h2 id="provider-quality-title" className="text-sm font-bold text-slate-900">Search Providers &amp; Source Quality</h2><p className="mt-1 text-xs leading-relaxed text-slate-600">Provider status from the latest live search.</p></div>
+      </div>
+      {entries.length > 0 ? (
+        <ul className="mt-4 space-y-2">
+          {entries.map(([name, value]) => {
+            const provider = typeof value === "string" ? { status: value } : value || {};
+            const status = String(provider.status || "unknown").toLowerCase();
+            const isSuccess = status === "success" || status === "live";
+            const isWarning = status === "timeout" || status === "partial";
+            return (
+              <li key={name} className="flex items-start justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                <div className="min-w-0"><span className="block truncate text-xs font-semibold capitalize text-slate-800">{name.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ")}</span>{Number.isFinite(Number(provider.count)) && <span className="mt-0.5 block text-[10px] text-slate-500">{provider.count} results{provider.durationMs != null ? ` · ${provider.durationMs} ms` : ""}</span>}{provider.error && <span className="mt-0.5 block text-[10px] text-rose-700">{provider.error}</span>}</div>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${isSuccess ? "bg-emerald-50 text-emerald-700" : isWarning ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700"}`}>
+                  {isSuccess ? <CheckCircle2 size={12} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />}{provider.status || "Unknown"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-600" role="status">
+          {isSearching ? "Checking live search providers…" : "Run a search to see provider status and source quality."}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function TargetIntelligence() {
-  const { organization } = useAuth();
+  const { organization, hasTargetIntelligenceAddon } = useAuth();
 
   // Quota & Usage
   const [quota, setQuota] = useState({
@@ -81,9 +118,11 @@ export default function TargetIntelligence() {
   const handleExecuteSearch = async (filters) => {
     setIsSearching(true);
     setSearchError(null);
+    setInspectingProspect(null);
     try {
       const result = await targetIntelligenceService.executeSearch(filters);
       setProspects(result.prospects || []);
+      setInspectingProspect(result.prospects?.[0] || null);
       setSearchSummary(result);
       setProviderStatuses(result.providerStatuses || null);
       setSearchOutcome(result.outcome || "success");
@@ -251,169 +290,95 @@ export default function TargetIntelligence() {
   const resolvedTotal = prospects.filter((p) => p.isResolved).length;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-6 animate-fadeIn">
-      {/* Toast Notification */}
+    <div className="mx-auto w-full max-w-[1700px] space-y-5 px-3 py-4 text-slate-900 animate-fadeIn sm:px-5 sm:py-6 xl:px-7">
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-brand-primary text-brand-light shadow-xl text-xs font-bold flex items-center gap-2 animate-slideUp">
-          <Check className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
+        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl">
+          <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" /><span>{toastMessage}</span>
         </div>
       )}
 
-      {/* ── 1. Page Header with Add-on Badge & Quota Meter ─────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-brand-secondary">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-              <Sparkles className="w-3 h-3 text-emerald-500" />
-              <span>Active Add-on</span>
-            </span>
-            <span className="text-xs text-brand-primary/50 font-medium">
-              Org: {organization?.name || "My Organization"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-2xs">
-              <Target className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-brand-primary tracking-tight">
-                AI Target Intelligence Engine
-              </h1>
-              <p className="text-xs text-brand-primary/65">
-                Discover, enrich, and verify target businesses with decision makers and live corporate coordinates
-              </p>
-            </div>
+      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><Target className="h-5 w-5" aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2"><h1 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">AI Target Intelligence</h1><span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${hasTargetIntelligenceAddon ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-blue-200 bg-blue-50 text-blue-800"}`}><CheckCircle2 size={12} aria-hidden="true" />{hasTargetIntelligenceAddon ? "Active Add-on" : "Add-on"}</span></div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">Discover and enrich high-fit prospects with AI-powered company and contact intelligence.</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500"><Building2 size={12} aria-hidden="true" />{organization?.name || "Organization"} · SalesBuster CRM</p>
           </div>
         </div>
-
-        {/* Quota Meter */}
-        <div className="flex items-center gap-3 bg-brand-primary/5 border border-brand-secondary rounded-2xl p-3 shrink-0">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-4 text-xs">
-              <span className="font-extrabold text-brand-primary">Monthly Searches</span>
-              <span className="font-black text-emerald-600 dark:text-emerald-400">
-                {quota.searchesUsedThisMonth ?? 0} {quota.isConfigured && quota.searchesLimit ? `/ ${quota.searchesLimit}` : "(No Limit Set)"}
-              </span>
-            </div>
-            {quota.isConfigured && quota.searchesLimit ? (
-              <div className="w-40 h-1.5 rounded-full bg-brand-secondary/60 overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 transition-all rounded-full"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      ((quota.searchesUsedThisMonth || 0) / (quota.searchesLimit || 1)) * 100
-                    )}%`,
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="text-[10px] text-brand-primary/50">Authoritative usage count</div>
-            )}
-          </div>
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:min-w-[400px]">
+          <div className="min-w-0"><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-slate-700">Monthly Searches</span><span className="font-bold text-slate-900">{quota.searchesUsedThisMonth ?? 0} / {quota.isConfigured && quota.searchesLimit ? quota.searchesLimit : "No limit set"}</span></div>{quota.isConfigured && quota.searchesLimit ? <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Monthly search usage" aria-valuemin={0} aria-valuemax={quota.searchesLimit} aria-valuenow={Math.min(quota.searchesUsedThisMonth || 0, quota.searchesLimit)}><div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${Math.min(100, ((quota.searchesUsedThisMonth || 0) / (quota.searchesLimit || 1)) * 100)}%` }} /></div> : <p className="mt-1 text-[10px] text-slate-500">Usage count from your organization</p>}</div>
+          <div className="flex items-center gap-2 text-[10px] text-slate-500 sm:border-l sm:border-slate-200 sm:pl-3"><Clock size={14} aria-hidden="true" /><span>{quota.resetDate && Number.isFinite(new Date(quota.resetDate).getTime()) ? `Resets ${new Date(quota.resetDate).toLocaleDateString()}` : "Reset date unavailable"}</span></div>
         </div>
+      </header>
+
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_350px] xl:gap-5">
+        <main className="min-w-0 space-y-4">
+          <TargetProfileForm onSearch={handleExecuteSearch} isLoading={isSearching} searchHistory={searchHistory} />
+
+          {hasSearched && prospects.length > 0 && (
+            <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" aria-label="Prospect search summary">
+              {[
+                { label: "Discovered", value: totalDiscovered, icon: Building2, color: "text-blue-700", tint: "bg-blue-50" },
+                { label: "Contacts found", value: contactsFound, icon: ShieldCheck, color: "text-blue-700", tint: "bg-blue-50" },
+                { label: "Phones found", value: verifiedPhones, icon: Phone, color: "text-emerald-700", tint: "bg-emerald-50" },
+                { label: "Emails found", value: verifiedEmails, icon: Mail, color: "text-blue-700", tint: "bg-blue-50" },
+                { label: "Resolved", value: resolvedTotal, icon: CheckCircle2, color: "text-blue-700", tint: "bg-blue-50" },
+              ].map((metric) => {
+                const MetricIcon = metric.icon;
+                return <div key={metric.label} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${metric.tint} ${metric.color}`}><MetricIcon size={15} aria-hidden="true" /></span><div className="min-w-0"><p className="truncate text-[10px] font-medium text-slate-500">{metric.label}</p><p className="text-base font-bold leading-5 text-slate-900">{metric.value}</p></div></div>;
+              })}
+            </section>
+          )}
+
+          <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+            <div><h2 className="text-sm font-bold text-slate-900">Prospect Results</h2><p className="mt-0.5 text-xs text-slate-500">Companies discovered from your search criteria.</p></div>
+            {hasSearched && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800">{totalDiscovered} result{totalDiscovered === 1 ? "" : "s"}</span>}
+          </div>
+
+          <ApolloResultsTable
+            prospects={prospects}
+            resolvedHistory={resolvedHistory}
+            hasSearched={hasSearched}
+            isLoading={isSearching}
+            searchSummary={searchSummary}
+            providerStatuses={providerStatuses}
+            outcome={searchOutcome}
+            searchError={searchError}
+            onInspectProspect={(p) => setInspectingProspect(p)}
+            onToggleResolve={handleToggleResolve}
+            isResolvingKey={isResolvingKey}
+            onBulkResolve={handleBulkResolve}
+            onExport={handleExport}
+            isExporting={isExporting}
+            resolutionFilter={resolutionFilter}
+            onResolutionFilterChange={(f) => setResolutionFilter(f)}
+            activeProspectKey={inspectingProspect?.prospectKey || inspectingProspect?.id || null}
+          />
+        </main>
+
+        <aside className="min-w-0 space-y-4 xl:sticky xl:top-20" aria-label="Provider quality and selected prospect">
+          <ProviderQualityCard providerStatuses={providerStatuses} isSearching={isSearching} />
+          {inspectingProspect ? (
+            <ProspectDetailPanel
+              docked
+              prospect={inspectingProspect}
+              onClose={() => setInspectingProspect(null)}
+              onToggleResolve={handleToggleResolve}
+              isResolving={isResolvingKey === (inspectingProspect.prospectKey || inspectingProspect.id)}
+              onEnrich={handleEnrichProspect}
+            />
+          ) : (
+            <section className="flex min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center shadow-sm">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><Building2 size={20} aria-hidden="true" /></span>
+              <h2 className="mt-3 text-sm font-semibold text-slate-900">Prospect details</h2>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-600">Select a company from your results to review its profile, contacts, sources, and resolution status.</p>
+              {isSearching && <span className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-blue-700"><Search size={14} className="animate-pulse" aria-hidden="true" />Searching prospects…</span>}
+              {searchSummary?.durationMs != null && <span className="mt-3 inline-flex items-center gap-1 text-[10px] text-slate-500"><ArrowUpRight size={12} aria-hidden="true" />Latest search: {(searchSummary.durationMs / 1000).toFixed(1)}s</span>}
+            </section>
+          )}
+        </aside>
       </div>
-
-      {/* ── 2. Top Summary KPI Cards (Visible when results exist) ───────── */}
-      {hasSearched && prospects.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 animate-fadeIn">
-          <div className="p-3.5 rounded-2xl bg-brand-light border border-brand-secondary shadow-2xs space-y-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary/50 flex items-center gap-1">
-              <Building2 className="w-3 h-3 text-emerald-500" />
-              <span>Discovered</span>
-            </span>
-            <div className="text-lg font-black text-brand-primary">{totalDiscovered}</div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-brand-light border border-brand-secondary shadow-2xs space-y-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary/50 flex items-center gap-1">
-              <Phone className="w-3 h-3 text-emerald-500" />
-              <span>Phones Found</span>
-            </span>
-            <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-              {verifiedPhones}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-brand-light border border-brand-secondary shadow-2xs space-y-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary/50 flex items-center gap-1">
-              <Mail className="w-3 h-3 text-emerald-500" />
-              <span>Emails Found</span>
-            </span>
-            <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-              {verifiedEmails}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-brand-light border border-brand-secondary shadow-2xs space-y-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary/50 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-emerald-500" />
-              <span>Contacts Total</span>
-            </span>
-            <div className="text-lg font-black text-brand-primary">{contactsFound}</div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-brand-light border border-brand-secondary shadow-2xs space-y-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" />
-              <span>Resolved</span>
-            </span>
-            <div className="text-lg font-black text-purple-700 dark:text-purple-300">
-              {resolvedTotal}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-brand-light border border-brand-secondary shadow-2xs space-y-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary/50 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-emerald-500" />
-              <span>Search Duration</span>
-            </span>
-            <div className="text-lg font-black text-brand-primary">
-              {searchSummary?.durationMs ? `${(searchSummary.durationMs / 1000).toFixed(1)}s` : "< 1s"}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 3. Search Form (Prompt + Structured Filters) ────────────────── */}
-      <TargetProfileForm
-        onSearch={handleExecuteSearch}
-        isLoading={isSearching}
-        searchHistory={searchHistory}
-      />
-
-      {/* ── 4. Apollo-Style Results Table ──────────────────────────────── */}
-      <ApolloResultsTable
-        prospects={prospects}
-        resolvedHistory={resolvedHistory}
-        hasSearched={hasSearched}
-        isLoading={isSearching}
-        searchSummary={searchSummary}
-        providerStatuses={providerStatuses}
-        outcome={searchOutcome}
-        searchError={searchError}
-        onInspectProspect={(p) => setInspectingProspect(p)}
-        onToggleResolve={handleToggleResolve}
-        isResolvingKey={isResolvingKey}
-        onBulkResolve={handleBulkResolve}
-        onExport={handleExport}
-        isExporting={isExporting}
-        resolutionFilter={resolutionFilter}
-        onResolutionFilterChange={(f) => setResolutionFilter(f)}
-      />
-
-      {/* ── 5. Company Profile Drawer ──────────────────────────────────── */}
-      {inspectingProspect && (
-        <ProspectDetailPanel
-          prospect={inspectingProspect}
-          onClose={() => setInspectingProspect(null)}
-          onToggleResolve={handleToggleResolve}
-          isResolving={isResolvingKey === (inspectingProspect.prospectKey || inspectingProspect.id)}
-          onEnrich={handleEnrichProspect}
-        />
-      )}
     </div>
   );
 }

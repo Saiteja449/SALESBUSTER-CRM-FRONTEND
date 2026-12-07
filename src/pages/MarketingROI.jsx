@@ -287,8 +287,8 @@ export default function MarketingROI() {
         );
       case "Meta Ads":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-pink-500/10 to-purple-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-blue-500/10 to-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             Meta Ads (IG/FB)
           </span>
         );
@@ -308,8 +308,8 @@ export default function MarketingROI() {
         );
       case "LinkedIn Ads":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             LinkedIn Ads
           </span>
         );
@@ -363,17 +363,17 @@ export default function MarketingROI() {
   const platforms = dashboardData.platforms || [];
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 antialiased selection:bg-indigo-500 selection:text-white">
+    <div className="w-full min-w-0 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 sm:space-y-6 antialiased selection:bg-blue-500 selection:text-white">
       {/* 1. TOP HEADER STRIP (GA4 AESTHETIC) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-bg-card p-5 rounded-2xl border border-border-main shadow-xs">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-bg-card p-4 sm:p-5 rounded-2xl border border-border-main shadow-xs">
+        <div className="min-w-0">
+        <div className="flex min-w-0 items-start sm:items-center gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-text-primary tracking-tight">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-bold text-text-primary tracking-tight">
                   Marketing Investment ROI
                 </h1>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -381,7 +381,7 @@ export default function MarketingROI() {
                   Live Attribution
                 </span>
               </div>
-              <p className="text-xs text-text-secondary mt-0.5">
+              <p className="text-xs text-text-secondary mt-0.5 max-w-3xl">
                 Google Analytics style performance tracking, ad platform auto-fetch & CRM conversion metrics
               </p>
             </div>
@@ -389,16 +389,16 @@ export default function MarketingROI() {
         </div>
 
         {/* Top Actions */}
-        <div className="flex items-center flex-wrap gap-2">
+        <div className="flex w-full md:w-auto flex-col sm:flex-row items-stretch sm:items-center flex-wrap gap-2">
           {/* Live Sync Button */}
           <button
             type="button"
             onClick={handleTriggerSync}
             disabled={isSyncing}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
+            className="inline-flex justify-center items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
             title="Auto-fetch ad platform metrics and sync CRM lead conversions"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-indigo-500" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-blue-500" : ""}`} />
             <span>{isSyncing ? "Syncing..." : "Sync Platforms"}</span>
           </button>
 
@@ -406,7 +406,7 @@ export default function MarketingROI() {
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
+            className="inline-flex justify-center items-center gap-2 px-3.5 py-2 bg-bg-secondary hover:bg-border-main text-text-primary border border-border-main text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
           >
             <FileDown className="w-3.5 h-3.5 text-emerald-500" />
             <span>Export CSV</span>
@@ -419,7 +419,7 @@ export default function MarketingROI() {
               setEditingRecord(null);
               setIsAddModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
+            className="inline-flex justify-center items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Campaign Data</span>
@@ -428,10 +428,10 @@ export default function MarketingROI() {
       </div>
 
       {/* 2. GA4 FILTER & DATE SELECTOR BAR */}
-      <div className="bg-bg-card p-4 sm:p-5 rounded-2xl border border-border-main shadow-xs space-y-3.5">
+      <div className="min-w-0 bg-bg-card p-3 sm:p-5 rounded-2xl border border-border-main shadow-xs space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Quick Preset Date Buttons */}
-          <div className="flex items-center flex-wrap gap-1.5">
+          <div className="flex min-w-0 items-center flex-wrap gap-1.5">
             <span className="text-xs font-medium text-text-secondary mr-1">Date Range:</span>
             {[
               { id: "today", label: "Today" },
@@ -446,7 +446,7 @@ export default function MarketingROI() {
                 onClick={() => handleSelectPreset(preset.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   datePreset === preset.id
-                    ? "bg-indigo-600 text-white shadow-xs"
+                    ? "bg-blue-600 text-white shadow-xs"
                     : "bg-bg-secondary hover:bg-border-main text-text-secondary hover:text-text-primary"
                 }`}
               >
@@ -456,8 +456,8 @@ export default function MarketingROI() {
           </div>
 
           {/* Custom Date Inputs */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 text-xs text-text-secondary">
+          <div className="flex min-w-0 items-center gap-2 flex-wrap">
+            <div className="flex max-w-full items-center gap-1.5 text-xs text-text-secondary">
               <Calendar className="w-3.5 h-3.5" />
               <input
                 type="date"
@@ -466,7 +466,7 @@ export default function MarketingROI() {
                   setDatePreset("custom");
                   setFromDate(e.target.value);
                 }}
-                className="px-2.5 py-1 bg-bg-secondary border border-border-main rounded-lg text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+                className="min-w-0 w-[112px] sm:w-auto px-2 py-1 bg-bg-secondary border border-border-main rounded-lg text-xs text-text-primary outline-none focus:ring-1 focus:ring-blue-500"
               />
               <span>to</span>
               <input
@@ -476,7 +476,7 @@ export default function MarketingROI() {
                   setDatePreset("custom");
                   setToDate(e.target.value);
                 }}
-                className="px-2.5 py-1 bg-bg-secondary border border-border-main rounded-lg text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+                className="min-w-0 w-[112px] sm:w-auto px-2 py-1 bg-bg-secondary border border-border-main rounded-lg text-xs text-text-primary outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
 
@@ -486,7 +486,7 @@ export default function MarketingROI() {
                 type="checkbox"
                 checked={comparePeriod}
                 onChange={(e) => setComparePeriod(e.target.checked)}
-                className="rounded border-border-main text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-border-main text-blue-600 focus:ring-blue-500"
               />
               <span>Compare vs prior period</span>
             </label>
@@ -500,7 +500,7 @@ export default function MarketingROI() {
             <select
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
-              className="w-full px-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-blue-500"
             >
               <option value="ALL">All Advertising Sources</option>
               <option value="Google Ads">Google Ads</option>
@@ -517,7 +517,7 @@ export default function MarketingROI() {
             <select
               value={campaignFilter}
               onChange={(e) => setCampaignFilter(e.target.value)}
-              className="w-full px-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-blue-500"
             >
               <option value="ALL">All Campaigns</option>
               {(dashboardData.filterOptions?.campaigns || []).map((cmp) => (
@@ -536,19 +536,19 @@ export default function MarketingROI() {
               placeholder="Filter by campaign name or keyword..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-text-secondary"
+              className="w-full pl-8 pr-3 py-1.5 bg-bg-secondary border border-border-main rounded-xl text-xs text-text-primary outline-none focus:ring-1 focus:ring-blue-500 placeholder:text-text-secondary"
             />
           </div>
         </div>
       </div>
 
       {/* 3. GA4 STYLE SCORECARD CARDS (TOP METRIC GRID) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+      <div className="grid min-w-0 grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3.5">
         {/* Card 1: Total Spend */}
         <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
           <div className="flex items-center justify-between text-text-secondary">
             <span className="text-[11px] font-bold uppercase tracking-wider">Total Spend</span>
-            <div className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
               <DollarSign className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -624,7 +624,7 @@ export default function MarketingROI() {
         <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
           <div className="flex items-center justify-between text-text-secondary">
             <span className="text-[11px] font-bold uppercase tracking-wider">Avg. CPL</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
               <DollarSign className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -643,7 +643,7 @@ export default function MarketingROI() {
         <div className="bg-bg-card p-4 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between hover:border-border-main/80 transition group">
           <div className="flex items-center justify-between text-text-secondary">
             <span className="text-[11px] font-bold uppercase tracking-wider">Avg. CPCL</span>
-            <div className="w-7 h-7 rounded-lg bg-teal-500/10 text-teal-500 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
               <CheckCircle2 className="w-3.5 h-3.5" />
             </div>
           </div>
@@ -660,9 +660,9 @@ export default function MarketingROI() {
       </div>
 
       {/* Bonus Summary Strip: Revenue Generated & ROAS */}
-      <div className="p-3.5 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-border-main rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="p-3.5 bg-gradient-to-r from-blue-500/10 via-blue-500/10 to-emerald-500/10 border border-border-main rounded-2xl flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold">
+          <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">
             ₹
           </div>
           <span className="text-text-secondary">
@@ -686,11 +686,11 @@ export default function MarketingROI() {
       {/* 4. GA4 INTERACTIVE TIMELINE CHART & PLATFORM BREAKDOWN */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Left: Recharts Area Chart (GA4 Timeline) */}
-        <div className="bg-bg-card p-5 rounded-2xl border border-border-main shadow-xs lg:col-span-2 flex flex-col justify-between">
+        <div className="min-w-0 bg-bg-card p-4 sm:p-5 rounded-2xl border border-border-main shadow-xs lg:col-span-2 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-indigo-500" />
+                <BarChart3 className="w-4 h-4 text-blue-500" />
                 Performance Timeline Explorer
               </h2>
               <p className="text-[11px] text-text-secondary">
@@ -699,7 +699,7 @@ export default function MarketingROI() {
             </div>
 
             {/* Metric Switcher Tabs */}
-            <div className="flex items-center gap-1 p-1 bg-bg-secondary rounded-xl text-xs border border-border-main">
+            <div className="flex max-w-full flex-wrap items-center gap-1 p-1 bg-bg-secondary rounded-xl text-xs border border-border-main">
               {[
                 { id: "spend", label: "Spend (₹)" },
                 { id: "leads", label: "Leads" },
@@ -723,7 +723,7 @@ export default function MarketingROI() {
           </div>
 
           {/* Area Chart Container */}
-          <div className="w-full h-56 pt-2">
+          <div className="w-full min-w-0 h-56 pt-2">
             {timeline.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-text-secondary">
                 No timeline data available for selected period.
@@ -733,8 +733,8 @@ export default function MarketingROI() {
                 <AreaChart data={timeline} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(150,150,150,0.15)" />
@@ -775,7 +775,7 @@ export default function MarketingROI() {
                         ? "convertedLeads"
                         : "cpl"
                     }
-                    stroke="#6366f1"
+                    stroke="#2563EB"
                     strokeWidth={2.5}
                     fillOpacity={1}
                     fill="url(#colorMetric)"
@@ -787,7 +787,7 @@ export default function MarketingROI() {
         </div>
 
         {/* Right: Spend Share & Platform Efficiency Breakdown */}
-        <div className="bg-bg-card p-5 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between">
+        <div className="min-w-0 bg-bg-card p-4 sm:p-5 rounded-2xl border border-border-main shadow-xs flex flex-col justify-between">
           <div>
             <h2 className="text-sm font-bold text-text-primary flex items-center justify-between mb-1">
               <span>Platform Budget Share</span>
@@ -801,10 +801,10 @@ export default function MarketingROI() {
               {platforms.map((p) => {
                 let barColor = "bg-slate-500";
                 if (p.source === "Google Ads") barColor = "bg-blue-500";
-                if (p.source === "Meta Ads") barColor = "bg-pink-500";
+                if (p.source === "Meta Ads") barColor = "bg-blue-500";
                 if (p.source === "YouTube") barColor = "bg-red-500";
                 if (p.source === "Justdial") barColor = "bg-amber-500";
-                if (p.source === "LinkedIn Ads") barColor = "bg-sky-500";
+                if (p.source === "LinkedIn Ads") barColor = "bg-blue-500";
 
                 return (
                   <div key={p.source} className="space-y-1">
@@ -859,7 +859,7 @@ export default function MarketingROI() {
 
         {/* Scrollable Table */}
         <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
-          <table className="w-full text-left text-xs text-text-primary border-collapse">
+          <table className="w-full min-w-[900px] text-left text-xs text-text-primary border-collapse">
             <thead className="bg-bg-secondary/70 text-text-secondary font-semibold sticky top-0 z-10 border-b border-border-main backdrop-blur-xs">
               <tr>
                 <th
@@ -980,10 +980,10 @@ export default function MarketingROI() {
                     <td className="py-3 px-4 text-right font-medium text-text-secondary whitespace-nowrap">
                       {item.leads > 0 ? `${item.convRate}%` : "-"}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-purple-600 dark:text-purple-400 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">
                       {item.cpl !== null ? formatCurrency(item.cpl) : "-"}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-teal-600 dark:text-teal-400 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">
                       {item.cpcl !== null ? formatCurrency(item.cpcl) : "-"}
                     </td>
                     <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
@@ -997,7 +997,7 @@ export default function MarketingROI() {
                             setEditingRecord(item);
                             setIsAddModalOpen(true);
                           }}
-                          className="p-1.5 rounded-lg text-text-secondary hover:text-indigo-600 hover:bg-indigo-500/10 transition cursor-pointer"
+                          className="p-1.5 rounded-lg text-text-secondary hover:text-blue-600 hover:bg-blue-500/10 transition cursor-pointer"
                           title="Edit"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -1036,10 +1036,10 @@ export default function MarketingROI() {
                   <td className="py-3 px-4 text-right whitespace-nowrap">
                     {tableTotals.conversionRate || 0}%
                   </td>
-                  <td className="py-3 px-4 text-right text-purple-600 dark:text-purple-400 whitespace-nowrap">
+                  <td className="py-3 px-4 text-right text-blue-600 dark:text-blue-400 whitespace-nowrap">
                     {formatCurrency(tableTotals.avgCPL || 0)}
                   </td>
-                  <td className="py-3 px-4 text-right text-teal-600 dark:text-teal-400 whitespace-nowrap">
+                  <td className="py-3 px-4 text-right text-blue-600 dark:text-blue-400 whitespace-nowrap">
                     {formatCurrency(tableTotals.avgCPCL || 0)}
                   </td>
                   <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 whitespace-nowrap">

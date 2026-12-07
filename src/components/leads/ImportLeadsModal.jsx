@@ -298,7 +298,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -306,12 +306,12 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Import Leads from Excel / CSV
                 </h2>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                   Max 300 leads
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Bulk upload contacts into <span className="font-semibold text-purple-600 dark:text-purple-400">Old Leads</span> for WhatsApp Campaigns
+                Bulk upload contacts into <span className="font-semibold text-blue-600 dark:text-blue-400">Old Leads</span> for WhatsApp Campaigns
               </p>
             </div>
           </div>
@@ -347,7 +347,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
               <div
                 className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg ${
                   importResult.importedCount > 0
-                    ? "bg-emerald-500 text-white shadow-emerald-500/30"
+                    ? "bg-emerald-600 text-white shadow-emerald-500/30"
                     : "bg-amber-500 text-white shadow-amber-500/30"
                 }`}
               >
@@ -425,7 +425,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <span>View in Old Leads</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -440,7 +440,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-purple-500 dark:hover:border-purple-500 rounded-2xl p-8 text-center cursor-pointer bg-slate-50/50 dark:bg-slate-800/30 transition-all group"
+                  className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 rounded-2xl p-8 text-center cursor-pointer bg-slate-50/50 dark:bg-slate-800/30 transition-all group"
                 >
                   <input
                     ref={fileInputRef}
@@ -449,7 +449,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                     className="hidden"
                     onChange={handleFileChange}
                   />
-                  <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 mx-auto flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 mx-auto flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                     <Upload className="w-6 h-6" />
                   </div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
@@ -458,7 +458,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                   <p className="text-xs text-slate-400 max-w-sm mx-auto mb-2">
                     Supports Microsoft Excel (.xlsx, .xls) and CSV (.csv) files
                   </p>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-800/70 text-[11px] font-medium text-purple-700 dark:text-purple-300 mb-4">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-800/70 text-[11px] font-medium text-blue-700 dark:text-blue-300 mb-4">
                     <span>Maximum 500 leads per import batch</span>
                   </div>
 
@@ -468,16 +468,16 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                       e.stopPropagation();
                       handleDownloadSample();
                     }}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-purple-500/50 text-slate-700 dark:text-slate-300 transition-colors inline-flex items-center gap-1.5 shadow-xs"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500/50 text-slate-700 dark:text-slate-300 transition-colors inline-flex items-center gap-1.5 shadow-xs"
                   >
-                    <Download className="w-3.5 h-3.5 text-purple-500" />
+                    <Download className="w-3.5 h-3.5 text-blue-500" />
                     <span>Download Sample Excel Template</span>
                   </button>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-purple-500/5 border border-purple-500/20 flex items-center justify-between">
+                <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-purple-600/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                    <div className="w-10 h-10 rounded-xl bg-blue-600/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
                       <FileSpreadsheet className="w-5 h-5" />
                     </div>
                     <div>
@@ -487,7 +487,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                           className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                             parsedRows.length > MAX_LEADS_LIMIT
                               ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                              : "bg-purple-500/15 text-purple-600 dark:text-purple-400"
+                              : "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                           }`}
                         >
                           {parsedRows.length} / {MAX_LEADS_LIMIT} Leads
@@ -520,7 +520,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         Confirm which Excel column maps to each Lead field
                       </p>
                     </div>
-                    <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold bg-purple-500/10 px-2 py-0.5 rounded-md">
+                    <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded-md">
                       Auto-detected
                     </span>
                   </div>
@@ -536,7 +536,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         onChange={(e) =>
                           setColumnMapping({ ...columnMapping, name: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="">-- Leave Blank (Default Name) --</option>
                         {detectedColumns.map((col) => (
@@ -551,7 +551,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between">
                         <span>Phone / WhatsApp *</span>
-                        <span className="text-[10px] text-purple-600 font-semibold">Required</span>
+                        <span className="text-[10px] text-blue-600 font-semibold">Required</span>
                       </label>
                       <select
                         required
@@ -559,7 +559,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         onChange={(e) =>
                           setColumnMapping({ ...columnMapping, phone: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-purple-300 dark:border-purple-600 bg-white dark:bg-slate-800 text-xs font-semibold focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-600 bg-white dark:bg-slate-800 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="">-- Select Phone Column --</option>
                         {detectedColumns.map((col) => (
@@ -580,7 +580,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         onChange={(e) =>
                           setColumnMapping({ ...columnMapping, email: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="">-- Not Provided --</option>
                         {detectedColumns.map((col) => (
@@ -601,7 +601,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         onChange={(e) =>
                           setColumnMapping({ ...columnMapping, service: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="">-- Default: General Enquiry --</option>
                         {detectedColumns.map((col) => (
@@ -622,7 +622,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         onChange={(e) =>
                           setColumnMapping({ ...columnMapping, city: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="">-- Not Provided --</option>
                         {detectedColumns.map((col) => (
@@ -643,7 +643,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         onChange={(e) =>
                           setColumnMapping({ ...columnMapping, company: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="">-- Not Provided --</option>
                         {detectedColumns.map((col) => (
@@ -731,7 +731,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
                           Batch Name / Label
                         </label>
-                        <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold bg-purple-500/10 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold bg-blue-500/10 px-1.5 py-0.5 rounded">
                           Editable
                         </span>
                       </div>
@@ -740,7 +740,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         value={batchTag}
                         onChange={(e) => setBatchTag(e.target.value)}
                         placeholder="e.g. 500_leads_april9"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none font-medium text-slate-800 dark:text-slate-200"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none font-medium text-slate-800 dark:text-slate-200"
                       />
                       <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
                         💡 Used in WhatsApp Campaigns dropdown to target strictly this batch.
@@ -754,7 +754,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                       <select
                         value={assignedTo}
                         onChange={(e) => setAssignedTo(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-purple-500 outline-none"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="Unassigned">Unassigned (Round-Robin Auto Assign)</option>
                         {(allUsers || []).map((u) => (
@@ -767,19 +767,19 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                   </div>
 
                   {/* Options */}
-                  <div className="p-3.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200/50 dark:border-purple-800/50 space-y-2">
+                  <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/50 space-y-2">
                     <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={skipDuplicates}
                         onChange={(e) => setSkipDuplicates(e.target.checked)}
-                        className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500"
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
                       />
                       <span>Skip duplicate leads if phone number already exists in CRM</span>
                     </label>
 
-                    <div className="flex items-center gap-2 text-[11px] text-purple-700 dark:text-purple-300">
-                      <ShieldCheck className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" />
+                    <div className="flex items-center gap-2 text-[11px] text-blue-700 dark:text-blue-300">
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
                       <span>
                         All leads will be marked as <strong>Old Leads</strong> with verified WhatsApp consent for broadcast campaigns.
                       </span>
@@ -807,7 +807,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                 type="button"
                 disabled={loading || !columnMapping.phone || parsedRows.length > MAX_LEADS_LIMIT}
                 onClick={handleImport}
-                className="px-6 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
+                className="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
               >
                 {loading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>

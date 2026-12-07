@@ -63,10 +63,10 @@ export default function HistoryPanel({
               onStartNewChat();
               if (window.innerWidth < 1024) onClose();
             }}
-            className="flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-bg-secondary hover:bg-bg-secondary/70 border border-border-main transition-colors text-text-primary group shadow-2xs cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-bg-secondary hover:bg-bg-secondary/70 border border-border-main transition-colors text-text-primary group shadow-2xs cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
             aria-label="Start new chat analysis"
           >
-            <Plus className="w-4 h-4 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
+            <Plus className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
             <span>New chat</span>
           </button>
 
@@ -75,7 +75,7 @@ export default function HistoryPanel({
             onClick={onClose}
             title="Collapse sidebar"
             aria-label="Collapse sidebar"
-            className="p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-secondary/50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -91,7 +91,7 @@ export default function HistoryPanel({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search chat history..."
-              className="w-full bg-bg-secondary/60 text-xs text-text-primary placeholder:text-text-secondary rounded-xl pl-8 pr-7 py-1.5 border border-border-main/60 outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
+              className="w-full bg-bg-secondary/60 text-xs text-text-primary placeholder:text-text-secondary rounded-xl pl-8 pr-7 py-1.5 border border-border-main/60 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
             />
             {searchQuery && (
               <button
@@ -108,12 +108,12 @@ export default function HistoryPanel({
 
         {/* Undo Toast Notification (5-second banner) */}
         {pendingDelete && (
-          <div className="mx-2 mt-2 p-2.5 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-900 dark:text-purple-200 text-xs flex items-center justify-between gap-2 animate-in fade-in duration-200">
+          <div className="mx-2 mt-2 p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-900 dark:text-blue-200 text-xs flex items-center justify-between gap-2 animate-in fade-in duration-200">
             <span className="truncate text-[11px] font-medium">Chat deleted</span>
             <button
               type="button"
               onClick={undoDelete}
-              className="font-bold underline hover:opacity-80 text-purple-700 dark:text-purple-300 cursor-pointer text-xs shrink-0"
+              className="font-bold underline hover:opacity-80 text-blue-700 dark:text-blue-300 cursor-pointer text-xs shrink-0"
             >
               Undo
             </button>
@@ -135,7 +135,7 @@ export default function HistoryPanel({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Retry</span>
@@ -144,7 +144,7 @@ export default function HistoryPanel({
             </div>
           ) : sessions.length === 0 ? (
             <div className="p-6 text-center">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 mx-auto flex items-center justify-center mb-2">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 mx-auto flex items-center justify-center mb-2">
                 <Bot className="w-5 h-5" />
               </div>
               <p className="text-xs font-semibold text-text-primary">No conversations</p>
@@ -188,7 +188,7 @@ export default function HistoryPanel({
             <span className="truncate font-semibold text-text-primary">{organizationName}</span>
           </div>
           <span className="text-[10px] font-mono opacity-70 flex items-center gap-1">
-            <Sparkles className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
+            <Sparkles className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400" />
             CRM RAG
           </span>
         </div>

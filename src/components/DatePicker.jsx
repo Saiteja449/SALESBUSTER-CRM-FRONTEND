@@ -114,9 +114,9 @@ export default function DatePicker({ value, onChange, className }) {
           isPastDate
             ? "text-gray-400 cursor-not-allowed opacity-50"
             : isSelected
-              ? "bg-purple-500 text-white font-bold"
+              ? "bg-blue-500 text-white font-bold"
               : isToday
-                ? "bg-brand-secondary/30 text-purple-500 font-semibold"
+                ? "bg-brand-secondary/30 text-blue-500 font-semibold"
                 : "text-brand-primary hover:bg-brand-secondary/50"
         }`}
       >
@@ -168,7 +168,7 @@ export default function DatePicker({ value, onChange, className }) {
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="p-1 hover:bg-brand-secondary rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="p-1 hover:bg-brand-secondary rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <ChevronLeft size={18} className="text-brand-primary" />
             </button>
@@ -178,7 +178,7 @@ export default function DatePicker({ value, onChange, className }) {
             <button
               type="button"
               onClick={handleNextMonth}
-              className="p-1 hover:bg-brand-secondary rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="p-1 hover:bg-brand-secondary rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <ChevronRight size={18} className="text-brand-primary" />
             </button>

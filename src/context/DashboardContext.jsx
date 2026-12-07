@@ -3,7 +3,6 @@ import React, {
   useContext,
   useMemo,
   useState,
-  useEffect,
   useCallback,
 } from "react";
 import axios from "axios";
@@ -16,19 +15,34 @@ import { normalizeServices, getLocalTodayDateString } from "../utils/helpers.js"
 const DashboardContext = createContext(null);
 
 export function DashboardProvider({ children }) {
-  const { currentUser, allUsers, isAuthenticated } = useAuth();
+  const { currentUser, allUsers, isAuthenticated, isSalesPerson } = useAuth();
   const { leads: rawLeads = [], followups: rawFollowups = [] } = useLeads();
   const [serverDashboardData, setServerDashboardData] = useState(null);
+  const [dateRange, setDateRangeState] = useState("30d");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const lastFetchedRef = React.useRef(0);
+  const lastRangeRef = React.useRef("30d");
+
+  const isRepUser = Boolean(
+    isSalesPerson ||
+      ["sales person", "sales representative", "sales_person"].includes(
+        (currentUser?.role || "").toLowerCase()
+      )
+  );
 
   const fetchDashboardSummary = useCallback(
-    async (force = false) => {
+    async (force = false, rangeOverride) => {
       if (!isAuthenticated || !currentUser) return;
+      const activeRange = rangeOverride || lastRangeRef.current || "30d";
       const now = Date.now();
-      // Cache for 60 seconds unless forced
-      if (!force && lastFetchedRef.current && now - lastFetchedRef.current < 60000) {
+      // Cache for 60 seconds unless forced or range changed
+      if (
+        !force &&
+        lastFetchedRef.current &&
+        lastRangeRef.current === activeRange &&
+        now - lastFetchedRef.current < 60000
+      ) {
         return;
       }
 
@@ -37,11 +51,12 @@ export function DashboardProvider({ children }) {
       try {
         const clientDate = getLocalTodayDateString();
         const res = await axios.get(
-          `${API_ENDPOINTS.ANALYTICS.DASHBOARD}?clientDate=${clientDate}`
+          `${API_ENDPOINTS.ANALYTICS.DASHBOARD}?clientDate=${clientDate}&range=${encodeURIComponent(activeRange)}`
         );
         if (res.data?.success && res.data?.data) {
           setServerDashboardData(res.data.data);
           lastFetchedRef.current = Date.now();
+          lastRangeRef.current = activeRange;
         }
       } catch (err) {
         console.error("Failed to fetch dashboard summary:", err);
@@ -50,18 +65,26 @@ export function DashboardProvider({ children }) {
         setLoading(false);
       }
     },
-    [currentUser]
+    [isAuthenticated, currentUser]
+  );
+
+  const setDateRange = useCallback(
+    (newRange) => {
+      setDateRangeState(newRange);
+      fetchDashboardSummary(true, newRange);
+    },
+    [fetchDashboardSummary]
   );
 
   const refreshDashboard = useCallback(() => {
-    return fetchDashboardSummary(true);
+    return fetchDashboardSummary(true, lastRangeRef.current);
   }, [fetchDashboardSummary]);
 
-  const [todayAnalytics, setTodayAnalytics] = useState([]);
+  const [todayAnalytics] = useState([]);
 
-  // Filter based on user role: if Sales Representative, only show their assigned leads for simple dashboard KPIs
+  // Filter based on user role: if Sales Representative, only show their assigned leads
   const leads = useMemo(() => {
-    if (currentUser && currentUser.role === "Sales Representative") {
+    if (isRepUser && currentUser) {
       const uId = currentUser.id || currentUser._id;
       const uName = currentUser.name?.toLowerCase();
       return rawLeads.filter((l) => {
@@ -73,24 +96,34 @@ export function DashboardProvider({ children }) {
       });
     }
     return rawLeads;
-  }, [rawLeads, currentUser]);
+  }, [rawLeads, currentUser, isRepUser]);
 
   const followups = useMemo(() => {
-    if (currentUser && currentUser.role === "Sales Representative") {
+    if (isRepUser && currentUser) {
       const uId = currentUser.id || currentUser._id;
       const uName = currentUser.name?.toLowerCase();
       return rawFollowups.filter((f) => {
-        const lead = rawLeads.find((l) => l.id === f.leadId);
-        if (!lead) return false;
-        const assigned = String(lead.assignedTo || "");
+        const lead = rawLeads.find(
+          (l) => String(l.id || l._id) === String(f.leadId)
+        );
+        if (lead) {
+          const assigned = String(lead.assignedTo || "");
+          if (
+            (uId && assigned === String(uId)) ||
+            (uName && assigned.toLowerCase() === uName)
+          ) {
+            return true;
+          }
+        }
+        const author = String(f.author || "");
         return (
-          (uId && assigned === String(uId)) ||
-          (uName && assigned.toLowerCase() === uName)
+          (uId && author === String(uId)) ||
+          (uName && author.toLowerCase() === uName)
         );
       });
     }
     return rawFollowups;
-  }, [rawFollowups, rawLeads, currentUser]);
+  }, [rawFollowups, rawLeads, currentUser, isRepUser]);
 
   const stats = useMemo(() => {
     const totalLeads = leads.length;
@@ -270,7 +303,62 @@ export function DashboardProvider({ children }) {
       })
       .sort((a, b) => b.won - a.won);
 
+    const statusMap = {};
+    leads.forEach((lead) => {
+      const s = lead.status || "New";
+      statusMap[s] = (statusMap[s] || 0) + 1;
+    });
+    const statusBreakdown = Object.keys(statusMap).map((name) => ({
+      name,
+      value: statusMap[name],
+    }));
+
+    const activePipelineCount = leads.filter(
+      (l) => !["Converted", "Lost", "Not Interested"].includes(l.status)
+    ).length;
+
+    const unassignedLeadsList = isRepUser
+      ? []
+      : leads
+          .filter(
+            (l) =>
+              !l.assignedTo ||
+              String(l.assignedTo).trim() === "" ||
+              String(l.assignedTo).toLowerCase() === "unassigned"
+          )
+          .slice(0, 8)
+          .map((l) => ({
+            ...l,
+            id: l.id || l._id,
+          }));
+
+    const newLeadsList = leads
+      .filter((l) => l.status === "New")
+      .slice(0, 8)
+      .map((l) => ({
+        ...l,
+        id: l.id || l._id,
+      }));
+
+    const dueFollowups = [...overdueFws, ...todaysFws]
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+      .slice(0, 10)
+      .map((f) => ({
+        ...f,
+        id: f.id || f._id,
+        isOverdue: Boolean(f.date && f.date < TODAY),
+      }));
+
     const computedStats = {
+      range: dateRange,
+      periodLabel:
+        dateRange === "today"
+          ? "Today"
+          : dateRange === "7d"
+            ? "Last 7 Days"
+          : dateRange === "30d"
+              ? "Last 30 Days"
+              : "All Time",
       totalLeads,
       totalWonCount,
       conversionRate,
@@ -278,25 +366,36 @@ export function DashboardProvider({ children }) {
       wonLeadsByServiceData,
       convertedCount,
       jobsAssignedCount: convertedCount,
-      unassignedCount: 0,
-      activePipelineCount: 0,
+      unassignedCount: unassignedLeadsList.length,
+      activePipelineCount,
+      statusBreakdown,
+      allTimeStatusBreakdown: statusBreakdown,
       todaysFollowupsCount: todaysFws.length,
       overdueFollowupsCount: overdueFws.length,
+      completedFollowupsCount: followups.filter((f) => f.done).length,
+      dueFollowups,
+      newLeadsList,
+      unassignedLeadsList,
       leadSourceData,
-      performersList,
+      callsSummary: { totalCalls: 0, connected: 0, missed: 0, talkTime: 0 },
+      performersList: isRepUser ? [] : performersList,
       recentActivities: followups.filter((f) => f.done).slice(0, 10),
     };
 
     const baseStats = serverDashboardData || computedStats;
-    const mergedPerformersList = mergePerformersWithRoster({
-      serverPerformersList: serverDashboardData?.performersList,
-      computedPerformersList: performersList,
-      allUsers,
-    });
+    const mergedPerformersList = isRepUser
+      ? []
+      : mergePerformersWithRoster({
+          serverPerformersList: serverDashboardData?.performersList,
+          computedPerformersList: performersList,
+          allUsers,
+        });
 
     return {
       ...baseStats,
       performersList: mergedPerformersList,
+      dateRange,
+      setDateRange,
       fetchDashboardSummary,
       refreshDashboard,
       loading,
@@ -305,6 +404,8 @@ export function DashboardProvider({ children }) {
     };
   }, [
     serverDashboardData,
+    dateRange,
+    setDateRange,
     fetchDashboardSummary,
     refreshDashboard,
     loading,
@@ -315,6 +416,7 @@ export function DashboardProvider({ children }) {
     rawFollowups,
     allUsers,
     todayAnalytics,
+    isRepUser,
   ]);
 
   return (
@@ -324,6 +426,7 @@ export function DashboardProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useDashboard() {
   const context = useContext(DashboardContext);
   if (!context) {

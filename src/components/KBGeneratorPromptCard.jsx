@@ -27,11 +27,11 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
   };
 
   return (
-    <div className="rounded-3xl border border-purple-500/30 bg-gradient-to-br from-purple-500/5 via-bg-secondary/40 to-indigo-500/5 p-6 shadow-xs space-y-4">
+    <div className="rounded-3xl border border-blue-500/30 bg-gradient-to-br from-blue-500/5 via-bg-secondary/40 to-blue-500/5 p-6 shadow-xs space-y-4">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-purple-500/20 shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
             <Sparkles size={20} />
           </div>
           <div>
@@ -39,7 +39,7 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
               <h3 className="text-sm font-black text-text-primary">
                 Knowledge Base Generator — Agent Instructions
               </h3>
-              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                 Recommended RAG Format
               </span>
             </div>
@@ -56,8 +56,8 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
             onClick={handleCopy}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
               copied
-                ? "bg-emerald-500 text-white shadow-emerald-500/30"
-                : "bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white shadow-purple-500/25"
+                ? "bg-emerald-600 text-white shadow-emerald-500/30"
+                : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-blue-500/25"
             }`}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -78,7 +78,7 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
       {/* 3-Step Instruction Guide */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
         <div className="p-3.5 rounded-2xl bg-bg-card/80 border border-border-main flex items-start gap-2.5">
-          <span className="w-5 h-5 rounded-full bg-purple-500/10 text-purple-600 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+          <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-600 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
             1
           </span>
           <div className="text-xs">
@@ -92,7 +92,7 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
         </div>
 
         <div className="p-3.5 rounded-2xl bg-bg-card/80 border border-border-main flex items-start gap-2.5">
-          <span className="w-5 h-5 rounded-full bg-indigo-500/10 text-indigo-600 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+          <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-600 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
             2
           </span>
           <div className="text-xs">
@@ -122,10 +122,10 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
 
       {/* Expanded Prompt Inspector */}
       {isExpanded && (
-        <div className="mt-4 pt-4 border-t border-purple-500/20 space-y-3 animate-fadeIn">
+        <div className="mt-4 pt-4 border-t border-blue-500/20 space-y-3 animate-fadeIn">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 text-text-secondary">
-              <FileText size={14} className="text-purple-500" />
+              <FileText size={14} className="text-blue-500" />
               <span className="font-bold text-text-primary">
                 Template Preview ({businessName || "Your Organization"})
               </span>
@@ -133,14 +133,14 @@ export default function KBGeneratorPromptCard({ businessName = "" }) {
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-600 hover:text-purple-700 cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
             >
               {copied ? <Check size={12} /> : <Copy size={12} />}
               <span>{copied ? "Copied!" : "Copy Full Prompt"}</span>
             </button>
           </div>
 
-          <div className="relative rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 p-4 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-96 overflow-y-auto selection:bg-purple-500/30">
+          <div className="relative rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 p-4 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-96 overflow-y-auto selection:bg-blue-500/30">
             <pre className="whitespace-pre-wrap">{promptText}</pre>
           </div>
 

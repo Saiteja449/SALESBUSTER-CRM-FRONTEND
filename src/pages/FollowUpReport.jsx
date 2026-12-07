@@ -64,7 +64,7 @@ export default function FollowUpReport() {
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-brand-primary tracking-tight flex items-center gap-3">
-            <ClipboardList className="text-purple-500" size={28} />
+            <ClipboardList className="text-blue-500" size={28} />
             Recent Follow-up Report (Last 5 Days)
           </h1>
           <p className="text-sm text-brand-primary/70 mt-1">
@@ -98,7 +98,7 @@ export default function FollowUpReport() {
                   </span>
                   {displayName}
                 </h3>
-                <span className="px-3 py-1 bg-purple-500/10 text-purple-500 border border-purple-500/20 rounded-full text-xs font-bold">
+                <span className="px-3 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full text-xs font-bold">
                   {activeLeads.length} Active Leads
                 </span>
               </div>
@@ -122,9 +122,9 @@ export default function FollowUpReport() {
                           className="border-b border-brand-secondary/50 hover:bg-brand-secondary/10 cursor-pointer transition-colors group"
                         >
                           <td className="p-4">
-                            <div className="font-bold text-brand-primary group-hover:text-purple-500 transition-colors flex items-center gap-2">
+                            <div className="font-bold text-brand-primary group-hover:text-blue-500 transition-colors flex items-center gap-2">
                               {lead.name}
-                              <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-purple-500" />
+                              <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-500" />
                             </div>
                           </td>
                           <td className="p-4">

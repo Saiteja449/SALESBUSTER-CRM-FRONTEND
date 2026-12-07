@@ -18,7 +18,7 @@ export default function DynamicChart({ chartable }) {
 
   const { data, metricKeys } = chartable;
 
-  const colors = useMemo(() => ["#0891b2", "#10b981", "#8b5cf6"], []);
+  const colors = useMemo(() => ["#2563EB", "#0F9D78", "#1E3A8A"], []);
 
   return (
     <div className="my-3 p-4 rounded-xl border border-border-main bg-bg-card shadow-xs animate-in fade-in duration-200">

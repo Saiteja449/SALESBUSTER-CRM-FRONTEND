@@ -95,7 +95,7 @@ export default function VoiceOrbCanvas({
         ctx.fill();
       }
 
-      // 2. Draw Right Waveform (Purple/Violet bars: #8B5CF6 -> #A855F7)
+      // 2. Draw Right Waveform (Purple/Violet bars: #1D4ED8 -> #1E40AF)
       for (let i = 0; i < numBarsPerSide; i++) {
         // Position outwards from center orb to the right
         const distanceFromCenter = i; // 0 closest to orb, 17 furthest right

@@ -18,7 +18,7 @@ function UserMessageComponent({
         <span className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider flex items-center gap-1.5">
           You
           {isVoice && (
-            <span className="inline-flex items-center gap-0.5 text-[9px] text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.2 rounded-full border border-indigo-200/50 dark:border-indigo-800/40">
+            <span className="inline-flex items-center gap-0.5 text-[9px] text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.2 rounded-full border border-blue-200/50 dark:border-blue-800/40">
               <Mic className="w-2.5 h-2.5" /> Spoken
             </span>
           )}
@@ -44,16 +44,16 @@ function UserMessageComponent({
           <button
             type="button"
             onClick={() => (isSpeaking ? onStopSpeaking?.() : onSpeak?.(id, content))}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500 ${
+            className={`p-1.5 rounded-lg transition-all cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500 ${
               isSpeaking
-                ? "opacity-100 text-purple-600 dark:text-purple-400 bg-purple-500/10"
+                ? "opacity-100 text-blue-600 dark:text-blue-400 bg-blue-500/10"
                 : "opacity-0 group-hover/userMsg:opacity-100 text-text-secondary hover:text-text-primary hover:bg-bg-secondary/60"
             }`}
             title={isSpeaking ? "Stop speaking" : "Speak message loud"}
             aria-label={isSpeaking ? "Stop speaking user message" : "Speak user message"}
           >
             {isSpeaking ? (
-              <VolumeX className="w-4 h-4 text-purple-600 dark:text-purple-400 animate-pulse" />
+              <VolumeX className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-pulse" />
             ) : (
               <Volume2 className="w-4 h-4" />
             )}

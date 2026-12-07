@@ -205,14 +205,14 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-tr from-pink-500/20 to-purple-500/20 text-pink-400 rounded-xl border border-pink-500/30">
+            <div className="p-2.5 bg-gradient-to-tr from-blue-500/20 to-blue-500/20 text-blue-400 rounded-xl border border-blue-500/30">
               <Instagram className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base font-semibold text-slate-100 flex items-center gap-2">
                 Instagram Auto DM & Lead Rules
                 {account?.username && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 font-normal">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-normal">
                     @{account.username}
                   </span>
                 )}
@@ -244,12 +244,12 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs font-medium transition cursor-pointer"
                   title="Resubscribe Facebook Page & Instagram Business Account to Meta Webhooks"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isResubscribing ? "animate-spin text-pink-400" : ""}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 ${isResubscribing ? "animate-spin text-blue-400" : ""}`} />
                   Sync Webhooks
                 </button>
                 <button
                   onClick={() => setIsCreating(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white rounded-xl text-xs font-medium transition cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-medium transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   New Trigger Rule
@@ -278,7 +278,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                   placeholder="e.g., Reel 'PRICE' Comment-to-DM"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                   required
                 />
               </div>
@@ -289,7 +289,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                   <select
                     value={formData.triggerType}
                     onChange={(e) => setFormData({ ...formData, triggerType: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                   >
                     <option value="comment_to_dm">Comment on Post/Reel ➔ Send DM</option>
                     <option value="dm_keyword">Inbound DM Keyword ➔ Instant Reply</option>
@@ -305,7 +305,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                     placeholder="price, details, demo (or blank for all)"
                     value={formData.keywordsInput}
                     onChange={(e) => setFormData({ ...formData, keywordsInput: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -317,7 +317,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                     <select
                       value={formData.postScope}
                       onChange={(e) => setFormData({ ...formData, postScope: e.target.value })}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                     >
                       <option value="all_posts">All Posts & Reels</option>
                       <option value="specific_post">Specific Post or Reel Only</option>
@@ -334,7 +334,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                         placeholder="https://instagram.com/reel/C... or Post ID"
                         value={formData.targetPostId}
                         onChange={(e) => setFormData({ ...formData, targetPostId: e.target.value })}
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                   ) : (
@@ -354,7 +354,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                     rows={2}
                     value={formData.publicRepliesInput}
                     onChange={(e) => setFormData({ ...formData, publicRepliesInput: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               )}
@@ -365,7 +365,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                   rows={3}
                   value={formData.dmMessageTemplate}
                   onChange={(e) => setFormData({ ...formData, dmMessageTemplate: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -376,7 +376,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                     type="text"
                     value={formData.buttonTitle}
                     onChange={(e) => setFormData({ ...formData, buttonTitle: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
@@ -385,7 +385,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                     type="url"
                     value={formData.buttonUrl}
                     onChange={(e) => setFormData({ ...formData, buttonUrl: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-pink-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -393,7 +393,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-pink-600 hover:bg-pink-500 text-white rounded-xl text-xs font-medium transition cursor-pointer"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-medium transition cursor-pointer"
                 >
                   Save Trigger Rule
                 </button>
@@ -425,7 +425,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             rule.triggerType === "comment_to_dm"
-                              ? "bg-purple-500/20 text-purple-300"
+                              ? "bg-blue-500/20 text-blue-300"
                               : "bg-blue-500/20 text-blue-300"
                           }`}
                         >
@@ -437,7 +437,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                         {rule.keywords.map((kw, i) => (
                           <span
                             key={i}
-                            className="text-[11px] bg-slate-700/50 px-2 py-0.5 rounded text-pink-300 border border-pink-500/20"
+                            className="text-[11px] bg-slate-700/50 px-2 py-0.5 rounded text-blue-300 border border-blue-500/20"
                           >
                             {kw}
                           </span>
@@ -453,7 +453,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                         onClick={() => handleToggleActive(rule)}
                         className={`p-1.5 rounded-lg border text-xs transition cursor-pointer ${
                           rule.isActive
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-700/20"
                             : "bg-slate-800 text-slate-500 border-slate-700 hover:text-slate-300"
                         }`}
                         title={rule.isActive ? "Deactivate" : "Activate"}

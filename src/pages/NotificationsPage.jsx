@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -11,18 +11,15 @@ import {
   Building2,
   Sparkles,
   Clock,
-  ArrowRight,
   Search,
   X,
   RotateCcw,
   RefreshCw,
   Filter,
   ShieldCheck,
-  Info,
   ExternalLink,
   Inbox,
   AlertCircle,
-  Eye,
   EyeOff,
 } from "lucide-react";
 import { useNotifications } from "../context/NotificationContext.jsx";
@@ -124,8 +121,8 @@ function getNotificationProfile(type) {
     case "amc_renewal":
       return {
         category: "Agreement Renewal",
-        badgeClass: "text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20",
-        iconContainer: "bg-purple-500/10 border-purple-500/20 text-purple-600 dark:text-purple-400",
+        badgeClass: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
+        iconContainer: "bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400",
         icon: ShieldCheck,
         borderColor: "border-l-purple-500",
       };
@@ -377,13 +374,13 @@ export default function NotificationsPage() {
   const readCount = notifications.filter((n) => n.read).length;
 
   return (
-    <div className="w-full max-w-7xl mx-auto min-w-0 p-4 sm:p-6  space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] min-w-0 space-y-4 px-3 py-4 sm:px-5 lg:px-7">
       {/* ── 1. Page Header with Real-Time Counters & Action Controls ─────────── */}
-      <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs">
+      <div className="space-y-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="w-10 h-10 rounded-2xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/50 text-pilot-blue flex items-center justify-center shrink-0">
                 <Bell size={20} />
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
@@ -452,7 +449,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* ── 2. Search & Category Filter Navigation Bar ────────────────────── */}
-        <div className="mt-5 pt-4 border-t border-border-main space-y-3.5">
+        <div className="grid gap-2.5 lg:grid-cols-[minmax(270px,1fr)_auto] lg:items-center">
           {/* Search Box */}
           <div className="relative">
             <Search
@@ -464,7 +461,7 @@ export default function NotificationsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notifications by title, lead name, or details…"
-              className="w-full bg-bg-secondary/40 border border-border-main text-text-primary text-xs rounded-xl pl-9 pr-9 py-2.5 outline-none focus:border-pilot-blue focus:ring-1 focus:ring-pilot-blue transition-all"
+              className="min-h-10 w-full bg-bg-card border border-border-main text-text-primary text-xs rounded-lg pl-9 pr-9 py-2 outline-none focus:border-pilot-blue focus:ring-1 focus:ring-pilot-blue transition-all"
               aria-label="Search notifications"
             />
             {searchQuery && (
@@ -482,7 +479,7 @@ export default function NotificationsPage() {
 
           {/* Filter Pills */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none"
+            className="flex flex-wrap items-center gap-1.5 pb-1 lg:justify-end"
             role="tablist"
             aria-label="Filter notifications by category"
           >
@@ -501,7 +498,7 @@ export default function NotificationsPage() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setSelectedFilter(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue ${
+                  className={`flex min-h-9 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue ${
                     isActive
                       ? "bg-pilot-blue text-white shadow-xs"
                       : "bg-bg-secondary/60 text-text-secondary hover:text-text-primary hover:bg-bg-secondary border border-border-main/60"
@@ -549,7 +546,7 @@ export default function NotificationsPage() {
       )}
 
       {/* ── 4. Main Notification Feed ────────────────────────────────────────── */}
-      <main role="region" aria-label="Notifications Feed" className="space-y-6">
+      <main role="region" aria-label="Notifications Feed" className="space-y-4">
         {/* Loading Skeletons */}
         {loading && notifications.length === 0 ? (
           <div className="space-y-3" aria-label="Loading notifications">
@@ -617,30 +614,30 @@ export default function NotificationsPage() {
           </div>
         ) : (
           /* Grouped Chronological List */
-          <div className="space-y-6">
+          <div className="space-y-4">
             {["Today", "Yesterday", "This Week", "Earlier"].map((groupName) => {
               const items = groupedNotifications[groupName] || [];
               if (items.length === 0) return null;
 
               return (
-                <section key={groupName} className="space-y-3" aria-labelledby={`group-${groupName}`}>
+                <section key={groupName} className="space-y-2" aria-labelledby={`group-${groupName}`}>
                   {/* Group Header */}
-                  <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center justify-between rounded-md bg-slate-100 px-2 py-1.5 dark:bg-slate-800/70">
                     <div className="flex items-center gap-2">
                       <h2
                         id={`group-${groupName}`}
-                        className="text-xs font-black uppercase tracking-wider text-text-secondary"
+                        className="text-xs font-extrabold text-text-primary"
                       >
                         {groupName}
                       </h2>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bg-secondary text-text-secondary border border-border-main/60">
+                      <span className="text-[10px] font-semibold text-text-secondary">
                         {items.length} {items.length === 1 ? "alert" : "alerts"}
                       </span>
                     </div>
                   </div>
 
                   {/* Notification Items List */}
-                  <ul className="space-y-2.5" role="list">
+                  <ul className="space-y-1.5" role="list">
                     {items.map((n) => {
                       const profile = getNotificationProfile(n.type);
                       const relatedAction = getRelatedAction(n);
@@ -650,124 +647,30 @@ export default function NotificationsPage() {
                       return (
                         <li
                           key={n.id}
-                          className={`rounded-2xl p-4 sm:p-5 transition-all border relative flex flex-col sm:flex-row items-start justify-between gap-4 ${
+                          className={`group grid grid-cols-[8px_38px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2 rounded-lg border px-2.5 py-2 transition-colors sm:grid-cols-[8px_38px_minmax(0,1fr)_auto] sm:px-3 ${
                             isUnread
-                              ? "bg-pilot-blue/5 dark:bg-pilot-blue/10 border-pilot-blue/30 dark:border-pilot-blue/40 shadow-xs"
-                              : "bg-bg-card border-border-main hover:border-border-main/90"
+                              ? "border-blue-200 bg-blue-50/70 dark:border-blue-900/60 dark:bg-blue-950/20"
+                              : "border-border-main bg-bg-card hover:bg-bg-secondary/30"
                           }`}
                           role="listitem"
                           aria-label={`${isUnread ? "Unread" : "Read"} notification: ${n.title}`}
                         >
-                          {/* Left: Icon & Textual Content */}
-                          <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                            {/* Visual Avatar */}
-                            <div
-                              className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 mt-0.5 ${profile.iconContainer}`}
-                              aria-hidden="true"
-                            >
-                              <ItemIcon size={18} />
-                            </div>
-
-                            {/* Text Body */}
-                            <div className="space-y-1.5 min-w-0 flex-1">
-                              {/* Metadata Badges Header */}
-                              <div className="flex items-center gap-2 flex-wrap">
-                                {isUnread ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-pilot-blue text-white shadow-2xs">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                    UNREAD
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-bg-secondary text-text-secondary">
-                                    Read
-                                  </span>
-                                )}
-
-                                <span
-                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${profile.badgeClass}`}
-                                >
-                                  {profile.category}
-                                </span>
-
-                                <span
-                                  className="text-[11px] text-text-secondary flex items-center gap-1 font-medium"
-                                  title={getExactTimestamp(n.time)}
-                                >
-                                  <Clock size={11} className="shrink-0" />
-                                  <span>{formatRelativeTime(n.time)}</span>
-                                </span>
-                              </div>
-
-                              {/* Notification Title */}
-                              <h3
-                                className={`text-sm tracking-tight leading-snug ${
-                                  isUnread
-                                    ? "font-black text-text-primary"
-                                    : "font-bold text-text-primary/90"
-                                }`}
-                              >
-                                {n.title}
-                              </h3>
-
-                              {/* Notification Message */}
-                              <p className="text-xs text-text-secondary leading-relaxed">
-                                {n.message}
-                              </p>
-
-                              {/* Deep Action Link if applicable */}
-                              {relatedAction && (
-                                <div className="pt-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => navigate(relatedAction.path)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bg-secondary/70 hover:bg-pilot-blue hover:text-white border border-border-main text-xs font-bold text-text-primary transition-all cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-pilot-blue"
-                                  >
-                                    <relatedAction.icon size={13} className="shrink-0" />
-                                    <span>{relatedAction.label}</span>
-                                    <ArrowRight size={13} className="shrink-0" />
-                                  </button>
-                                </div>
-                              )}
-                            </div>
+                          <span className={`h-2 w-2 rounded-full ${isUnread ? "bg-blue-600" : "bg-transparent"}`} aria-label={isUnread ? "Unread" : undefined} />
+                          <div className={`flex h-9 w-9 items-center justify-center rounded-lg border ${profile.iconContainer}`} aria-hidden="true">
+                            <ItemIcon size={17} />
                           </div>
-
-                          {/* Right: Quick Item Action Controls */}
-                          <div className="flex items-center gap-1.5 self-end sm:self-start shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-border-main/50 w-full sm:w-auto justify-end">
-                            {isUnread ? (
-                              <button
-                                type="button"
-                                onClick={() => markAsRead(n.id)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-bg-secondary hover:bg-emerald-500/15 hover:text-emerald-600 text-text-secondary text-xs font-bold transition-all cursor-pointer border border-border-main focus-visible:ring-2 focus-visible:ring-emerald-500"
-                                title="Mark this alert as read"
-                                aria-label={`Mark "${n.title}" as read`}
-                              >
-                                <Check size={14} className="text-emerald-500" />
-                                <span className="sm:hidden lg:inline text-[11px]">Mark Read</span>
-                              </button>
-                            ) : (
-                              typeof markAsUnread === "function" && (
-                                <button
-                                  type="button"
-                                  onClick={() => markAsUnread(n.id)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-bg-secondary hover:bg-pilot-blue/15 hover:text-pilot-blue text-text-secondary text-xs font-bold transition-all cursor-pointer border border-border-main focus-visible:ring-2 focus-visible:ring-pilot-blue"
-                                  title="Mark this alert as unread"
-                                  aria-label={`Mark "${n.title}" as unread`}
-                                >
-                                  <EyeOff size={14} />
-                                  <span className="sm:hidden lg:inline text-[11px]">Mark Unread</span>
-                                </button>
-                              )
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => handleDismissNotification(n)}
-                              className="p-1.5 rounded-xl text-text-secondary hover:text-rose-600 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-rose-500"
-                              title="Dismiss notification"
-                              aria-label={`Dismiss notification "${n.title}"`}
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${profile.badgeClass}`}>{profile.category}</span>
+                              <h3 className={`min-w-0 text-xs leading-4 text-text-primary ${isUnread ? "font-extrabold" : "font-bold"}`}>{n.title}</h3>
+                            </div>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-text-secondary">{n.message}</p>
+                          </div>
+                          <div className="col-span-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-border-main/50 pt-2 sm:col-span-1 sm:border-0 sm:pt-0">
+                            <span className="mr-auto inline-flex items-center gap-1 whitespace-nowrap text-[10px] text-text-secondary sm:mr-1" title={getExactTimestamp(n.time)}><Clock size={11} />{formatRelativeTime(n.time)}</span>
+                            {relatedAction && <button type="button" onClick={() => navigate(relatedAction.path)} title={relatedAction.label} className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[10px] font-semibold text-pilot-blue hover:bg-pilot-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue">{relatedAction.label === "Open Follow-up Agenda" ? "View Follow-up" : relatedAction.label === "View in Leads Repository" ? "View Lead" : relatedAction.label === "View Organization & Plan" ? "View Subscription" : relatedAction.label}<ExternalLink size={11} aria-hidden="true" /></button>}
+                            {isUnread ? <button type="button" onClick={() => markAsRead(n.id)} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border-main bg-bg-card px-2 text-[10px] font-semibold text-text-primary hover:bg-bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue" title="Mark this alert as read" aria-label={`Mark "${n.title}" as read`}><Check size={12} className="text-emerald-600"/><span>Mark as Read</span></button> : typeof markAsUnread === "function" && <button type="button" onClick={() => markAsUnread(n.id)} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border-main bg-bg-card px-2 text-[10px] font-semibold text-text-primary hover:bg-bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue" title="Mark this alert as unread" aria-label={`Mark "${n.title}" as unread`}><EyeOff size={12}/><span>Mark as Unread</span></button>}
+                            <button type="button" onClick={() => handleDismissNotification(n)} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-main bg-bg-card text-text-secondary hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" title="Dismiss notification" aria-label={`Dismiss notification "${n.title}"`}><Trash2 size={14}/></button>
                           </div>
                         </li>
                       );

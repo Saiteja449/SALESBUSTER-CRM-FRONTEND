@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLeads } from "../context/LeadsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -11,7 +11,6 @@ import {
   Search,
   Bot,
   Calendar,
-  User,
   Phone,
   Mail,
   ExternalLink,
@@ -27,13 +26,13 @@ import {
   Copy,
   Check,
   ArrowLeft,
-  Filter,
+  SlidersHorizontal,
   CheckCircle2,
-  ShieldAlert,
-  Flame,
+  ChevronDown,
+  ChevronUp,
+  Info,
 } from "lucide-react";
 
-// Helper to sanitize display text and prevent literal 'null', 'undefined', etc.
 const cleanDisplay = (val, fallback = "") => {
   if (val === null || val === undefined) return fallback;
   const s = String(val).trim();
@@ -49,7 +48,6 @@ const cleanDisplay = (val, fallback = "") => {
   return s;
 };
 
-// Calculate due date urgency and status
 const getFollowupDueInfo = (followup) => {
   if (followup.done) {
     return {
@@ -58,7 +56,6 @@ const getFollowupDueInfo = (followup) => {
       shortLabel: "Done",
       colorClass:
         "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-      badgeColor: "bg-emerald-500",
       icon: CheckCircle2,
       priorityRank: 5,
     };
@@ -72,7 +69,6 @@ const getFollowupDueInfo = (followup) => {
       shortLabel: "Pending",
       colorClass:
         "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/25",
-      badgeColor: "bg-slate-400",
       icon: Clock,
       priorityRank: 4,
     };
@@ -89,7 +85,6 @@ const getFollowupDueInfo = (followup) => {
       shortLabel: "Pending",
       colorClass:
         "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/25",
-      badgeColor: "bg-slate-400",
       icon: Clock,
       priorityRank: 4,
     };
@@ -107,7 +102,6 @@ const getFollowupDueInfo = (followup) => {
       shortLabel: "Overdue",
       colorClass:
         "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
-      badgeColor: "bg-rose-500",
       icon: AlertCircle,
       priorityRank: 1,
     };
@@ -120,7 +114,6 @@ const getFollowupDueInfo = (followup) => {
       shortLabel: "Due Today",
       colorClass:
         "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-      badgeColor: "bg-amber-500",
       icon: Clock,
       priorityRank: 2,
     };
@@ -135,8 +128,7 @@ const getFollowupDueInfo = (followup) => {
       label: "Due Tomorrow",
       shortLabel: "Tomorrow",
       colorClass:
-        "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30",
-      badgeColor: "bg-sky-500",
+        "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30",
       icon: Calendar,
       priorityRank: 3,
     };
@@ -147,15 +139,31 @@ const getFollowupDueInfo = (followup) => {
     label: "Upcoming",
     shortLabel: "Upcoming",
     colorClass:
-      "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25",
-    badgeColor: "bg-purple-500",
+      "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25",
     icon: CalendarDays,
     priorityRank: 4,
   };
 };
 
+const hasQualificationData = (qual) => {
+  if (!qual) return false;
+  return Boolean(
+    qual.interestScore !== undefined ||
+      cleanDisplay(qual.urgency) ||
+      cleanDisplay(qual.budget) ||
+      (qual.questions && Object.keys(qual.questions).length > 0)
+  );
+};
+
 export default function AIFollowUps() {
-  const { leads, followups, toggleFollowupDone, refreshData, ensureDataLoaded } = useLeads();
+  const {
+    leads,
+    followups,
+    toggleFollowupDone,
+    refreshData,
+    ensureDataLoaded,
+    loading,
+  } = useLeads();
   const { allUsers, currentUser, isSalesPerson } = useAuth();
   const navigate = useNavigate();
 
@@ -167,31 +175,40 @@ export default function AIFollowUps() {
 
   // Search & Filters State
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all_active"); // "all_active", "overdue", "today", "upcoming", "completed"
-  const [priorityFilter, setPriorityFilter] = useState("all"); // "all", "High", "Medium", "Low"
-  const [repFilter, setRepFilter] = useState("all"); // "all", "my_assigned", or specific rep id
+  const [statusFilter, setStatusFilter] = useState("all_active");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [repFilter, setRepFilter] = useState("all");
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
+
+  // Selection & Action State
   const [selectedFollowupId, setSelectedFollowupId] = useState(null);
   const [resolvingId, setResolvingId] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
   const [copiedKey, setCopiedKey] = useState(null);
   const [showMobileDetail, setShowMobileDetail] = useState(false);
+  const [showSecondaryDetails, setShowSecondaryDetails] = useState(false);
 
-  // Manual refresh with animation feedback
   const handleRefresh = async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
+    setRefreshError("");
     try {
       if (refreshData) {
-        await refreshData();
+        await refreshData(true);
       }
     } catch (err) {
       console.error("Error refreshing follow-ups:", err);
+      setRefreshError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to refresh AI follow-ups."
+      );
     } finally {
-      setTimeout(() => setIsRefreshing(false), 500);
+      setTimeout(() => setIsRefreshing(false), 400);
     }
   };
 
-  // Copy to clipboard helper
   const handleCopy = (text, key) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
@@ -201,7 +218,6 @@ export default function AIFollowUps() {
     }, 2000);
   };
 
-  // Toggle Handled / Reopen status
   const handleToggleHandled = async (followupId, leadId, currentDone) => {
     if (!followupId) return;
     setResolvingId(followupId);
@@ -231,21 +247,26 @@ export default function AIFollowUps() {
     }
   };
 
-  // Process all AI-generated follow-ups with lead details & rep attribution
+  // Process all AI-generated follow-ups with lead details, rep attribution, and duplicate count
   const allAiFollowups = useMemo(() => {
     const aiItems = followups.filter((f) => f.author === "AI Agent");
 
-    // Separate active vs completed
     const active = aiItems.filter((f) => !f.done);
     const completed = aiItems.filter((f) => f.done);
+
+    // Count pending AI follow-ups per lead so we can inform the user when marking handled resolves duplicates
+    const pendingCountByLead = new Map();
+    active.forEach((f) => {
+      const key = String(f.leadId);
+      pendingCountByLead.set(key, (pendingCountByLead.get(key) || 0) + 1);
+    });
 
     // Deduplicate active items to 1 immediate action per lead
     const seenActiveLeads = new Set();
     const uniqueActive = [];
-    // Sort by latest created/scheduled first for deduplication selection
     const sortedActive = [...active].sort(
       (a, b) =>
-        new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date),
+        new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date)
     );
     for (const f of sortedActive) {
       const key = String(f.leadId);
@@ -255,12 +276,12 @@ export default function AIFollowUps() {
       }
     }
 
-    // Merge active & completed, pairing with lead details
     const combined = [...uniqueActive, ...completed]
       .map((f) => {
-        let lead = leads.find((l) => l.id === f.leadId || l._id === f.leadId);
+        let lead = leads.find(
+          (l) => String(l.id || l._id) === String(f.leadId)
+        );
         if (!lead && f.leadId) {
-          // Construct fallback lead object so the AI followup card is preserved even if the lead is outside initial 50 paginated leads
           lead = {
             id: f.leadId,
             _id: f.leadId,
@@ -275,6 +296,10 @@ export default function AIFollowUps() {
         const repName = lead
           ? getRepName(lead.assignedTo, allUsers)
           : "Unassigned";
+        const totalPendingForLead =
+          !f.done && f.leadId
+            ? pendingCountByLead.get(String(f.leadId)) || 1
+            : 0;
 
         return {
           ...f,
@@ -282,27 +307,25 @@ export default function AIFollowUps() {
           lead,
           dueInfo,
           repName,
+          additionalPendingCount: Math.max(0, totalPendingForLead - 1),
         };
       })
-      .filter((f) => f.lead); // Ensure associated lead exists
+      .filter((f) => f.lead);
 
-    // Sort: Overdue first (rank 1), Due Today (rank 2), Due Tomorrow (rank 3), Upcoming (rank 4), Completed (rank 5)
+    // Sort: Overdue (1) > Due Today (2) > Tomorrow (3) > Upcoming (4) > Completed (5)
     return combined.sort((a, b) => {
       if (a.dueInfo.priorityRank !== b.dueInfo.priorityRank) {
         return a.dueInfo.priorityRank - b.dueInfo.priorityRank;
       }
-      // If same due urgency, prioritize High > Medium > Low
       const priorityOrder = { High: 1, Medium: 2, Low: 3 };
       const pA = priorityOrder[a.priority] || 2;
       const pB = priorityOrder[b.priority] || 2;
       if (pA !== pB) return pA - pB;
 
-      // Otherwise sort by date
       return new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date);
     });
   }, [followups, leads, allUsers]);
 
-  // Counts for tabs & summary
   const metrics = useMemo(() => {
     let activeCount = 0;
     let overdueCount = 0;
@@ -331,10 +354,8 @@ export default function AIFollowUps() {
     };
   }, [allAiFollowups]);
 
-  // Filtered dataset
   const filteredData = useMemo(() => {
     return allAiFollowups.filter((f) => {
-      // 1. Status Filter
       if (statusFilter === "all_active" && f.done) return false;
       if (
         statusFilter === "overdue" &&
@@ -351,11 +372,9 @@ export default function AIFollowUps() {
         return false;
       if (statusFilter === "completed" && !f.done) return false;
 
-      // 2. Priority Filter
       if (priorityFilter !== "all" && f.priority !== priorityFilter)
         return false;
 
-      // 3. Representative Filter
       if (repFilter === "my_assigned") {
         const currentId = currentUser?.id || currentUser?._id;
         const currentName = currentUser?.name?.toLowerCase();
@@ -369,7 +388,6 @@ export default function AIFollowUps() {
         if (leadAssigned !== String(repFilter)) return false;
       }
 
-      // 4. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const nameMatch = f.lead?.name?.toLowerCase().includes(q);
@@ -406,25 +424,22 @@ export default function AIFollowUps() {
     currentUser,
   ]);
 
-  // Selected item
-  const selectedData = useMemo(() => {
-    if (!selectedFollowupId) return null;
-    return filteredData.find((f) => f.id === selectedFollowupId) || null;
-  }, [selectedFollowupId, filteredData]);
-
-  // Keep selection synchronized with filtered data
-  useEffect(() => {
-    if (filteredData.length === 0) {
-      setSelectedFollowupId(null);
-    } else if (
-      !selectedFollowupId ||
-      !filteredData.some((f) => f.id === selectedFollowupId)
+  const effectiveSelectedId = useMemo(() => {
+    if (filteredData.length === 0) return null;
+    if (
+      selectedFollowupId &&
+      filteredData.some((f) => f.id === selectedFollowupId)
     ) {
-      setSelectedFollowupId(filteredData[0].id);
+      return selectedFollowupId;
     }
+    return filteredData[0].id;
   }, [filteredData, selectedFollowupId]);
 
-  // Reset all filters helper
+  const selectedData = useMemo(() => {
+    if (!effectiveSelectedId) return null;
+    return filteredData.find((f) => f.id === effectiveSelectedId) || null;
+  }, [effectiveSelectedId, filteredData]);
+
   const handleClearFilters = useCallback(() => {
     setSearchQuery("");
     setStatusFilter("all_active");
@@ -432,78 +447,147 @@ export default function AIFollowUps() {
     setRepFilter("all");
   }, []);
 
-  const hasActiveFilters =
-    searchQuery.trim() !== "" ||
-    statusFilter !== "all_active" ||
-    priorityFilter !== "all" ||
-    repFilter !== "all";
+  const secondaryFilterCount =
+    (priorityFilter !== "all" ? 1 : 0) + (repFilter !== "all" ? 1 : 0);
+
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (statusFilter !== "all_active") {
+      const labelMap = {
+        overdue: "Status: Overdue",
+        today: "Status: Today",
+        upcoming: "Status: Upcoming",
+        completed: "Status: Done",
+      };
+      chips.push({
+        key: "status",
+        label: labelMap[statusFilter] || statusFilter,
+        onRemove: () => setStatusFilter("all_active"),
+      });
+    }
+    if (priorityFilter !== "all") {
+      chips.push({
+        key: "priority",
+        label: `Priority: ${priorityFilter}`,
+        onRemove: () => setPriorityFilter("all"),
+      });
+    }
+    if (repFilter !== "all") {
+      const repLabel =
+        repFilter === "my_assigned"
+          ? "Rep: Assigned to Me"
+          : `Rep: ${
+              allUsers?.find((u) => String(u.id || u._id) === String(repFilter))
+                ?.name || repFilter
+            }`;
+      chips.push({
+        key: "rep",
+        label: repLabel,
+        onRemove: () => setRepFilter("all"),
+      });
+    }
+    if (searchQuery.trim()) {
+      chips.push({
+        key: "search",
+        label: `Search: "${searchQuery.trim()}"`,
+        onRemove: () => setSearchQuery(""),
+      });
+    }
+    return chips;
+  }, [statusFilter, priorityFilter, repFilter, searchQuery, allUsers]);
+
+  const hasActiveFilters = activeFilterChips.length > 0;
+  const isInitialLoading = Boolean(loading && followups.length === 0);
 
   return (
     <div className="flex flex-col md:flex-row h-[calc(100vh-65px)] overflow-hidden bg-bg-main text-brand-primary">
-      {/* ── Left Sidebar: Search, Filters & Action List ────────────────── */}
+      {/* ── Left Pane: Search, Filters & Follow-up Queue ───────────────── */}
       <aside
-        aria-label="Immediate follow-ups list"
-        className={`w-full md:w-80  border-r border-brand-secondary bg-brand-light flex flex-col shrink-0 transition-all ${
+        aria-label="AI follow-ups queue"
+        className={`w-full md:w-88 lg:w-96 border-r border-brand-secondary bg-brand-light flex flex-col shrink-0 ${
           showMobileDetail ? "hidden md:flex" : "flex"
         }`}
       >
-        {/* Top Header & Search Bar */}
         <div className="p-3.5 sm:p-4 border-b border-brand-secondary space-y-3">
+          {/* Header */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
-              <div>
-                <h1 className="text-base sm:text-lg font-bold text-brand-primary leading-tight flex items-center gap-1.5">
-                  AI Follow-ups
+              <div className="min-w-0">
+                <h1 className="text-base font-bold text-brand-primary leading-tight flex items-center gap-1.5">
+                  <span>AI Follow-ups</span>
                   {metrics.activeCount > 0 && (
-                    <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/30">
+                    <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
                       {metrics.activeCount}
                     </span>
                   )}
                 </h1>
-                <p className="text-[11px] text-brand-primary/60">
+                <p className="text-[11px] text-brand-primary/60 truncate">
                   {metrics.overdueCount > 0 ? (
                     <span className="text-rose-600 dark:text-rose-400 font-semibold">
-                      {metrics.overdueCount} overdue action
-                      {metrics.overdueCount > 1 ? "s" : ""} need attention
+                      {metrics.overdueCount} overdue{" "}
+                      {metrics.overdueCount === 1 ? "action" : "actions"}
                     </span>
                   ) : (
-                    "Smart customer callbacks & reminders"
+                    "Prioritized AI callbacks & reminders"
                   )}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              title="Refresh follow-ups list"
-              aria-label="Refresh follow-ups list"
-              className="p-2 rounded-lg text-brand-primary/70 hover:text-brand-primary hover:bg-brand-secondary/40 transition-colors cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none"
-            >
-              <RefreshCw
-                className={`w-4 h-4 ${isRefreshing ? "animate-spin text-teal-500" : ""}`}
-              />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowFilterPanel((prev) => !prev)}
+                aria-expanded={showFilterPanel}
+                aria-label="Toggle priority and representative filters"
+                className={`relative p-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                  showFilterPanel || secondaryFilterCount > 0
+                    ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                    : "text-brand-primary/70 hover:text-brand-primary hover:bg-brand-secondary/40"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                {secondaryFilterCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center">
+                    {secondaryFilterCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                title="Refresh follow-ups list"
+                aria-label="Refresh follow-ups list"
+                className="p-2 rounded-lg text-brand-primary/70 hover:text-brand-primary hover:bg-brand-secondary/40 transition-colors cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${
+                    isRefreshing ? "animate-spin text-blue-500" : ""
+                  }`}
+                />
+              </button>
+            </div>
           </div>
 
           {/* Search Input */}
           <div className="relative">
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-primary/50"
-              size={16}
+              size={15}
               aria-hidden="true"
             />
             <input
               type="text"
               id="followup-search-input"
-              placeholder="Search by lead, service, phone, note..."
+              placeholder="Search lead, phone, service, note..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-bg-main border border-brand-secondary text-brand-primary text-xs sm:text-sm rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 pl-9 pr-8 py-2 outline-none transition-all placeholder:text-brand-primary/40"
+              className="w-full bg-bg-main border border-brand-secondary text-brand-primary text-xs rounded-xl focus:ring-2 focus-visible:ring-blue-500 focus:border-blue-500 pl-9 pr-8 py-2 outline-none transition-all placeholder:text-brand-primary/40"
               aria-label="Search leads or follow-up notes"
             />
             {searchQuery && (
@@ -522,7 +606,7 @@ export default function AIFollowUps() {
           <div
             role="tablist"
             aria-label="Follow-up status tabs"
-            className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none text-xs"
+            className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none text-[11px]"
           >
             <button
               type="button"
@@ -531,7 +615,7 @@ export default function AIFollowUps() {
               onClick={() => setStatusFilter("all_active")}
               className={`px-2.5 py-1 rounded-lg font-semibold shrink-0 transition-all cursor-pointer ${
                 statusFilter === "all_active"
-                  ? "bg-teal-500 text-white shadow-xs"
+                  ? "bg-blue-600 text-white shadow-xs"
                   : "bg-bg-main text-brand-primary/70 hover:bg-brand-secondary/40 hover:text-brand-primary"
               }`}
             >
@@ -551,7 +635,7 @@ export default function AIFollowUps() {
                     : "bg-bg-main text-brand-primary/70 hover:bg-brand-secondary/40"
               }`}
             >
-              <AlertCircle size={12} />
+              <AlertCircle size={11} />
               Overdue ({metrics.overdueCount})
             </button>
 
@@ -566,7 +650,7 @@ export default function AIFollowUps() {
                   : "bg-bg-main text-brand-primary/70 hover:bg-brand-secondary/40"
               }`}
             >
-              <Clock size={12} />
+              <Clock size={11} />
               Today ({metrics.todayCount})
             </button>
 
@@ -577,7 +661,7 @@ export default function AIFollowUps() {
               onClick={() => setStatusFilter("upcoming")}
               className={`px-2.5 py-1 rounded-lg font-semibold shrink-0 transition-all cursor-pointer ${
                 statusFilter === "upcoming"
-                  ? "bg-purple-600 text-white shadow-xs"
+                  ? "bg-blue-600 text-white shadow-xs"
                   : "bg-bg-main text-brand-primary/70 hover:bg-brand-secondary/40"
               }`}
             >
@@ -595,80 +679,116 @@ export default function AIFollowUps() {
                   : "bg-bg-main text-brand-primary/70 hover:bg-brand-secondary/40"
               }`}
             >
-              <CheckCircle2 size={12} />
+              <CheckCircle2 size={11} />
               Done ({metrics.completedCount})
             </button>
           </div>
 
-          {/* Secondary Filter Row: Priority & Representative */}
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-brand-secondary/50 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-brand-primary/50">
-                Priority:
-              </span>
-              <select
-                value={priorityFilter}
-                onChange={(e) => setPriorityFilter(e.target.value)}
-                aria-label="Filter by priority level"
-                className="bg-bg-main border border-brand-secondary rounded-lg px-2 py-0.5 text-xs text-brand-primary font-medium focus:ring-1 focus:ring-teal-500 outline-none cursor-pointer"
-              >
-                <option value="all">All Priorities</option>
-                <option value="High">High Priority</option>
-                <option value="Medium">Medium Priority</option>
-                <option value="Low">Low Priority</option>
-              </select>
-            </div>
-
-            {/* Rep filter: My Assigned vs All */}
-            <div className="flex items-center gap-1">
-              {isSalesPerson ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRepFilter((prev) =>
-                      prev === "my_assigned" ? "all" : "my_assigned",
-                    )
-                  }
-                  className={`px-2 py-0.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
-                    repFilter === "my_assigned"
-                      ? "bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30"
-                      : "bg-bg-main text-brand-primary/60 border-brand-secondary hover:text-brand-primary"
-                  }`}
+          {/* Compact Collapsible Priority & Rep Filter Panel */}
+          {showFilterPanel && (
+            <div className="p-2.5 rounded-xl bg-bg-main border border-brand-secondary grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label
+                  htmlFor="priority-filter"
+                  className="block text-[10px] font-bold text-brand-primary/60 uppercase mb-1"
                 >
-                  My Assigned
-                </button>
-              ) : (
+                  Priority
+                </label>
                 <select
-                  value={repFilter}
-                  onChange={(e) => setRepFilter(e.target.value)}
-                  aria-label="Filter by assigned representative"
-                  className="bg-bg-main border border-brand-secondary rounded-lg px-2 py-0.5 text-xs text-brand-primary font-medium focus:ring-1 focus:ring-teal-500 outline-none cursor-pointer max-w-[130px] truncate"
+                  id="priority-filter"
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                  className="w-full bg-brand-light border border-brand-secondary rounded-lg px-2 py-1 text-xs text-brand-primary font-medium focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
                 >
-                  <option value="all">All Reps</option>
-                  <option value="my_assigned">Assigned to Me</option>
-                  {allUsers?.map((u) => (
-                    <option key={u.id || u._id} value={u.id || u._id}>
-                      {u.name}
-                    </option>
-                  ))}
+                  <option value="all">All Priorities</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
                 </select>
-              )}
-            </div>
-          </div>
+              </div>
 
-          {/* Active Filter Indicator & Clear Button */}
+              <div>
+                <label
+                  htmlFor="rep-filter"
+                  className="block text-[10px] font-bold text-brand-primary/60 uppercase mb-1"
+                >
+                  Representative
+                </label>
+                {isSalesPerson ? (
+                  <button
+                    id="rep-filter"
+                    type="button"
+                    onClick={() =>
+                      setRepFilter((prev) =>
+                        prev === "my_assigned" ? "all" : "my_assigned"
+                      )
+                    }
+                    className={`w-full px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border text-left ${
+                      repFilter === "my_assigned"
+                        ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30"
+                        : "bg-brand-light text-brand-primary/70 border-brand-secondary hover:text-brand-primary"
+                    }`}
+                  >
+                    {repFilter === "my_assigned" ? "My Assigned ✓" : "All Accessible"}
+                  </button>
+                ) : (
+                  <select
+                    id="rep-filter"
+                    value={repFilter}
+                    onChange={(e) => setRepFilter(e.target.value)}
+                    className="w-full bg-brand-light border border-brand-secondary rounded-lg px-2 py-1 text-xs text-brand-primary font-medium focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer truncate"
+                  >
+                    <option value="all">All Reps</option>
+                    <option value="my_assigned">Assigned to Me</option>
+                    {allUsers?.map((u) => (
+                      <option key={u.id || u._id} value={u.id || u._id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Active Filter Chips */}
           {hasActiveFilters && (
-            <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-brand-primary/60">
-              <span>
-                Showing <strong>{filteredData.length}</strong> of{" "}
-                {allAiFollowups.length} follow-ups
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onRemove}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/25 hover:bg-blue-500/20 transition-colors cursor-pointer"
+                  aria-label={`Remove ${chip.label} filter`}
+                >
+                  <span>{chip.label}</span>
+                  <X size={10} />
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="text-teal-600 dark:text-teal-400 hover:underline font-semibold cursor-pointer"
+                className="text-[10px] font-bold text-brand-primary/60 hover:text-brand-primary underline ml-auto cursor-pointer"
               >
-                Reset filters
+                Reset all
+              </button>
+            </div>
+          )}
+
+          {/* Refresh Error Banner */}
+          {refreshError && (
+            <div
+              role="alert"
+              className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-600 dark:text-rose-400 flex items-center justify-between gap-2"
+            >
+              <span className="truncate">{refreshError}</span>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className="font-bold underline shrink-0 cursor-pointer"
+              >
+                Retry
               </button>
             </div>
           )}
@@ -680,28 +800,44 @@ export default function AIFollowUps() {
           aria-label="Follow-up cards"
           className="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-2"
         >
-          {filteredData.length === 0 ? (
+          {isInitialLoading ? (
+            <div className="space-y-2.5 animate-pulse" aria-busy="true">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="p-3.5 rounded-2xl bg-bg-main/60 border border-brand-secondary/60 space-y-2"
+                >
+                  <div className="flex justify-between">
+                    <div className="h-3.5 w-28 bg-brand-secondary/70 rounded" />
+                    <div className="h-4 w-16 bg-brand-secondary/60 rounded-full" />
+                  </div>
+                  <div className="h-3 w-full bg-brand-secondary/50 rounded" />
+                  <div className="h-3 w-24 bg-brand-secondary/40 rounded" />
+                </div>
+              ))}
+            </div>
+          ) : filteredData.length === 0 ? (
             <div className="p-6 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-brand-secondary/40 text-brand-primary/40 flex items-center justify-center mx-auto">
-                <Search size={22} />
+              <div className="w-11 h-11 rounded-2xl bg-brand-secondary/40 text-brand-primary/40 flex items-center justify-center mx-auto">
+                {hasActiveFilters ? <Search size={20} /> : <Bot size={20} />}
               </div>
               <div>
                 <h3 className="text-sm font-bold text-brand-primary">
                   {hasActiveFilters
                     ? "No matching follow-ups"
-                    : "No AI follow-ups found"}
+                    : "No AI follow-ups yet"}
                 </h3>
-                <p className="text-xs text-brand-primary/60 mt-1 max-w-[220px] mx-auto">
+                <p className="text-xs text-brand-primary/60 mt-1 max-w-[230px] mx-auto">
                   {hasActiveFilters
-                    ? "Try adjusting your search query or reset your filters."
-                    : "When leads request assistance or scheduled callbacks on WhatsApp, immediate actions will appear here."}
+                    ? "No follow-ups match your current search or filters."
+                    : "When leads request callbacks or assistance on WhatsApp, AI follow-ups will appear here."}
                 </p>
               </div>
               {hasActiveFilters ? (
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-500 text-white shadow-xs cursor-pointer hover:bg-teal-600 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-xs cursor-pointer hover:bg-blue-700 transition-colors"
                 >
                   Reset all filters
                 </button>
@@ -717,13 +853,19 @@ export default function AIFollowUps() {
             </div>
           ) : (
             filteredData.map((f) => {
-              const isSelected = selectedFollowupId === f.id;
+              const isSelected = effectiveSelectedId === f.id;
               const DueIcon = f.dueInfo.icon;
               const leadName = f.lead?.name || "Unnamed Lead";
               const serviceText = cleanDisplay(
                 f.lead?.service || f.lead?.services?.[0],
-                "General Inquiry",
+                "General Inquiry"
               );
+              const reasonText = cleanDisplay(
+                f.notes,
+                `Follow-up scheduled by AI for ${serviceText}`
+              );
+              const isOverdue = !f.done && f.dueInfo.type === "overdue";
+              const isDueToday = !f.done && f.dueInfo.type === "today";
 
               return (
                 <div
@@ -742,94 +884,84 @@ export default function AIFollowUps() {
                     }
                   }}
                   aria-pressed={isSelected}
-                  aria-label={`Follow-up for ${leadName}, ${f.dueInfo.label}, priority ${f.priority || "Medium"}`}
-                  className={`w-full text-left p-3 rounded-2xl transition-all border relative cursor-pointer group focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none ${
+                  aria-label={`Follow-up for ${leadName}, ${f.dueInfo.label}, priority ${
+                    f.priority || "Medium"
+                  }`}
+                  className={`w-full text-left p-3 rounded-2xl transition-all border relative cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                     isSelected
-                      ? "bg-teal-500/10 border-teal-500/60 shadow-xs"
-                      : "bg-bg-main/60 hover:bg-brand-secondary/30 border-brand-secondary/60"
-                  } ${f.done ? "opacity-75" : ""}`}
+                      ? "bg-blue-500/10 border-blue-500/60 shadow-xs"
+                      : isOverdue
+                        ? "bg-rose-500/[0.04] hover:bg-rose-500/[0.08] border-rose-500/30"
+                        : isDueToday
+                          ? "bg-amber-500/[0.03] hover:bg-amber-500/[0.07] border-amber-500/25"
+                          : "bg-bg-main/60 hover:bg-brand-secondary/30 border-brand-secondary/60"
+                  } ${f.done ? "opacity-65" : ""}`}
                 >
-                  {/* Left Accent Bar when Selected */}
                   {isSelected && (
                     <span
-                      className="absolute left-0 top-3 bottom-3 w-1 rounded-r-md bg-teal-500"
+                      className="absolute left-0 top-3 bottom-3 w-1 rounded-r-md bg-blue-500"
                       aria-hidden="true"
                     />
                   )}
 
-                  {/* Header Row: Lead Name & Urgency Status */}
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                  {/* Top Row: Lead Name + Due Urgency */}
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-brand-primary truncate text-sm">
                           {leadName}
                         </span>
                         {f.done && (
-                          <span
-                            title="Handled / Completed"
-                            className="inline-flex items-center text-emerald-600 dark:text-emerald-400 shrink-0"
-                          >
-                            <CheckCircle2 size={14} />
-                          </span>
+                          <CheckCircle2
+                            size={13}
+                            className="text-emerald-600 dark:text-emerald-400 shrink-0"
+                            aria-label="Completed"
+                          />
                         )}
                       </div>
-                      <div className="text-[11px] text-brand-primary/60 truncate flex items-center gap-1.5 mt-0.5">
-                        <span className="truncate">{serviceText}</span>
-                        <span>•</span>
-                        <span className="truncate text-teal-600 dark:text-teal-400 font-medium">
-                          {f.repName}
-                        </span>
+                      <div className="text-[11px] text-brand-primary/60 truncate mt-0.5">
+                        {serviceText} · {f.repName}
                       </div>
                     </div>
 
-                    {/* Due Urgency Badge */}
                     <span
-                      className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border tracking-tight ${f.dueInfo.colorClass}`}
+                      className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${f.dueInfo.colorClass}`}
                     >
-                      <DueIcon size={11} className="shrink-0" />
+                      <DueIcon size={10} className="shrink-0" />
                       <span>{f.dueInfo.shortLabel}</span>
                     </span>
                   </div>
 
-                  {/* AI Follow-up Reason Snippet */}
-                  <p className="text-xs text-brand-primary/80 line-clamp-2 italic bg-brand-light/70 dark:bg-bg-card p-2 rounded-lg border border-brand-secondary/40 my-2">
-                    {cleanDisplay(
-                      f.notes,
-                      `Follow-up scheduled by AI for ${serviceText}`,
-                    ).slice(0, 25) +
-                      (cleanDisplay(
-                        f.notes,
-                        `Follow-up scheduled by AI for ${serviceText}`,
-                      ).length > 25
-                        ? "..."
-                        : "")}
+                  {/* Short Follow-up Reason */}
+                  <p className="text-xs text-brand-primary/80 line-clamp-2 mt-2 leading-snug">
+                    {reasonText}
                   </p>
 
-                  {/* Footer Row: Scheduled Date/Time & Priority Badge */}
-                  <div className="flex items-center justify-between text-[11px] text-brand-primary/60 pt-1">
-                    <div className="flex items-center gap-1">
-                      <Calendar size={12} className="shrink-0" />
-                      <span>{formatDate(f.date || f.createdAt)}</span>
+                  {/* Footer Row: Date/Time + Priority */}
+                  <div className="flex items-center justify-between text-[11px] text-brand-primary/60 mt-2.5 pt-2 border-t border-brand-secondary/30">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <Calendar size={11} className="shrink-0" />
+                      <span className="truncate">
+                        {formatDate(f.date || f.createdAt)}
+                      </span>
                       {cleanDisplay(f.time) && (
-                        <span className="font-medium text-teal-600 dark:text-teal-400">
-                          • {cleanDisplay(f.time)}
+                        <span className="font-semibold text-blue-600 dark:text-blue-400 shrink-0">
+                          · {cleanDisplay(f.time)}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-wider ${
-                          f.priority === "High"
-                            ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25"
-                            : f.priority === "Medium"
-                              ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25"
-                              : "bg-brand-secondary/40 text-brand-primary/70 border border-brand-secondary"
-                        }`}
-                      >
-                        {f.priority || "Medium"}
-                      </span>
-                    </div>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                        f.priority === "High"
+                          ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25"
+                          : f.priority === "Medium"
+                            ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25"
+                            : "bg-brand-secondary/40 text-brand-primary/70 border border-brand-secondary"
+                      }`}
+                    >
+                      {f.priority || "Medium"}
+                    </span>
                   </div>
                 </div>
               );
@@ -838,155 +970,155 @@ export default function AIFollowUps() {
         </div>
       </aside>
 
-      {/* ── Right Workspace Area: Follow-up Details & Action Center ───────── */}
+      {/* ── Right Pane: Detail Workspace ───────────────────────────────── */}
       <main
         aria-label="Follow-up details workspace"
-        className={`flex-1 bg-bg-main overflow-y-auto p-4 md:p-6 lg:p-8 ${
+        className={`flex-1 bg-bg-main overflow-y-auto ${
           showMobileDetail ? "flex flex-col" : "hidden md:flex md:flex-col"
         }`}
       >
         {selectedData ? (
-          <div className="max-w-3xl w-full mx-auto space-y-6 animate-fadeIn">
-            {/* Mobile Back Button to list */}
-            <div className="md:hidden pb-2">
+          <div className="flex flex-col flex-1">
+            {/* Sticky Mobile Back Bar */}
+            <div className="md:hidden sticky top-0 z-10 bg-brand-light/95 backdrop-blur-xs border-b border-brand-secondary px-4 py-2.5 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setShowMobileDetail(false)}
-                className="inline-flex items-center gap-2 text-xs font-bold text-teal-600 dark:text-teal-400 hover:text-teal-700 p-1 rounded-lg focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 py-1 px-1.5 rounded-lg focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none cursor-pointer"
               >
-                <ArrowLeft size={16} /> Back to follow-ups list
+                <ArrowLeft size={16} />
+                <span>Back to list</span>
               </button>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${selectedData.dueInfo.colorClass}`}
+              >
+                {selectedData.dueInfo.shortLabel}
+              </span>
             </div>
 
-            {/* ── 1. Lead Summary & Action Card ──────────────────────────── */}
-            <div className="bg-brand-light border border-brand-secondary rounded-3xl p-5 sm:p-6 shadow-xs">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-brand-secondary">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
+            <div className="p-4 md:p-6 lg:p-8 max-w-3xl w-full mx-auto space-y-5">
+              {/* ── 1. Lead Identity & Primary Contact Actions ─────────────── */}
+              <section
+                aria-label="Lead identity and actions"
+                className="bg-brand-light border border-brand-secondary rounded-2xl p-5 shadow-xs space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
                       {selectedData.lead.name
                         ? selectedData.lead.name.substring(0, 2).toUpperCase()
                         : "LD"}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-xl sm:text-2xl font-extrabold text-brand-primary tracking-tight truncate">
+                        <h2 className="text-lg sm:text-xl font-extrabold text-brand-primary tracking-tight truncate">
                           {selectedData.lead.name}
                         </h2>
                         {selectedData.done && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                            <CheckCircle2 size={13} />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                            <CheckCircle2 size={12} />
                             Handled
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-brand-primary/70 flex flex-wrap items-center gap-2 mt-1">
-                        <span>Assigned Representative:</span>
-                        <span className="font-bold text-teal-600 dark:text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-md">
+                      <p className="text-xs text-brand-primary/65 mt-0.5">
+                        Assigned to{" "}
+                        <span className="font-semibold text-brand-primary">
                           {selectedData.repName}
                         </span>
+                      </p>
+
+                      {/* Contact Chips */}
+                      <div className="flex flex-wrap items-center gap-2 mt-2.5 text-xs">
+                        {selectedData.lead.phone && (
+                          <div className="inline-flex items-center gap-1.5 bg-bg-main border border-brand-secondary px-2.5 py-1 rounded-xl">
+                            <Phone size={12} className="text-blue-500 shrink-0" />
+                            <span className="font-medium text-brand-primary">
+                              {selectedData.lead.phone}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopy(selectedData.lead.phone, "phone")
+                              }
+                              aria-label="Copy phone number"
+                              className="text-brand-primary/40 hover:text-brand-primary p-0.5 cursor-pointer"
+                            >
+                              {copiedKey === "phone" ? (
+                                <Check size={12} className="text-emerald-500" />
+                              ) : (
+                                <Copy size={12} />
+                              )}
+                            </button>
+                          </div>
+                        )}
+
+                        {selectedData.lead.email && (
+                          <div className="inline-flex items-center gap-1.5 bg-bg-main border border-brand-secondary px-2.5 py-1 rounded-xl">
+                            <Mail size={12} className="text-blue-500 shrink-0" />
+                            <a
+                              href={`mailto:${selectedData.lead.email}`}
+                              className="font-medium text-brand-primary hover:text-blue-600 hover:underline truncate max-w-[190px]"
+                            >
+                              {selectedData.lead.email}
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopy(selectedData.lead.email, "email")
+                              }
+                              aria-label="Copy email address"
+                              className="text-brand-primary/40 hover:text-brand-primary p-0.5 cursor-pointer"
+                            >
+                              {copiedKey === "email" ? (
+                                <Check size={12} className="text-emerald-500" />
+                              ) : (
+                                <Copy size={12} />
+                              )}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
-
-                  {/* Contact Chips */}
-                  <div className="flex flex-wrap items-center gap-2 mt-4 text-xs">
-                    {selectedData.lead.phone && (
-                      <div className="inline-flex items-center gap-1.5 bg-bg-main border border-brand-secondary px-3 py-1 rounded-xl text-brand-primary">
-                        <Phone size={13} className="text-teal-500 shrink-0" />
-                        <a
-                          href={`tel:${selectedData.lead.phone}`}
-                          title="Call phone number"
-                          className="font-medium hover:text-teal-600 hover:underline"
-                        >
-                          {selectedData.lead.phone}
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleCopy(selectedData.lead.phone, "phone")
-                          }
-                          title="Copy phone number"
-                          aria-label="Copy phone number"
-                          className="ml-1 text-brand-primary/40 hover:text-brand-primary p-0.5 cursor-pointer"
-                        >
-                          {copiedKey === "phone" ? (
-                            <Check size={12} className="text-emerald-500" />
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                        </button>
-                      </div>
-                    )}
-
-                    {selectedData.lead.email && (
-                      <div className="inline-flex items-center gap-1.5 bg-bg-main border border-brand-secondary px-3 py-1 rounded-xl text-brand-primary">
-                        <Mail size={13} className="text-teal-500 shrink-0" />
-                        <a
-                          href={`mailto:${selectedData.lead.email}`}
-                          title="Send email"
-                          className="font-medium hover:text-teal-600 hover:underline truncate max-w-[200px]"
-                        >
-                          {selectedData.lead.email}
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleCopy(selectedData.lead.email, "email")
-                          }
-                          title="Copy email address"
-                          aria-label="Copy email address"
-                          className="ml-1 text-brand-primary/40 hover:text-brand-primary p-0.5 cursor-pointer"
-                        >
-                          {copiedKey === "email" ? (
-                            <Check size={12} className="text-emerald-500" />
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
                 </div>
 
-                {/* Primary Action Buttons */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 pt-2 lg:pt-0">
-                  {/* Mark Handled / Reopen Button */}
+                {/* Grouped Primary Actions */}
+                <div className="pt-3 border-t border-brand-secondary/50 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() =>
                       handleToggleHandled(
                         selectedData.id,
                         selectedData.lead.id,
-                        selectedData.done,
+                        selectedData.done
                       )
                     }
                     disabled={resolvingId === selectedData.id}
-                    className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all shadow-xs cursor-pointer disabled:opacity-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none ${
+                    className={`inline-flex items-center justify-center gap-1.5 font-bold py-2 px-3.5 rounded-xl text-xs transition-all shadow-xs cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                       selectedData.done
                         ? "bg-bg-main hover:bg-brand-secondary/40 text-brand-primary border border-brand-secondary"
-                        : "bg-teal-600 hover:bg-teal-700 text-white"
+                        : "bg-blue-600 hover:bg-blue-700 text-white"
                     }`}
                   >
                     {resolvingId === selectedData.id ? (
                       <>
-                        <RefreshCw size={16} className="animate-spin" />
+                        <RefreshCw size={14} className="animate-spin" />
                         <span>Updating...</span>
                       </>
                     ) : selectedData.done ? (
                       <>
-                        <RefreshCw size={16} />
+                        <RefreshCw size={14} />
                         <span>Reopen Action</span>
                       </>
                     ) : (
                       <>
-                        <CheckCircle size={16} />
+                        <CheckCircle size={14} />
                         <span>Mark Handled</span>
                       </>
                     )}
                   </button>
 
-                  {/* Open WhatsApp Chat */}
                   <button
                     type="button"
                     onClick={() =>
@@ -994,13 +1126,22 @@ export default function AIFollowUps() {
                         state: { openChatId: selectedData.lead.id },
                       })
                     }
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all shadow-xs cursor-pointer active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                    className="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3.5 rounded-xl text-xs transition-all shadow-xs cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
                   >
-                    <MessageCircle size={16} />
+                    <MessageCircle size={14} />
                     <span>WhatsApp</span>
                   </button>
 
-                  {/* View Lead Details Workspace */}
+                  {selectedData.lead.phone && (
+                    <a
+                      href={`tel:${selectedData.lead.phone}`}
+                      className="inline-flex items-center justify-center gap-1.5 bg-bg-main border border-brand-secondary hover:bg-brand-secondary/30 text-brand-primary font-bold py-2 px-3.5 rounded-xl text-xs transition-all focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+                    >
+                      <Phone size={14} className="text-blue-500" />
+                      <span>Call</span>
+                    </a>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -1010,307 +1151,271 @@ export default function AIFollowUps() {
                         selectedData.leadId;
                       if (targetId) navigate(`/lead-details/${targetId}`);
                     }}
-                    title="View full lead workspace"
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-bg-main border border-brand-secondary hover:bg-brand-secondary/30 text-brand-primary font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none"
+                    className="inline-flex items-center justify-center gap-1.5 bg-bg-main border border-brand-secondary hover:bg-brand-secondary/30 text-brand-primary font-bold py-2 px-3.5 rounded-xl text-xs transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
                   >
-                    <ExternalLink size={16} />
+                    <ExternalLink size={14} />
                     <span>Lead Details</span>
                   </button>
                 </div>
-              </div>
 
-              {/* Lead Summary Properties Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-                <div className="bg-bg-main p-3.5 rounded-2xl border border-brand-secondary">
-                  <span className="block text-[10px] font-bold text-brand-primary/50 uppercase tracking-wider mb-1">
-                    Required Service
-                  </span>
-                  <span className="font-bold text-brand-primary text-xs sm:text-sm truncate block">
-                    {cleanDisplay(
-                      selectedData.lead.service ||
-                        selectedData.lead.services?.join(", "),
-                      "General Inquiry",
-                    )}
-                  </span>
-                </div>
-
-                <div className="bg-bg-main p-3.5 rounded-2xl border border-brand-secondary">
-                  <span className="block text-[10px] font-bold text-brand-primary/50 uppercase tracking-wider mb-1">
-                    Location / City
-                  </span>
-                  <span className="font-bold text-brand-primary text-xs sm:text-sm truncate block">
-                    {cleanDisplay(
-                      selectedData.lead.city ||
-                        selectedData.lead.aiQualification?.city,
-                      "Not Specified",
-                    )}
-                  </span>
-                </div>
-
-                <div className="bg-bg-main p-3.5 rounded-2xl border border-brand-secondary">
-                  <span className="block text-[10px] font-bold text-brand-primary/50 uppercase tracking-wider mb-1">
-                    Pipeline Stage
-                  </span>
-                  <span
-                    className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${
-                      selectedData.lead.status === "Converted"
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"
-                        : selectedData.lead.status === "New"
-                          ? "bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30"
-                          : "bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30"
-                    }`}
-                  >
-                    {selectedData.lead.status || "New"}
-                  </span>
-                </div>
-
-                <div className="bg-bg-main p-3.5 rounded-2xl border border-brand-secondary">
-                  <span className="block text-[10px] font-bold text-brand-primary/50 uppercase tracking-wider mb-1">
-                    Lead Created
-                  </span>
-                  <span className="font-bold text-brand-primary text-xs sm:text-sm block">
-                    {formatDate(selectedData.lead.createdAt)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* ── 2. AI Recommended Action & Analysis Card ────────────────── */}
-            <div className="bg-brand-light border border-teal-500/40 rounded-3xl overflow-hidden shadow-xs">
-              {/* Card Banner */}
-              <div className="p-4 sm:p-5 bg-gradient-to-r from-teal-500/10 via-emerald-500/5 to-transparent border-b border-brand-secondary/80 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-teal-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Bot size={18} />
+                {/* Deduplication Transparency Note */}
+                {!selectedData.done && selectedData.additionalPendingCount > 0 && (
+                  <div className="flex items-center gap-2 text-[11px] text-blue-700 dark:text-blue-300 bg-blue-500/10 border border-blue-500/20 rounded-xl px-3 py-2">
+                    <Info size={14} className="shrink-0" />
+                    <span>
+                      Marking this handled will also resolve{" "}
+                      <strong>{selectedData.additionalPendingCount}</strong>{" "}
+                      other pending AI{" "}
+                      {selectedData.additionalPendingCount === 1
+                        ? "follow-up"
+                        : "follow-ups"}{" "}
+                      for this lead.
+                    </span>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-sm sm:text-base text-brand-primary flex items-center gap-2">
-                      AI Agent Analysis &amp; Recommended Action
-                    </h3>
-                    <p className="text-[11px] text-brand-primary/60">
-                      Generated automatically by Sales AI based on customer
-                      inquiry
+                )}
+              </section>
+
+              {/* ── 2. AI Recommendation & Reason ──────────────────────────── */}
+              <section
+                aria-label="AI recommendation and reason"
+                className="bg-brand-light border border-blue-500/35 rounded-2xl overflow-hidden shadow-xs"
+              >
+                <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-500/10 via-emerald-500/5 to-transparent border-b border-brand-secondary/60 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                      <Bot size={17} />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-sm text-brand-primary">
+                        AI Recommended Action
+                      </h3>
+                      <p className="text-[11px] text-brand-primary/60">
+                        Scheduled{" "}
+                        {formatDate(selectedData.date || selectedData.createdAt)}
+                        {cleanDisplay(selectedData.time) &&
+                          ` · ${cleanDisplay(selectedData.time)}`}{" "}
+                        via {selectedData.type || "WhatsApp"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${selectedData.dueInfo.colorClass}`}
+                    >
+                      <selectedData.dueInfo.icon size={12} />
+                      <span>{selectedData.dueInfo.label}</span>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                        selectedData.priority === "High"
+                          ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25"
+                          : selectedData.priority === "Medium"
+                            ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25"
+                            : "bg-brand-secondary/40 text-brand-primary/70 border border-brand-secondary"
+                      }`}
+                    >
+                      {selectedData.priority || "Medium"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  <div className="bg-bg-main p-4 rounded-xl border border-brand-secondary space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-brand-primary/60 uppercase tracking-wider flex items-center gap-1.5">
+                        <ClipboardList size={13} className="text-blue-500" />
+                        Follow-up Reason
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopy(selectedData.notes, "ai_prompt")
+                        }
+                        aria-label="Copy AI recommendation note"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        {copiedKey === "ai_prompt" ? (
+                          <>
+                            <Check size={12} className="text-emerald-500" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={12} />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-sm font-medium text-brand-primary leading-relaxed">
+                      {cleanDisplay(
+                        selectedData.notes,
+                        `Follow-up scheduled by AI Agent for ${cleanDisplay(
+                          selectedData.lead?.service,
+                          "lead inquiry"
+                        )}`
+                      )}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${selectedData.dueInfo.colorClass}`}
-                  >
-                    <selectedData.dueInfo.icon size={13} />
-                    <span>{selectedData.dueInfo.label}</span>
-                  </span>
-
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                      selectedData.priority === "High"
-                        ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25"
-                        : selectedData.priority === "Medium"
-                          ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25"
-                          : "bg-brand-secondary/40 text-brand-primary/70 border border-brand-secondary"
-                    }`}
-                  >
-                    {selectedData.priority || "Medium"} Priority
-                  </span>
-                </div>
-              </div>
-
-              {/* Recommendation Content */}
-              <div className="p-5 sm:p-6 space-y-5">
-                {/* Timing & Channel Metadata Row */}
-                <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-bg-main rounded-2xl border border-brand-secondary text-xs">
-                  <div className="flex items-center gap-2">
-                    <MessageCircle size={15} className="text-teal-500" />
-                    <span className="text-brand-primary/70">
-                      Engagement Channel:
-                    </span>
-                    <span className="font-bold text-brand-primary">
-                      {selectedData.type || "WhatsApp"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Calendar size={15} className="text-teal-500" />
-                    <span className="text-brand-primary/70">
-                      Scheduled Callback:
-                    </span>
-                    <span className="font-bold text-teal-600 dark:text-teal-400">
-                      {formatDate(selectedData.date || selectedData.createdAt)}
-                      {cleanDisplay(selectedData.time) && (
-                        <span> • {cleanDisplay(selectedData.time)}</span>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Clock size={15} className="text-brand-primary/50" />
-                    <span className="text-brand-primary/60">
-                      Logged:{" "}
-                      {new Date(
-                        selectedData.createdAt || selectedData.date,
-                      ).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                </div>
-
-                {/* AI Reason / Follow-up Prompt Callout */}
-                <div className="relative bg-bg-main p-4 sm:p-5 rounded-2xl border border-brand-secondary space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-brand-primary/60 uppercase tracking-wider flex items-center gap-1.5">
-                      <ClipboardList size={14} className="text-teal-500" />
-                      Follow-up Reason &amp; Conversation Summary
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleCopy(selectedData.notes, "ai_prompt")
-                      }
-                      title="Copy AI recommendation note"
-                      aria-label="Copy AI recommendation note"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
-                    >
-                      {copiedKey === "ai_prompt" ? (
-                        <>
-                          <Check size={12} className="text-emerald-500" />
-                          <span>Copied!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} />
-                          <span>Copy note</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <p className="text-sm font-medium text-brand-primary italic leading-relaxed pt-1">
-                    "
-                    {cleanDisplay(
-                      selectedData.notes,
-                      `Follow-up scheduled by AI Agent for ${cleanDisplay(
-                        selectedData.lead?.service,
-                        "lead inquiry",
-                      )}`,
-                    )}
-                    "
-                  </p>
-                </div>
-
-                {/* AI Extracted Qualification Insights (if available) */}
-                {selectedData.lead.aiQualification && (
-                  <div className="p-4 bg-teal-500/5 rounded-2xl border border-teal-500/20 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-teal-700 dark:text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
-                        <Sparkles size={14} />
-                        AI Qualification Insights
-                      </h4>
-
-                      {/* Interest Score Gauge */}
-                      {selectedData.lead.aiQualification.interestScore !==
-                        undefined && (
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-brand-primary/70 font-medium">
-                            Interest Score:
-                          </span>
-                          <span className="font-extrabold text-xs px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
+                  {/* AI Qualification Insights (only when data is available) */}
+                  {hasQualificationData(selectedData.lead.aiQualification) && (
+                    <div className="p-4 bg-blue-500/5 rounded-xl border border-blue-500/20 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
+                          <Sparkles size={13} />
+                          Qualification Details
+                        </h4>
+                        {selectedData.lead.aiQualification.interestScore !==
+                          undefined && (
+                          <span className="font-extrabold text-xs px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                            Score:{" "}
                             {selectedData.lead.aiQualification.interestScore} /
                             10
                           </span>
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                      {selectedData.lead.aiQualification.urgency && (
-                        <div className="bg-bg-main p-2.5 rounded-xl border border-brand-secondary/70">
-                          <span className="block text-[10px] text-brand-primary/50 font-bold uppercase">
-                            Customer Urgency
-                          </span>
-                          <span className="font-bold text-brand-primary mt-0.5 block">
-                            {selectedData.lead.aiQualification.urgency}
-                          </span>
-                        </div>
-                      )}
-
-                      {selectedData.lead.aiQualification.budget && (
-                        <div className="bg-bg-main p-2.5 rounded-xl border border-brand-secondary/70">
-                          <span className="block text-[10px] text-brand-primary/50 font-bold uppercase">
-                            Indicated Budget
-                          </span>
-                          <span className="font-bold text-brand-primary mt-0.5 block">
-                            {cleanDisplay(
-                              selectedData.lead.aiQualification.budget,
-                              "Not Stated",
-                            )}
-                          </span>
-                        </div>
-                      )}
-
-                      {selectedData.lead.aiQualification.questions &&
-                        Object.keys(selectedData.lead.aiQualification.questions)
-                          .length > 0 && (
-                          <div className="bg-bg-main p-2.5 rounded-xl border border-brand-secondary/70 sm:col-span-3">
-                            <span className="block text-[10px] text-brand-primary/50 font-bold uppercase mb-1">
-                              Extracted Answers
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        {cleanDisplay(
+                          selectedData.lead.aiQualification.urgency
+                        ) && (
+                          <div className="bg-bg-main p-2.5 rounded-lg border border-brand-secondary/70">
+                            <span className="block text-[10px] text-brand-primary/50 font-bold uppercase">
+                              Urgency
                             </span>
-                            <div className="flex flex-wrap gap-2">
-                              {Object.entries(
-                                selectedData.lead.aiQualification.questions,
-                              ).map(([qKey, qVal]) => (
-                                <span
-                                  key={qKey}
-                                  className="inline-block bg-brand-light px-2 py-1 rounded-md text-[11px] border border-brand-secondary text-brand-primary"
-                                >
-                                  <strong className="text-teal-600 dark:text-teal-400 capitalize">
-                                    {qKey}:
-                                  </strong>{" "}
-                                  {cleanDisplay(qVal, "—")}
-                                </span>
-                              ))}
-                            </div>
+                            <span className="font-bold text-brand-primary mt-0.5 block">
+                              {selectedData.lead.aiQualification.urgency}
+                            </span>
                           </div>
                         )}
+
+                        {cleanDisplay(
+                          selectedData.lead.aiQualification.budget
+                        ) && (
+                          <div className="bg-bg-main p-2.5 rounded-lg border border-brand-secondary/70">
+                            <span className="block text-[10px] text-brand-primary/50 font-bold uppercase">
+                              Budget
+                            </span>
+                            <span className="font-bold text-brand-primary mt-0.5 block">
+                              {selectedData.lead.aiQualification.budget}
+                            </span>
+                          </div>
+                        )}
+
+                        {selectedData.lead.aiQualification.questions &&
+                          Object.keys(
+                            selectedData.lead.aiQualification.questions
+                          ).length > 0 && (
+                            <div className="bg-bg-main p-2.5 rounded-lg border border-brand-secondary/70 sm:col-span-2">
+                              <span className="block text-[10px] text-brand-primary/50 font-bold uppercase mb-1.5">
+                                Extracted Answers
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {Object.entries(
+                                  selectedData.lead.aiQualification.questions
+                                ).map(([qKey, qVal]) => (
+                                  <span
+                                    key={qKey}
+                                    className="inline-block bg-brand-light px-2 py-1 rounded-md text-[11px] border border-brand-secondary text-brand-primary"
+                                  >
+                                    <strong className="text-blue-600 dark:text-blue-400 capitalize">
+                                      {qKey}:
+                                    </strong>{" "}
+                                    {cleanDisplay(qVal, "—")}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* ── 3. Collapsible Secondary Lead Details ──────────────────── */}
+              <section
+                aria-label="Secondary lead details"
+                className="bg-brand-light border border-brand-secondary rounded-2xl overflow-hidden shadow-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowSecondaryDetails((prev) => !prev)}
+                  aria-expanded={showSecondaryDetails}
+                  className="w-full px-5 py-3.5 flex items-center justify-between text-xs font-bold text-brand-primary/80 hover:bg-brand-secondary/20 transition-colors cursor-pointer"
+                >
+                  <span>
+                    Lead Context ({cleanDisplay(selectedData.lead.service, "General Inquiry")} ·{" "}
+                    {selectedData.lead.status || "New"})
+                  </span>
+                  {showSecondaryDetails ? (
+                    <ChevronUp size={16} />
+                  ) : (
+                    <ChevronDown size={16} />
+                  )}
+                </button>
+
+                {showSecondaryDetails && (
+                  <div className="px-5 pb-4 pt-1 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-brand-secondary/40 text-xs">
+                    <div>
+                      <span className="block text-[10px] font-bold text-brand-primary/50 uppercase">
+                        Service
+                      </span>
+                      <span className="font-semibold text-brand-primary mt-0.5 block truncate">
+                        {cleanDisplay(
+                          selectedData.lead.service ||
+                            selectedData.lead.services?.join(", "),
+                          "General Inquiry"
+                        )}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold text-brand-primary/50 uppercase">
+                        City
+                      </span>
+                      <span className="font-semibold text-brand-primary mt-0.5 block truncate">
+                        {cleanDisplay(
+                          selectedData.lead.city ||
+                            selectedData.lead.aiQualification?.city,
+                          "Not Specified"
+                        )}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold text-brand-primary/50 uppercase">
+                        Stage
+                      </span>
+                      <span className="font-semibold text-brand-primary mt-0.5 block">
+                        {selectedData.lead.status || "New"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold text-brand-primary/50 uppercase">
+                        Created
+                      </span>
+                      <span className="font-semibold text-brand-primary mt-0.5 block">
+                        {formatDate(selectedData.lead.createdAt)}
+                      </span>
                     </div>
                   </div>
                 )}
-
-                {/* Helpful Representative Guidance */}
-                <div className="text-xs text-brand-primary/70 bg-bg-main/60 p-3.5 rounded-2xl border border-brand-secondary/60 flex items-start gap-2.5">
-                  <div className="w-5 h-5 rounded-full bg-teal-500/10 text-teal-600 flex items-center justify-center shrink-0 mt-0.5">
-                    💡
-                  </div>
-                  <div>
-                    <strong className="text-brand-primary">
-                      Recommended Next Step:
-                    </strong>{" "}
-                    Review the customer's previous chat history on WhatsApp or
-                    place a direct call. Once you've followed up with{" "}
-                    {selectedData.lead.name}, click{" "}
-                    <strong>Mark Handled</strong> above to keep your immediate
-                    action agenda clean.
-                  </div>
-                </div>
-              </div>
+              </section>
             </div>
           </div>
         ) : (
-          /* Empty Workspace State (No item selected) */
-          <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shadow-xs">
-              <Sparkles size={32} />
+          <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-3">
+            <div className="w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Sparkles size={26} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-brand-primary">
-                Select an Immediate Follow-up
+              <h2 className="text-base font-bold text-brand-primary">
+                Select an AI Follow-up
               </h2>
-              <p className="text-xs sm:text-sm text-brand-primary/60 max-w-sm mt-1">
-                Choose a customer callback or reminder from the list on the left
-                to review the AI's suggestion, contact the lead, and resolve the
-                action.
+              <p className="text-xs text-brand-primary/60 max-w-xs mt-1">
+                Choose a follow-up from the list to view the AI recommendation,
+                contact the lead, or mark it handled.
               </p>
             </div>
           </div>

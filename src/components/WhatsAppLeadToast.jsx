@@ -205,8 +205,8 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
       <div
         className={`absolute top-0 left-0 right-0 h-1 ${
           isInstagram
-            ? "bg-gradient-to-r from-amber-500 via-rose-500 to-pink-600"
-            : "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600"
+            ? "bg-gradient-to-r from-amber-500 via-rose-500 to-blue-600"
+            : "bg-gradient-to-r from-emerald-500 via-blue-400 to-emerald-600"
         }`}
       />
 
@@ -216,7 +216,7 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
           <span
             className={`relative flex items-center justify-center w-6 h-6 rounded-full text-white shadow-xs shrink-0 ${
               isInstagram
-                ? "bg-gradient-to-tr from-amber-500 via-rose-500 to-pink-600"
+                ? "bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-600"
                 : "bg-emerald-500"
             }`}
           >
@@ -270,7 +270,7 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
       <div className="space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-300 font-bold text-xs shrink-0">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500/20 to-blue-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-300 font-bold text-xs shrink-0">
               {leadName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
@@ -297,8 +297,8 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
           )}
 
           {assignedRep && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60 truncate max-w-[150px]">
-              <UserCheck className="w-3 h-3 text-purple-500 shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 truncate max-w-[150px]">
+              <UserCheck className="w-3 h-3 text-blue-500 shrink-0" />
               <span className="truncate">{assignedRep}</span>
             </span>
           )}
@@ -327,8 +327,8 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
           onClick={handleOpenChat}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white shadow-xs transition-all cursor-pointer focus-visible:ring-2 focus-visible:outline-none ${
             isInstagram
-              ? "bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-rose-600/30 focus-visible:ring-rose-500"
-              : "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 shadow-emerald-600/30 focus-visible:ring-emerald-500"
+              ? "bg-gradient-to-r from-rose-500 to-blue-600 hover:from-rose-600 hover:to-blue-700 shadow-rose-600/30 focus-visible:ring-rose-500"
+              : "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-700 shadow-emerald-600/30 focus-visible:ring-emerald-500"
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
@@ -453,26 +453,26 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
       onKeyDown={(e) => {
         if (e.key === "Escape") onDismiss(toast.id);
       }}
-      className="relative pointer-events-auto w-full max-w-sm sm:max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-purple-500/40 dark:border-purple-500/50 shadow-2xl shadow-purple-500/10 dark:shadow-purple-900/25 rounded-2xl p-4 overflow-hidden text-slate-800 dark:text-slate-100 group focus-within:ring-2 focus-within:ring-purple-500/50"
+      className="relative pointer-events-auto w-full max-w-sm sm:max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-blue-500/40 dark:border-blue-500/50 shadow-2xl shadow-blue-500/10 dark:shadow-blue-900/25 rounded-2xl p-4 overflow-hidden text-slate-800 dark:text-slate-100 group focus-within:ring-2 focus-within:ring-blue-500/50"
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
       {/* Top Accent Gradient Bar */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-600 via-purple-500 to-indigo-600" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600" />
 
       {/* Header Bar */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-violet-600 to-indigo-500 text-white shadow-xs shrink-0">
+          <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-blue-600 to-blue-500 text-white shadow-xs shrink-0">
             <Sparkles className="w-3.5 h-3.5" />
             <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
             </span>
           </span>
 
-          <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 truncate">
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">
             AI Follow-up Scheduled
           </span>
         </div>
@@ -484,7 +484,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             title={`Dismiss notification for ${leadName}`}
             aria-label={`Dismiss notification for ${leadName}`}
           >
@@ -497,7 +497,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
       <div className="space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/30 flex items-center justify-center text-violet-600 dark:text-violet-300 font-bold text-xs shrink-0">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/20 to-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-300 font-bold text-xs shrink-0">
               {leadName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
@@ -506,7 +506,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
               </h4>
               {leadPhone && (
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                  <Phone className="w-3 h-3 text-purple-500 shrink-0" />
+                  <Phone className="w-3 h-3 text-blue-500 shrink-0" />
                   <span className="truncate">{leadPhone}</span>
                 </div>
               )}
@@ -517,8 +517,8 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
         {/* Badges row: Date & Time, Type, Priority, Assigned Rep */}
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
           {followupDate && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60">
-              <Calendar className="w-3 h-3 text-indigo-500 shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60">
+              <Calendar className="w-3 h-3 text-blue-500 shrink-0" />
               <span>
                 {followupDate}
                 {followupTime ? ` • ${followupTime}` : ""}
@@ -527,11 +527,11 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
           )}
 
           {followupType && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/60">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60">
               {followupType === "Call" ? (
-                <PhoneCall className="w-3 h-3 text-teal-500 shrink-0" />
+                <PhoneCall className="w-3 h-3 text-blue-500 shrink-0" />
               ) : (
-                <MessageSquare className="w-3 h-3 text-teal-500 shrink-0" />
+                <MessageSquare className="w-3 h-3 text-blue-500 shrink-0" />
               )}
               <span>{followupType}</span>
             </span>
@@ -546,8 +546,8 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
           )}
 
           {assignedRep && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60 truncate max-w-[130px]">
-              <UserCheck className="w-3 h-3 text-purple-500 shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 truncate max-w-[130px]">
+              <UserCheck className="w-3 h-3 text-blue-500 shrink-0" />
               <span className="truncate">{assignedRep}</span>
             </span>
           )}
@@ -556,13 +556,13 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
         {/* Message preview speech bubble */}
         <div className="relative mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-xs text-slate-700 dark:text-slate-200">
           <div className="flex items-start gap-1.5">
-            <span className="text-purple-500 font-bold text-sm leading-none select-none">
+            <span className="text-blue-500 font-bold text-sm leading-none select-none">
               “
             </span>
             <p className="line-clamp-2 italic font-normal text-[12px] flex-1 leading-relaxed break-words">
               {notesPreview}
             </p>
-            <span className="text-purple-500 font-bold text-sm leading-none select-none">
+            <span className="text-blue-500 font-bold text-sm leading-none select-none">
               ”
             </span>
           </div>
@@ -574,7 +574,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
         <button
           type="button"
           onClick={handleViewFollowups}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 active:from-violet-700 active:to-indigo-700 text-white shadow-xs shadow-indigo-600/30 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 active:from-blue-700 active:to-blue-700 text-white shadow-xs shadow-blue-600/30 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
         >
           <Calendar className="w-3.5 h-3.5" />
           <span>View AI Follow-ups</span>
@@ -584,7 +584,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
           <button
             type="button"
             onClick={handleOpenChat}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
           >
             <MessageSquare className="w-3 h-3 text-slate-400" />
             <span>Open Chat</span>
@@ -595,7 +595,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
           <button
             type="button"
             onClick={handleViewLead}
-            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             title={`View Lead Details for ${leadName}`}
             aria-label={`View Lead Details for ${leadName}`}
           >
@@ -607,7 +607,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
       {/* Auto-dismiss progress countdown line */}
       <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-100 dark:bg-slate-800 overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all ease-linear"
+          className="h-full bg-gradient-to-r from-blue-500 to-blue-500 transition-all ease-linear"
           style={{ width: `${progress}%` }}
         />
       </div>

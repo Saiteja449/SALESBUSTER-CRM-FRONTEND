@@ -15,17 +15,19 @@ import {
   AlertCircle,
   Bot,
   CreditCard,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
-import ThemeToggle from "./ThemeToggle.jsx";
+import { useNotifications } from "../context/NotificationContext.jsx";
 import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
 
-export default function Header({ handleDrawerToggle, onQuickAddLead }) {
+export default function Header({ handleDrawerToggle, handleToggleCollapse, onQuickAddLead, showNavigationToggle = true }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { organization, isManager, currentUser, logout } = useAuth();
   const { openInstantAiSupport, openReportIssue, openMyTickets } = useSupportModal();
+  const { unreadCount = 0 } = useNotifications();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const profileMenuRef = useRef(null);
@@ -65,7 +67,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
   // Get dynamic title based on path
   const getPageTitle = () => {
     const path = location.pathname;
-    if (path.startsWith("/dashboard")) return "Dashboard Overview";
+    if (path.startsWith("/dashboard")) return "Dashboard";
     if (path.startsWith("/leads")) return "Leads Repository";
     if (path.startsWith("/lead-details")) return "Lead Workspace";
     if (path.startsWith("/pipeline")) return "Interactive Pipelines";
@@ -74,7 +76,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
     if (path.startsWith("/followups")) return "Follow-Up Agenda";
     if (path.startsWith("/performance")) return "Sales Leaderboard";
     if (path.startsWith("/bi-analyst")) return "BI Analyst";
-    if (path.startsWith("/organization")) return "Organization Profile";
+    if (path.startsWith("/organization")) return "Organization Setup";
     if (path.startsWith("/billing")) return "Billing & Payments";
     if (path.startsWith("/notifications")) return "Alerts Panel";
     if (path.startsWith("/settings")) return "CRM Preferences";
@@ -92,34 +94,41 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
   const userPhone = currentUser?.phone || currentUser?.mobile || "";
 
   return (
-    <header className="sticky top-0 z-40 bg-bg-card/80 backdrop-blur-md border-b border-border-main text-text-primary">
-      <div className="flex items-center justify-between px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.04)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 dark:text-slate-100">
+      <div className="flex min-h-[72px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         {/* Left: Mobile Toggle & Page Title */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          <button
-            type="button"
-            className="md:hidden p-2 -ml-2 text-text-secondary hover:text-text-primary rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
-            onClick={handleDrawerToggle}
-            aria-label="open drawer"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
-          <div className="flex items-center gap-3 truncate">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-text-primary truncate">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          {/* {showNavigationToggle && (
+            <button
+              type="button"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              onClick={() => {
+                if (window.matchMedia("(min-width: 768px)").matches) handleToggleCollapse?.();
+                else handleDrawerToggle?.();
+              }}
+              aria-label="Toggle navigation"
+              title="Toggle navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )} */}
+          {/* {showNavigationToggle && <span className="hidden h-8 w-px shrink-0 bg-slate-200 sm:block dark:bg-slate-700" aria-hidden="true" />} */}
+          <div className="flex min-w-0 items-center gap-3 truncate">
+            <h1 className="truncate text-lg font-bold tracking-tight text-slate-950 sm:text-xl dark:text-white">
               {getPageTitle()}
             </h1>
           </div>
         </div>
 
         {/* Right: Quick Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {/* Quick Add Lead */}
           {onQuickAddLead && (
             <>
               <button
                 type="button"
                 onClick={onQuickAddLead}
-                className="hidden sm:flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-brand-light font-bold py-2 px-4 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-brand-light cursor-pointer"
+                className="hidden min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:flex"
               >
                 <Plus className="w-4 h-4" />
                 New Lead
@@ -127,7 +136,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
               <button
                 type="button"
                 onClick={onQuickAddLead}
-                className="sm:hidden flex items-center justify-center bg-purple-500 hover:bg-purple-600 text-brand-light rounded-full w-9 h-9 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:hidden"
                 aria-label="New Lead"
               >
                 <Plus className="w-5 h-5" />
@@ -143,9 +152,9 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
               type="button"
               onClick={openInstantAiSupport}
               title="Instant Support — Ask AI for immediate answers"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
             >
-              <Sparkles className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
               <span className="hidden sm:inline">Instant Support</span>
               <span className="sm:hidden">AI Help</span>
             </button>
@@ -154,7 +163,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
               type="button"
               onClick={() => openReportIssue()}
               title="Report an Issue — Human Support & Ticket Tracking"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-bg-card hover:bg-bg-secondary/40 text-text-primary border border-border-main hover:border-purple-500/30 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span className="hidden sm:inline">Report an Issue</span>
@@ -162,8 +171,10 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
             </button>
           </div>
 
-          {/* Theme Toggle */}
-          <ThemeToggle />
+          <button type="button" onClick={() => navigate("/notifications")} aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"} title="Notifications" className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            {unreadCount > 0 && <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-950">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          </button>
 
 
           {/* ── Profile Icon Trigger & Dropdown Menu ──────────────────── */}
@@ -175,13 +186,17 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
               aria-expanded={isProfileMenuOpen}
               aria-label={`Account menu for ${displayName}`}
               title={`Profile & account options (${displayName})`}
-              className="flex items-center gap-1.5 p-1 rounded-full hover:bg-bg-secondary/60 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+              className="flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1 pr-2.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow-xs border border-white/20">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white shadow-sm ring-2 ring-blue-100 dark:ring-blue-950">
                 {userAvatar}
               </div>
+              <span className="hidden min-w-0 text-left sm:block">
+                <span className="block max-w-32 truncate text-xs font-semibold leading-4 text-slate-900 dark:text-slate-100">{displayName}</span>
+                <span className="block max-w-32 truncate text-[10px] leading-4 text-slate-500 dark:text-slate-400">{userRole}</span>
+              </span>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-text-secondary transition-transform duration-200 hidden sm:block ${
+                className={`hidden h-4 w-4 text-slate-500 transition-transform duration-200 sm:block dark:text-slate-400 ${
                   isProfileMenuOpen ? "rotate-180" : ""
                 }`}
               />
@@ -192,19 +207,19 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
               <div
                 role="menu"
                 aria-label="User profile options"
-                className="absolute right-0 top-full mt-2 w-64 sm:w-72 bg-bg-card border border-border-main rounded-2xl shadow-xl z-50 overflow-hidden animate-fadeIn max-w-[calc(100vw-1.5rem)] text-text-primary"
+                className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl animate-fadeIn dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-80"
               >
                 {/* User Identity Header */}
-                <div className="p-3.5 sm:p-4 bg-bg-secondary/40 border-b border-border-main">
+                <div className="border-b border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800 sm:p-4">
                   <div className="flex items-start gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-purple-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-xs mt-0.5">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white shadow-sm">
                       {userAvatar}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-text-primary truncate">
                         {displayName}
                       </div>
-                      <div className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.2 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 truncate">
+                      <div className="mt-1 inline-block truncate rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
                         {userRole}
                       </div>
                       {userEmail && (
@@ -212,7 +227,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                           className="text-[11px] text-text-secondary truncate flex items-center gap-1.5 mt-1"
                           title={userEmail}
                         >
-                          <Mail className="w-3 h-3 text-purple-500/70 shrink-0" />
+                          <Mail className="w-3 h-3 text-blue-500/70 shrink-0" />
                           <span className="truncate">{userEmail}</span>
                         </div>
                       )}
@@ -221,7 +236,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                           className="text-[11px] text-text-secondary truncate flex items-center gap-1.5 mt-0.5"
                           title={userPhone}
                         >
-                          <Phone className="w-3 h-3 text-purple-500/70 shrink-0" />
+                          <Phone className="w-3 h-3 text-blue-500/70 shrink-0" />
                           <span className="truncate">{userPhone}</span>
                         </div>
                       )}
@@ -234,31 +249,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                   {/* Sales Managers Only: Profile Details & Organization Details */}
                   {isManager && (
                     <>
-                      {/* <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          const targetId =
-                            currentUser?.id ||
-                            currentUser?._id ||
-                            encodeURIComponent(displayName);
-                          navigate(`/salesperson/${targetId}`);
-                        }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
-                      >
-                        <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                          <User className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold leading-tight group-hover:text-purple-600 transition-colors">
-                            Profile Details
-                          </div>
-                          <div className="text-[10px] text-text-secondary truncate mt-0.5">
-                            View personal representative stats
-                          </div>
-                        </div>
-                      </button> */}
+                      
 
                       <button
                         type="button"
@@ -267,7 +258,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                           setIsProfileMenuOpen(false);
                           navigate("/organization");
                         }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
                       >
                         <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4" />
@@ -289,7 +280,7 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                           setIsProfileMenuOpen(false);
                           navigate("/billing");
                         }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
                       >
                         <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                           <CreditCard className="w-4 h-4" />
@@ -300,6 +291,28 @@ export default function Header({ handleDrawerToggle, onQuickAddLead }) {
                           </div>
                           <div className="text-[10px] text-text-secondary truncate mt-0.5">
                             Subscription, add-ons &amp; invoices
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          navigate("/wallet");
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                          <Wallet className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold leading-tight group-hover:text-blue-600 transition-colors">
+                            AI Wallet &amp; Usage
+                          </div>
+                          <div className="text-[10px] text-text-secondary truncate mt-0.5">
+                            Credits, spend &amp; usage history
                           </div>
                         </div>
                       </button>

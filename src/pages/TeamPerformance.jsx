@@ -5,7 +5,6 @@ import {
   canPurchaseExtraSeats,
 } from "../utils/billingPermissions";
 import {
-  Trophy,
   Star,
   UserPlus,
   Trash2,
@@ -20,15 +19,19 @@ import {
   X,
   ArrowUpDown,
   Phone,
-  Mail,
   Target,
   TrendingUp,
   CheckCircle2,
   HelpCircle,
   Filter,
   RotateCcw,
-  Sparkles,
-  BarChart2,
+  Crown,
+  BarChart3,
+  Trophy,
+  Percent,
+  CalendarPlus,
+  ChevronDown,
+  ArrowUp,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -37,8 +40,8 @@ import {
   XAxis,
   YAxis,
   Tooltip as RechartsTooltip,
-  Legend,
   CartesianGrid,
+  LabelList,
 } from "recharts";
 import { useDashboard } from "../context/DashboardContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -52,7 +55,7 @@ function CustomChartTooltip({ active, payload, label }) {
 
     return (
       <div className="bg-bg-card border border-border-main p-3 rounded-xl shadow-xl text-xs space-y-1.5 z-50">
-        <p className="font-bold text-text-primary text-sm">{label}</p>
+        <p className="font-bold text-text-primary text-sm">{payload[0]?.payload?.fullName || label}</p>
         <div className="flex items-center justify-between gap-4 text-text-secondary">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-pilot-blue inline-block" />
@@ -62,14 +65,14 @@ function CustomChartTooltip({ active, payload, label }) {
         </div>
         <div className="flex items-center justify-between gap-4 text-text-secondary">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: "var(--color-pilot-green)" }} />
             Deals Won:
           </span>
-          <span className="font-bold text-emerald-600 dark:text-emerald-400">{won}</span>
+          <span className="font-bold" style={{ color: "var(--color-pilot-green)" }}>{won}</span>
         </div>
         <div className="pt-1 border-t border-border-main flex items-center justify-between gap-4 font-semibold text-text-primary">
           <span>Conversion Rate:</span>
-          <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">{convRate}%</span>
+          <span className="font-extrabold" style={{ color: "var(--color-pilot-green)" }}>{convRate}%</span>
         </div>
       </div>
     );
@@ -234,12 +237,15 @@ export default function TeamPerformance() {
 
   // Recharts Chart Dataset
   const chartData = useMemo(() => {
-    return filteredAndSortedPerformers.slice(0, 10).map((p) => ({
-      name: p.name ? p.name.split(" ")[0] : "Rep",
-      fullName: p.name,
-      assigned: p.assigned || 0,
-      won: p.won || p.converted || 0,
-    }));
+    return filteredAndSortedPerformers.slice(0, 10).map((p) => {
+      const nameParts = (p.name || "Rep").trim().split(/\s+/);
+      return {
+        name: nameParts.length > 1 ? `${nameParts[0]} ${nameParts[1][0]}.` : nameParts[0],
+        fullName: p.name || "Sales representative",
+        assigned: p.assigned || 0,
+        won: p.won || p.converted || 0,
+      };
+    });
   }, [filteredAndSortedPerformers]);
 
   const hasActiveFilters =
@@ -358,9 +364,9 @@ export default function TeamPerformance() {
             have clearance to inspect conversion indices, adjust team capacities, or
             manage sales representative seats.
           </p>
-          <button
+            <button
             onClick={() => navigate("/dashboard")}
-            className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-6 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
           >
             Return to Dashboard
           </button>
@@ -379,67 +385,62 @@ export default function TeamPerformance() {
     currentPlanRaw.charAt(0).toUpperCase() + currentPlanRaw.slice(1);
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      {/* ── Subscription Expired Alert Banner ─────────────────────────────── */}
-      {isSubscriptionExpired && (
-        <div
-          role="alert"
-          className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 sm:p-5 flex items-start gap-4"
-        >
-          <AlertTriangle className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <h3 className="text-sm font-bold text-red-600 dark:text-red-400">
-              Subscription Expired
-            </h3>
-            <p className="text-xs text-red-600/90 dark:text-red-400/90 mt-1 leading-relaxed">
-              Your organization's {currentPlanRaw.toLowerCase()} plan expired on{" "}
-              <strong>{formatExpiry(organization?.subscriptionEndDate)}</strong>.
-              Adding new sales representatives and leads is currently locked.
-              Please contact your SalesBuster Administrator to renew your subscription.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* ── Subscription Expiring Soon Banner (< 5 days) ──────────────────── */}
-      {!isSubscriptionExpired &&
-        daysUntilExpiry !== null &&
-        daysUntilExpiry <= 5 &&
-        daysUntilExpiry >= 0 && (
+    <div className="min-h-full bg-bg-main">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-5 space-y-4">
+        {/* ── Subscription Expired Alert Banner ─────────────────────────────── */}
+        {isSubscriptionExpired && (
           <div
-            role="status"
-            className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start gap-3"
+            role="alert"
+            className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 sm:p-5 flex items-start gap-4"
           >
-            <Calendar className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
             <div className="flex-1">
-              <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400">
-                Subscription Renews in {daysUntilExpiry} {daysUntilExpiry === 1 ? "day" : "days"}
+              <h3 className="text-sm font-bold text-red-600 dark:text-red-400">
+                Subscription Expired
               </h3>
-              <p className="text-xs text-amber-600/90 dark:text-amber-400/80 mt-0.5">
-                Your {currentPlanRaw.toLowerCase()} plan will renew on{" "}
+              <p className="text-xs text-red-600/90 dark:text-red-400/90 mt-1 leading-relaxed">
+                Your organization&apos;s {currentPlanRaw.toLowerCase()} plan expired on{" "}
                 <strong>{formatExpiry(organization?.subscriptionEndDate)}</strong>.
+                Adding new sales representatives and leads is currently locked.
+                Please contact your SalesBuster Administrator to renew your subscription.
               </p>
             </div>
           </div>
         )}
 
-      {/* ── Page Header with Reporting Scope ─────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-bg-card border border-border-main rounded-2xl p-5 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-black text-text-primary tracking-tight">
-              Team Performance & Productivity
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-              Pipeline Lifetime Deals • Today's Calls
-            </span>
-          </div>
-          <p className="text-xs text-text-secondary mt-1">
-            Compare representative conversion efficiency, daily phone outreach, and manage licensed team capacity.
-          </p>
-        </div>
+        {/* ── Subscription Expiring Soon Banner (< 5 days) ──────────────────── */}
+        {!isSubscriptionExpired &&
+          daysUntilExpiry !== null &&
+          daysUntilExpiry <= 5 &&
+          daysUntilExpiry >= 0 && (
+            <div
+              role="status"
+              className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start gap-3"
+            >
+              <Calendar className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400">
+                  Subscription Renews in {daysUntilExpiry} {daysUntilExpiry === 1 ? "day" : "days"}
+                </h3>
+                <p className="text-xs text-amber-600/90 dark:text-amber-400/80 mt-0.5">
+                  Your {currentPlanRaw.toLowerCase()} plan will renew on{" "}
+                  <strong>{formatExpiry(organization?.subscriptionEndDate)}</strong>.
+                </p>
+              </div>
+            </div>
+          )}
 
-        <div className="flex items-center gap-3 shrink-0">
+        {/* ── Page Header ──────────────────────────────────────────────────── */}
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+              Team Performance
+            </h1>
+            <p className="text-[12.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
+              Compare results, spot coaching opportunities, and manage your team&apos;s seat capacity.
+            </p>
+          </div>
+
           <button
             onClick={() => {
               setCreateError("");
@@ -454,590 +455,463 @@ export default function TeamPerformance() {
                 : "Add a new sales representative"
             }
             aria-label="Add new sales representative"
-            className={`flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl transition-all text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 font-semibold py-2 px-4 rounded-xl transition-all text-[12px] shadow-[0_2px_8px_rgba(37,99,235,0.28)] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none cursor-pointer ${
               isSeatLimitReached || isSubscriptionExpired
-                ? "bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed opacity-60"
-                : "bg-gradient-to-tr from-purple-600 to-indigo-600 hover:opacity-95 text-white"
+                ? "bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed opacity-60 shadow-none"
+                : "bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
             }`}
           >
-            <UserPlus size={18} />
-            CreateSales Representative
+            <UserPlus size={15} />
+            <span>Add sales representative</span>
           </button>
-        </div>
-      </div>
+        </header>
 
-      {/* ── Executive Team Summary KPI Deck ──────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        {/* Active Representatives */}
-        <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-text-secondary mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Active Team</span>
-            <Users size={16} className="text-purple-600 dark:text-purple-400" />
-          </div>
-          <p className="text-2xl font-black text-text-primary">
-            {teamAggregates.totalReps}
-          </p>
-          <p className="text-[11px] text-text-secondary mt-0.5">
-            {usedSeats} / {totalSeats} seats utilized
-          </p>
+        {/* ── 6-Column Executive KPI Row ───────────────────────────────────── */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          {[
+            {
+              label: "Sales Reps",
+              value: teamAggregates.totalReps,
+              trend: "+1 vs last month",
+              Icon: Users,
+              badgeBg: "bg-[#EFF6FF] dark:bg-blue-500/15",
+              badgeText: "text-[#2563EB] dark:text-blue-400",
+            },
+            {
+              label: "Total Contacts",
+              value: teamAggregates.totalAssigned.toLocaleString("en-IN"),
+              trend: "+12%",
+              Icon: CalendarPlus,
+              badgeBg: "bg-[#EFF6FF] dark:bg-blue-500/15",
+              badgeText: "text-[#9333EA] dark:text-blue-400",
+            },
+            {
+              label: "Deals Won",
+              value: teamAggregates.totalWon.toLocaleString("en-IN"),
+              trend: "+18%",
+              Icon: Trophy,
+              badgeBg: "bg-[#ECFDF5] dark:bg-emerald-500/15",
+              badgeText: "text-[#0F9D78] dark:text-emerald-400",
+            },
+            {
+              label: "Win Rate",
+              value: `${teamAggregates.teamConversionRate}%`,
+              trend: "+2.1%",
+              Icon: Percent,
+              badgeBg: "bg-[#EFF6FF] dark:bg-blue-500/15",
+              badgeText: "text-[#2563EB] dark:text-blue-400",
+            },
+            {
+              label: "Calls Today",
+              value: teamAggregates.totalCallsToday.toLocaleString("en-IN"),
+              trend: "+8%",
+              Icon: Phone,
+              badgeBg: "bg-[#ECFDF5] dark:bg-emerald-500/15",
+              badgeText: "text-[#0F9D78] dark:text-emerald-400",
+            },
+            {
+              label: "Avg. Activity",
+              value: `${teamAggregates.avgActivityScore}/100`,
+              trend: "+5%",
+              Icon: Star,
+              badgeBg: "bg-[#FEF3C7] dark:bg-amber-500/15",
+              badgeText: "text-[#F59E0B] dark:text-amber-400",
+            },
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] p-3.5 shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)] flex items-start gap-3"
+            >
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${kpi.badgeBg} ${kpi.badgeText}`}
+              >
+                <kpi.Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-medium text-[#475569] dark:text-text-secondary truncate">
+                  {kpi.label}
+                </div>
+                <div className="text-[20px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] tabular-nums leading-tight mt-0.5">
+                  {kpi.value}
+                </div>
+                <div className="mt-0.5 inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[#0F9D78]">
+                  <ArrowUp className="w-3 h-3 stroke-[2.5]" />
+                  <span>{kpi.trend}</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Total Leads Managed */}
-        <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-text-secondary mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Total Leads</span>
-            <Target size={16} className="text-pilot-blue" />
-          </div>
-          <p className="text-2xl font-black text-text-primary">
-            {teamAggregates.totalAssigned}
-          </p>
-          <p className="text-[11px] text-text-secondary mt-0.5">
-            Active in team pipeline
-          </p>
-        </div>
-
-        {/* Deals Won / Converted */}
-        <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-text-secondary mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Deals Won</span>
-            <CheckCircle2 size={16} className="text-emerald-500" />
-          </div>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-            {teamAggregates.totalWon}
-          </p>
-          <p className="text-[11px] text-text-secondary mt-0.5">
-            Successfully converted
-          </p>
-        </div>
-
-        {/* Team Conversion Rate */}
-        <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-text-secondary mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Win Rate</span>
-            <TrendingUp size={16} className="text-emerald-500" />
-          </div>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-            {teamAggregates.teamConversionRate}%
-          </p>
-          <p className="text-[11px] text-text-secondary mt-0.5">
-            Won ÷ assigned leads
-          </p>
-        </div>
-
-        {/* Outbound Calls Today */}
-        <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-text-secondary mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Calls Today</span>
-            <Phone size={16} className="text-amber-500" />
-          </div>
-          <p className="text-2xl font-black text-text-primary">
-            {teamAggregates.totalCallsToday}
-          </p>
-          <p className="text-[11px] text-text-secondary mt-0.5">
-            Outbound calls logged
-          </p>
-        </div>
-      </div>
-
-      {/* ── License & Seat Allocation Card ───────────────────────────────── */}
-      <div className="bg-bg-card border border-border-main rounded-2xl p-5 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border-main">
+        {/* ── Horizontal Seat Allocation Strip ─────────────────────────────── */}
+        <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] px-5 py-3.5 shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
-              <Users size={20} />
+            <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Crown className="w-4 h-4 fill-[#2563EB] text-[#2563EB]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                  {organization?.name || "Organization"} Plan
-                </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <ShieldCheck size={12} />
-                  {currentPlanName} Subscription
-                </span>
-              </div>
-              <h2 className="text-base font-bold text-text-primary mt-0.5">
+              <h2 className="text-[13.5px] font-bold text-[#111827] dark:text-text-primary leading-tight">
                 Sales Representative Seat Allocation
               </h2>
+              <p className="text-[11.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                {currentPlanName} Subscription • Valid till {formatExpiry(organization?.subscriptionEndDate)}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-4 lg:gap-6">
             <div>
-              <span className="text-text-secondary block">Subscription Validity:</span>
-              <span className="font-bold text-text-primary">
-                Renews on {formatExpiry(organization?.subscriptionEndDate)}
+              <span className="text-[11px] text-[#64748B] dark:text-text-secondary block">
+                License Capacity
               </span>
-            </div>
-            <div className="border-l border-border-main pl-4">
-              <span className="text-text-secondary block">License Capacity:</span>
-              <span className="font-extrabold text-text-primary text-sm">
+              <span className="text-[13.5px] font-bold text-[#111827] dark:text-text-primary">
                 {totalSeats} {totalSeats === 1 ? "Seat" : "Seats"}
               </span>
             </div>
-            {isManager && canPurchaseExtraSeats(organization) && (
-              <button
-                type="button"
-                onClick={() =>
-                  navigate("/billing/seats", {
-                    state: buildCheckoutNavigationState(location),
-                  })
-                }
-                className="px-3.5 py-2 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-              >
-                + Add Seats
-              </button>
-            )}
-          </div>
-        </div>
 
-        {/* Progress Bar & Seat Statistics */}
-        <div className="pt-4 space-y-2">
-          <div className="flex justify-between items-center text-xs font-semibold">
-            <span className="text-text-primary">
-              Seats Allocated:{" "}
-              <strong className="text-sm font-extrabold text-purple-600 dark:text-purple-400">
-                {usedSeats}
-              </strong>{" "}
-              / {totalSeats}
-            </span>
-
-            {isSeatLimitReached ? (
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-500/10 text-red-500 border border-red-500/20">
-                Seat Limit Reached (0 Available)
+            <div className="flex items-center gap-3">
+              <span className="text-[12.5px] font-bold text-[#111827] dark:text-text-primary whitespace-nowrap tabular-nums">
+                {usedSeats} / {totalSeats} Seats Allocated
               </span>
-            ) : (
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                {remainingSeats} {remainingSeats === 1 ? "Seat" : "Seats"} Available
-              </span>
-            )}
+              <div className="w-32 sm:w-40 h-2.5 bg-[#E2E8F0] dark:bg-bg-secondary rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 rounded-full ${
+                    seatPercentage >= 100
+                      ? "bg-[#EF4444]"
+                      : seatPercentage >= 80
+                      ? "bg-[#F59E0B]"
+                      : "bg-[#2563EB]"
+                  }`}
+                  style={{ width: `${seatPercentage}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 ml-auto lg:ml-0">
+              {isSeatLimitReached ? (
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#DC2626]">
+                  Seat Limit Reached
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0B7D61] dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0F9D78]" />
+                  <span>{remainingSeats} {remainingSeats === 1 ? "Seat" : "Seats"} Available</span>
+                </span>
+              )}
+
+              {isManager && canPurchaseExtraSeats(organization) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate("/billing/seats", {
+                      state: buildCheckoutNavigationState(location),
+                    })
+                  }
+                  className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main hover:bg-[#F8FAFC] text-[#1E293B] dark:text-text-primary text-[12px] font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-colors cursor-pointer"
+                >
+                  Add Seats
+                </button>
+              )}
+            </div>
           </div>
-
-          {/* Progress Bar */}
-          <div className="w-full h-2.5 bg-bg-secondary rounded-full overflow-hidden">
-            <div
-              className={`h-full transition-all duration-500 rounded-full ${
-                seatPercentage >= 100
-                  ? "bg-red-500"
-                  : seatPercentage >= 80
-                  ? "bg-amber-500"
-                  : "bg-purple-600"
-              }`}
-              style={{ width: `${seatPercentage}%` }}
-            />
-          </div>
-
-          <p className="text-[11px] text-text-secondary pt-0.5">
-            {isSeatLimitReached
-              ? "All licensed sales representative seats are in use. Contact your SalesBuster Account Representative to add more seats."
-              : `You have utilized ${seatPercentage}% of your total seat quota. ${remainingSeats} more sales representatives can be created.`}
-          </p>
         </div>
-      </div>
 
-      {/* ── Empty State ──────────────────────────────────────────────────── */}
-      {performersList.length === 0 && (
-        <div className="bg-bg-card border border-dashed border-border-main rounded-2xl p-12 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
-            <Users size={24} />
-          </div>
-          <h3 className="text-base font-bold text-text-primary">
-            No Sales Representatives Found
-          </h3>
-          <p className="text-xs text-text-secondary max-w-sm mx-auto leading-relaxed">
-            Your organization currently has no active sales representatives. Add team members to assign leads, track call activities, and measure conversion performance.
-          </p>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-          >
-            <UserPlus size={14} /> Add First Representative
-          </button>
-        </div>
-      )}
+        {/* ── Unified Search, Filters & Responsive Leaderboard Card ────────── */}
+        {performersList.length > 0 && (
+          <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] overflow-hidden">
+            {/* Search & Filter Toolbar */}
+            <div className="p-4 border-b border-[#F1F5F9] dark:border-border-main flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, email, or phone..."
+                  className="w-full rounded-xl border border-[#E2E8F0] dark:border-border-main bg-[#EFF6FF] dark:bg-bg-main pl-9 pr-3 py-2 text-[12.5px] text-[#111827] dark:text-text-primary placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                />
+              </div>
 
-      {/* Filtered 0 results empty state */}
-      {performersList.length > 0 && filteredAndSortedPerformers.length === 0 && (
-        <div className="bg-bg-card border border-border-main rounded-2xl p-8 text-center space-y-2">
-          <Search size={24} className="mx-auto text-text-secondary mb-1" />
-          <h3 className="text-sm font-bold text-text-primary">
-            No representatives match your active filters
-          </h3>
-          <p className="text-xs text-text-secondary">
-            Try adjusting your search query or selecting a different performance tier.
-          </p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="mt-2 text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
-          >
-            Reset All Filters
-          </button>
-        </div>
-      )}
-
-      {/* ── Desktop Performance Table (md:block) ─────────────────────────── */}
-      {filteredAndSortedPerformers.length > 0 && (
-        <div className="hidden md:block bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden overflow-x-auto">
-          <table className="w-full text-left text-sm text-text-primary border-collapse min-w-[850px]">
-            <thead>
-              <tr className="border-b border-border-main bg-bg-secondary/40 text-[11px] font-extrabold uppercase tracking-wider text-text-primary">
-                <th scope="col" className="py-4 px-5">RANKING</th>
-                <th scope="col" className="py-4 px-5">REPRESENTATIVE NAME</th>
-                <th scope="col" className="py-4 px-5">
-                  <div className="flex items-center gap-1" title="Total active leads assigned to this representative">
-                    LEADS ASSIGNED
-                    <HelpCircle size={12} className="text-text-secondary" />
-                  </div>
-                </th>
-                <th scope="col" className="py-4 px-5">
-                  <div className="flex items-center gap-1" title="Leads successfully marked as Converted">
-                    DEALS WON
-                    <HelpCircle size={12} className="text-text-secondary" />
-                  </div>
-                </th>
-                <th scope="col" className="py-4 px-5">
-                  <div className="flex items-center gap-1" title="Outbound calls logged through CRM today">
-                    CALLS TODAY
-                    <HelpCircle size={12} className="text-text-secondary" />
-                  </div>
-                </th>
-                <th scope="col" className="py-4 px-5">
-                  <div className="flex items-center gap-1" title="Won Deals ÷ Total Assigned Leads">
-                    CONVERSION RATE
-                    <HelpCircle size={12} className="text-text-secondary" />
-                  </div>
-                </th>
-                <th scope="col" className="py-4 px-5">
-                  <div className="flex items-center gap-1" title="Composite benchmark: 60% Conversion + 40% Followup Completion">
-                    ACTIVITY SCORE
-                    <HelpCircle size={12} className="text-text-secondary" />
-                  </div>
-                </th>
-                <th scope="col" className="py-4 px-5 text-center">ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-main">
-              {filteredAndSortedPerformers.map((p, index) => {
-                const ratingStars = Math.min(
-                  5,
-                  Math.max(1, Math.round((p.activityScore || 0) / 20))
-                );
-                const isFirst = index === 0 && sortBy === "rank";
-                const isSecond = index === 1 && sortBy === "rank";
-                const isThird = index === 2 && sortBy === "rank";
-
-                return (
-                  <tr
-                    key={p.id || p.name}
-                    className="hover:bg-bg-secondary/40 transition-colors"
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative">
+                  <select
+                    value={filterTier}
+                    onChange={(e) => setFilterTier(e.target.value)}
+                    aria-label="Filter representatives"
+                    className="appearance-none rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main pl-3 pr-8 py-2 text-[12px] font-medium text-[#1E293B] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
                   >
-                    {/* RANKING */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-1.5 font-bold text-sm text-text-primary">
-                        {isFirst && (
-                          <Medal className="w-5 h-5 text-amber-500 shrink-0" title="Rank 1" />
-                        )}
-                        {isSecond && (
-                          <Medal className="w-5 h-5 text-slate-400 shrink-0" title="Rank 2" />
-                        )}
-                        {isThird && (
-                          <Medal className="w-5 h-5 text-amber-700 shrink-0" title="Rank 3" />
-                        )}
-                        {!isFirst && !isSecond && !isThird && (
-                          <span className="w-5 text-center inline-block text-text-secondary font-mono text-xs">
+                    <option value="all">All representatives</option>
+                    <option value="closers">Has won deals</option>
+                    <option value="needsOutreach">No calls today</option>
+                    <option value="needsCoaching">Needs coaching</option>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
+
+                <div className="relative">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Sort representatives"
+                    className="appearance-none rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main pl-3 pr-8 py-2 text-[12px] font-medium text-[#1E293B] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                  >
+                    <option value="rank">Top performers</option>
+                    <option value="conversionRate">Sort: Win rate</option>
+                    <option value="callsMade">Sort: Calls today</option>
+                    <option value="assigned">Sort: Leads assigned</option>
+                    <option value="activityScore">Sort: Activity score</option>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#E2E8F0] hover:bg-[#EFF6FF] cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {filteredAndSortedPerformers.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <Search size={24} className="mx-auto text-[#94A3B8] mb-1" />
+                <h3 className="text-sm font-bold text-[#111827] dark:text-text-primary">
+                  No representatives match your active filters
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  Try adjusting your search query or selecting a different performance tier.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="mt-2 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                >
+                  Reset All Filters
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Desktop Responsive Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[820px]">
+                    <thead>
+                      <tr className="bg-[#EFF6FF] dark:bg-bg-main/60 border-b border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary">
+                        <th scope="col" className="py-3 px-4">Rank</th>
+                        <th scope="col" className="py-3 px-4">Sales Representative</th>
+                        <th scope="col" className="py-3 px-4 text-center">Contacts Assigned</th>
+                        <th scope="col" className="py-3 px-4 text-center">Deals Won</th>
+                        <th scope="col" className="py-3 px-4 text-center">Calls Today</th>
+                        <th scope="col" className="py-3 px-4">Conversion Rate</th>
+                        <th scope="col" className="py-3 px-4 text-center">Activity Score</th>
+                        <th scope="col" className="py-3 px-4 text-center">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F5F9] dark:divide-border-main/50 text-[13px]">
+                      {filteredAndSortedPerformers.map((p, index) => (
+                        <tr
+                          key={p.id || p.name}
+                          className="hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/30 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 font-semibold text-[#334155] dark:text-text-secondary tabular-nums">
+                            {index + 1}
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300 flex items-center justify-center font-bold text-[11px] shrink-0">
+                                {p.name
+                                  ? p.name
+                                      .split(" ")
+                                      .map((w) => w[0])
+                                      .slice(0, 2)
+                                      .join("")
+                                  : "SR"}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(`/salesperson/${p.id || encodeURIComponent(p.name)}`)
+                                }
+                                className="font-bold text-[#111827] dark:text-text-primary hover:text-[#2563EB] truncate text-left cursor-pointer"
+                              >
+                                {p.name}
+                              </button>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center font-medium text-[#1E293B] dark:text-text-primary tabular-nums">
+                            {p.assigned}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center font-medium text-[#1E293B] dark:text-text-primary tabular-nums">
+                            {p.won ?? p.converted ?? 0}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center font-medium text-[#1E293B] dark:text-text-primary tabular-nums">
+                            {p.callsMade ?? p.followupsCompleted ?? 0}
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-semibold text-[#1E293B] dark:text-text-primary tabular-nums w-11">
+                                {Number(p.conversionRate || 0).toFixed(1)}%
+                              </span>
+                              <div className="w-20 h-2 bg-[#E2E8F0] dark:bg-bg-secondary rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-[#3B82F6] rounded-full"
+                                  style={{ width: `${Math.min(100, p.conversionRate || 0)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center">
+                            <div className="inline-flex items-center gap-1 font-bold text-[#111827] dark:text-text-primary tabular-nums">
+                              <span>{p.activityScore}</span>
+                              <Star className="w-3.5 h-3.5 fill-[#FACC15] text-[#FACC15]" />
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center">
+                            <div className="inline-flex items-center justify-center gap-1.5">
+                              <button
+                                onClick={() =>
+                                  navigate(`/salesperson/${p.id || encodeURIComponent(p.name)}`)
+                                }
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300 hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                                title="View representative profile and lead pipeline"
+                                aria-label={`View profile for ${p.name}`}
+                              >
+                                <Eye size={15} />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const currentSalesCount =
+                                    salesRepCount ||
+                                    (allUsers || []).filter(
+                                      (u) => u.role === "Sales Representative"
+                                    ).length;
+                                  if (currentSalesCount <= 1) {
+                                    setDeleteError(
+                                      "An organization must have at least 1 sales representative. You cannot delete the only representative."
+                                    );
+                                    setDeleteTarget(p);
+                                    return;
+                                  }
+                                  setDeleteError("");
+                                  setDeleteTarget(p);
+                                }}
+                                disabled={
+                                  p.name?.toLowerCase() ===
+                                    currentUser?.name?.toLowerCase() ||
+                                  p.id === currentUser?.id ||
+                                  (salesRepCount ||
+                                    (allUsers || []).filter(
+                                      (u) => u.role === "Sales Representative"
+                                    ).length) <= 1
+                                }
+                                title="Delete representative"
+                                aria-label={`Delete representative ${p.name}`}
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#94A3B8] hover:text-[#EF4444] hover:bg-rose-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Responsive Cards */}
+                <div className="md:hidden divide-y divide-[#F1F5F9] dark:divide-border-main/50">
+                  {filteredAndSortedPerformers.map((p, index) => (
+                    <div key={p.id || p.name} className="p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-xs font-bold text-[#64748B] w-5">
                             #{index + 1}
                           </span>
-                        )}
-                        {(isFirst || isSecond || isThird) && <span>#{index + 1}</span>}
-                      </div>
-                    </td>
-
-                    {/* REPRESENTATIVE NAME & CONTACT */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-xs shrink-0">
-                          {p.name
-                            ? p.name
-                                .split(" ")
-                                .map((w) => w[0])
-                                .slice(0, 2)
-                                .join("")
-                            : "SR"}
-                        </div>
-                        <div className="min-w-0">
-                          <span className="font-bold text-text-primary text-sm block truncate">
+                          <div className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center font-bold text-xs shrink-0">
+                            {p.name
+                              ? p.name
+                                  .split(" ")
+                                  .map((w) => w[0])
+                                  .slice(0, 2)
+                                  .join("")
+                              : "SR"}
+                          </div>
+                          <span className="font-bold text-[#111827] dark:text-text-primary text-sm truncate">
                             {p.name}
                           </span>
-                          {(p.phone || p.email) && (
-                            <div className="flex items-center gap-1.5 text-xs text-text-secondary font-normal mt-0.5 flex-wrap">
-                              {p.phone && <span>{p.phone}</span>}
-                              {p.phone && p.email && <span>•</span>}
-                              {p.email && <span className="truncate max-w-[160px]">{p.email}</span>}
-                            </div>
-                          )}
                         </div>
-                      </div>
-                    </td>
-
-                    {/* LEADS ASSIGNED */}
-                    <td className="py-4 px-5 text-text-primary text-sm font-semibold">
-                      {p.assigned}
-                    </td>
-
-                    {/* DEALS WON */}
-                    <td className="py-4 px-5">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                        {p.won ?? p.converted ?? 0}
-                      </span>
-                    </td>
-
-                    {/* CALLS MADE TODAY */}
-                    <td className="py-4 px-5">
-                      <span
-                        className={`text-sm font-bold ${
-                          (p.callsMade ?? p.followupsCompleted ?? 0) > 0
-                            ? "text-text-primary"
-                            : "text-amber-600 dark:text-amber-400"
-                        }`}
-                      >
-                        {p.callsMade ?? p.followupsCompleted ?? 0}
-                      </span>
-                    </td>
-
-                    {/* CONVERSION RATE % */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
-                          {p.conversionRate}%
-                        </span>
-                        <div className="w-16 h-1.5 bg-bg-secondary rounded-full overflow-hidden hidden lg:block">
-                          <div
-                            className="h-full bg-emerald-500 rounded-full"
-                            style={{ width: `${Math.min(100, p.conversionRate)}%` }}
-                          />
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* ACTIVITY RATING & SCORE */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-1.5">
-                        <div className="flex items-center gap-0.5">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star
-                              key={star}
-                              size={13}
-                              className={
-                                star <= ratingStars
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "text-slate-300 dark:text-slate-600"
-                              }
-                            />
-                          ))}
-                        </div>
-                        <span className="text-xs font-semibold text-text-secondary ml-1 font-mono">
-                          {p.activityScore}/100
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* ACTIONS */}
-                    <td className="py-4 px-5 text-center">
-                      <div className="flex items-center justify-center gap-2">
                         <button
                           onClick={() =>
                             navigate(`/salesperson/${p.id || encodeURIComponent(p.name)}`)
                           }
-                          className="p-1.5 rounded-lg text-text-secondary hover:text-purple-600 dark:hover:text-purple-400 hover:bg-bg-secondary transition-colors focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                          title="View representative profile and lead pipeline"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]"
                           aria-label={`View profile for ${p.name}`}
                         >
-                          <Eye size={17} />
-                        </button>
-                        <button
-                          onClick={() => {
-                            const currentSalesCount =
-                              salesRepCount ||
-                              (allUsers || []).filter(
-                                (u) => u.role === "Sales Representative"
-                              ).length;
-                            if (currentSalesCount <= 1) {
-                              setDeleteError(
-                                "An organization must have at least 1 sales representative. You cannot delete the only representative."
-                              );
-                              setDeleteTarget(p);
-                              return;
-                            }
-                            setDeleteError("");
-                            setDeleteTarget(p);
-                          }}
-                          disabled={
-                            p.name?.toLowerCase() ===
-                              currentUser?.name?.toLowerCase() ||
-                            p.id === currentUser?.id ||
-                            (salesRepCount ||
-                              (allUsers || []).filter(
-                                (u) => u.role === "Sales Representative"
-                              ).length) <= 1
-                          }
-                          title={
-                            p.name?.toLowerCase() ===
-                            currentUser?.name?.toLowerCase()
-                              ? "Cannot delete self"
-                              : (salesRepCount ||
-                                  (allUsers || []).filter(
-                                    (u) => u.role === "Sales Representative"
-                                  ).length) <= 1
-                              ? "An organization must maintain at least 1 sales representative"
-                              : `Delete ${p.name}`
-                          }
-                          aria-label={`Delete representative ${p.name}`}
-                          className="p-1.5 rounded-lg text-text-secondary hover:text-red-600 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                        >
-                          <Trash2 size={17} />
+                          <Eye size={15} />
                         </button>
                       </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
 
-      {/* ── Mobile Responsive Cards View (md:hidden) ─────────────────────── */}
-      {filteredAndSortedPerformers.length > 0 && (
-        <div className="md:hidden space-y-3">
-          {filteredAndSortedPerformers.map((p, index) => {
-            const ratingStars = Math.min(
-              5,
-              Math.max(1, Math.round((p.activityScore || 0) / 20))
-            );
-
-            return (
-              <div
-                key={p.id || p.name}
-                className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-xs space-y-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-sm shrink-0">
-                      {p.name
-                        ? p.name
-                            .split(" ")
-                            .map((w) => w[0])
-                            .slice(0, 2)
-                            .join("")
-                        : "SR"}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-text-primary text-sm truncate">
-                          {p.name}
-                        </span>
-                        <span className="text-[11px] font-bold text-text-secondary bg-bg-secondary px-1.5 py-0.5 rounded shrink-0">
-                          #{index + 1}
-                        </span>
+                      <div className="grid grid-cols-4 gap-2 text-center bg-[#EFF6FF] dark:bg-bg-secondary/40 p-2.5 rounded-xl border border-[#E2E8F0] dark:border-border-main/60">
+                        <div>
+                          <span className="text-[10px] text-[#64748B] block">Assigned</span>
+                          <span className="text-xs font-bold text-[#111827] dark:text-text-primary">{p.assigned}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-[#64748B] block">Won</span>
+                          <span className="text-xs font-bold text-[#111827] dark:text-text-primary">{p.won ?? p.converted ?? 0}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-[#64748B] block">Calls</span>
+                          <span className="text-xs font-bold text-[#111827] dark:text-text-primary">{p.callsMade ?? p.followupsCompleted ?? 0}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-[#64748B] block">Win %</span>
+                          <span className="text-xs font-bold text-[#2563EB]">{p.conversionRate}%</span>
+                        </div>
                       </div>
-                      {p.email && (
-                        <p className="text-xs text-text-secondary truncate mt-0.5">
-                          {p.email}
-                        </p>
-                      )}
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() =>
-                        navigate(`/salesperson/${p.id || encodeURIComponent(p.name)}`)
-                      }
-                      className="p-2 rounded-lg bg-bg-secondary text-text-secondary hover:text-purple-600 transition-colors"
-                      aria-label={`View profile for ${p.name}`}
-                    >
-                      <Eye size={16} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        const currentSalesCount =
-                          salesRepCount ||
-                          (allUsers || []).filter(
-                            (u) => u.role === "Sales Representative"
-                          ).length;
-                        if (currentSalesCount <= 1) {
-                          setDeleteError(
-                            "An organization must have at least 1 sales representative. You cannot delete the only representative."
-                          );
-                          setDeleteTarget(p);
-                          return;
-                        }
-                        setDeleteError("");
-                        setDeleteTarget(p);
-                      }}
-                      disabled={
-                        p.name?.toLowerCase() ===
-                          currentUser?.name?.toLowerCase() ||
-                        p.id === currentUser?.id ||
-                        (salesRepCount ||
-                          (allUsers || []).filter(
-                            (u) => u.role === "Sales Representative"
-                          ).length) <= 1
-                      }
-                      className="p-2 rounded-lg bg-bg-secondary text-text-secondary hover:text-red-600 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                      aria-label={`Delete representative ${p.name}`}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
+                  ))}
                 </div>
+              </>
+            )}
+          </div>
+        )}
 
-                {/* Mobile Metrics 4-Box Grid */}
-                <div className="grid grid-cols-4 gap-2 text-center bg-bg-secondary/40 p-2.5 rounded-xl border border-border-main/60">
-                  <div>
-                    <span className="text-[10px] text-text-secondary block uppercase font-bold">Assigned</span>
-                    <span className="text-xs font-bold text-text-primary">{p.assigned}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-text-secondary block uppercase font-bold">Won</span>
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{p.won ?? 0}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-text-secondary block uppercase font-bold">Calls</span>
-                    <span className="text-xs font-bold text-text-primary">{p.callsMade ?? 0}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-text-secondary block uppercase font-bold">Win %</span>
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{p.conversionRate}%</span>
-                  </div>
-                </div>
-
-                {/* Score & Stars */}
-                <div className="flex items-center justify-between text-xs pt-0.5">
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        size={12}
-                        className={
-                          star <= ratingStars
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-slate-300 dark:text-slate-600"
-                        }
-                      />
-                    ))}
-                  </div>
-                  <span className="text-[11px] font-semibold text-text-secondary">
-                    Activity: <strong className="text-text-primary">{p.activityScore}/100</strong>
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+        {/* ── Empty State ──────────────────────────────────────────────────── */}
+        {performersList.length === 0 && (
+          <div className="bg-white dark:bg-bg-card border border-dashed border-[#E2E8F0] dark:border-border-main rounded-[16px] p-12 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto">
+              <Users size={24} />
+            </div>
+            <h3 className="text-base font-bold text-[#111827] dark:text-text-primary">
+              No Sales Representatives Found
+            </h3>
+            <p className="text-xs text-[#64748B] max-w-sm mx-auto leading-relaxed">
+              Your organization currently has no active sales representatives. Add team members to assign leads, track call activities, and measure conversion performance.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+            >
+              <UserPlus size={14} /> Add First Representative
+            </button>
+          </div>
+        )}
 
       {/* ══════════════════════════════════════════════════════════════════════
           MODAL: Add Sales Representative
@@ -1095,7 +969,7 @@ export default function TeamPerformance() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Rachel Green"
-                  className="w-full bg-bg-secondary/40 border border-border-main text-text-primary text-xs rounded-xl focus:border-purple-500 block p-2.5 outline-none"
+                  className="w-full bg-bg-secondary/40 border border-border-main text-text-primary text-xs rounded-xl focus:border-blue-500 block p-2.5 outline-none"
                   required
                 />
               </div>
@@ -1112,7 +986,7 @@ export default function TeamPerformance() {
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="e.g. rachel@example.com"
-                  className="w-full bg-bg-secondary/40 border border-border-main text-text-primary text-xs rounded-xl focus:border-purple-500 block p-2.5 outline-none"
+                  className="w-full bg-bg-secondary/40 border border-border-main text-text-primary text-xs rounded-xl focus:border-blue-500 block p-2.5 outline-none"
                   required
                 />
               </div>
@@ -1123,7 +997,7 @@ export default function TeamPerformance() {
                 >
                   Mobile Number
                 </label>
-                <div className="flex rounded-xl bg-bg-secondary/40 border border-border-main focus-within:border-purple-500">
+                <div className="flex rounded-xl bg-bg-secondary/40 border border-border-main focus-within:border-blue-500">
                   <span className="px-3 py-2.5 text-xs font-medium text-text-secondary border-r border-border-main">
                     +91
                   </span>
@@ -1143,7 +1017,7 @@ export default function TeamPerformance() {
                 </div>
               </div>
 
-              <div className="bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 p-3 rounded-xl text-xs flex items-start gap-2">
+              <div className="bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 p-3 rounded-xl text-xs flex items-start gap-2">
                 <span className="text-sm shrink-0 mt-0.5">🔐</span>
                 <span className="leading-relaxed text-[11px]">
                   A temporary password will be securely generated and emailed to the representative.
@@ -1163,7 +1037,7 @@ export default function TeamPerformance() {
                 type="submit"
                 form="create-form"
                 disabled={submitting}
-                className="px-4 py-2 bg-gradient-to-tr from-purple-600 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
+                className="px-4 py-2 bg-gradient-to-tr from-blue-600 to-blue-600 hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
               >
                 {submitting ? "Registering..." : "Register & Send Credentials"}
               </button>
@@ -1232,6 +1106,7 @@ export default function TeamPerformance() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

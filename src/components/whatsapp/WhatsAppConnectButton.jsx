@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import WhatsAppPreScreenModal from "./WhatsAppPreScreenModal";
 import WhatsAppSyncStatusModal from "./WhatsAppSyncStatusModal";
+import ConnectionFlowModal from "../ConnectionFlowModal";
 import { MessageSquare, RefreshCw, Smartphone, LogOut, CheckCircle2 } from "lucide-react";
 import { API_ENDPOINTS, BACKEND_URL } from "../../utils/constants";
 import { useAuth } from "../../context/AuthContext";
@@ -18,6 +19,9 @@ export default function WhatsAppConnectButton({
   const [isSdkLoaded, setIsSdkLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [activeAccount, setActiveAccount] = useState(connectedAccount);
+  const [isFlowOpen, setIsFlowOpen] = useState(false);
+  const [flowPhase, setFlowPhase] = useState("progress");
+  const [flowError, setFlowError] = useState("");
 
   useEffect(() => {
     if (connectedAccount) {
@@ -86,7 +90,10 @@ export default function WhatsAppConnectButton({
   // 2. Complete Onboarding with Backend
   const completeOnboarding = useCallback(
     async (code, wabaId, phoneNumberId) => {
-      if (!code) return;
+      if (!code || isLoading) return;
+      setFlowPhase("progress");
+      setFlowError("");
+      setIsFlowOpen(true);
       setIsLoading(true);
       try {
         const token = localStorage.getItem("token");
@@ -101,22 +108,21 @@ export default function WhatsAppConnectButton({
         if (res.data?.success) {
           setIsPreScreenOpen(false);
           setActiveAccount(res.data.account);
-          if (res.data?.account?.isOnBizApp) { setIsSyncModalOpen(true); }
+          setFlowPhase("success");
           if (onConnected) onConnected(res.data.account);
+        } else {
+          throw new Error(res.data?.message || "WhatsApp account linking was not confirmed by the server.");
         }
       } catch (err) {
         console.error("[CoexistenceOnboardError]", err);
         hasOnboardedRef.current = false;
-        alert(
-          err.response?.data?.message ||
-            err.message ||
-            "Failed to complete WhatsApp coexistence connection."
-        );
+        setFlowError(err.response?.data?.message || err.message || "Failed to complete WhatsApp coexistence connection.");
+        setFlowPhase("error");
       } finally {
         setIsLoading(false);
       }
     },
-    [onConnected]
+    [isLoading, onConnected]
   );
 
   // Coordinate authorization code and confirmed signup completion event reliably without arbitrary timeout races
@@ -277,7 +283,7 @@ export default function WhatsAppConnectButton({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsSyncModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-700/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
             title="View Coexistence Sync Details"
           >
             <Smartphone className="w-3.5 h-3.5" />
@@ -299,6 +305,22 @@ export default function WhatsAppConnectButton({
           onClose={() => setIsSyncModalOpen(false)}
           account={activeAccount || connectedAccount}
         />
+        <ConnectionFlowModal
+          channel="whatsapp"
+          isOpen={isFlowOpen}
+          phase={flowPhase}
+          currentStep={1}
+          account={activeAccount}
+          error={flowError}
+          isOnBizApp={Boolean(activeAccount?.isOnBizApp)}
+          onClose={() => setIsFlowOpen(false)}
+          onRetry={() => {
+            if (capturedCodeRef.current && signupCompleteRef.current) {
+              completeOnboarding(capturedCodeRef.current, capturedWabaIdRef.current, capturedPhoneIdRef.current);
+            }
+          }}
+          onViewSync={() => { setIsFlowOpen(false); setIsSyncModalOpen(true); }}
+        />
       </>
     );
   }
@@ -311,7 +333,7 @@ export default function WhatsAppConnectButton({
         }}
         disabled={isLoading || Boolean(disabledReason)}
         title={disabledReason || "Connect WhatsApp Business"}
-        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition shadow-md shadow-emerald-950/20 cursor-pointer"
+        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition shadow-md shadow-emerald-950/20 cursor-pointer"
       >
         {isLoading ? (
           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -331,6 +353,22 @@ export default function WhatsAppConnectButton({
         isOpen={isSyncModalOpen}
         onClose={() => setIsSyncModalOpen(false)}
         account={activeAccount}
+      />
+      <ConnectionFlowModal
+        channel="whatsapp"
+        isOpen={isFlowOpen}
+        phase={flowPhase}
+        currentStep={1}
+        account={activeAccount}
+        error={flowError}
+        isOnBizApp={Boolean(activeAccount?.isOnBizApp)}
+        onClose={() => setIsFlowOpen(false)}
+        onRetry={() => {
+          if (capturedCodeRef.current && signupCompleteRef.current) {
+            completeOnboarding(capturedCodeRef.current, capturedWabaIdRef.current, capturedPhoneIdRef.current);
+          }
+        }}
+        onViewSync={() => { setIsFlowOpen(false); setIsSyncModalOpen(true); }}
       />
     </>
   );

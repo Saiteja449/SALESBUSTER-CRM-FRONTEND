@@ -162,7 +162,7 @@ export default function AddCampaignModal({
         {/* Modal Header */}
         <div className="px-6 py-4 bg-bg-secondary/40 border-b border-border-main flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-bold">
+            <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">
               {initialData ? <PenSquare className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             </div>
             <div>
@@ -204,7 +204,7 @@ export default function AddCampaignModal({
               required
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+              className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
             />
           </div>
 
@@ -226,7 +226,7 @@ export default function AddCampaignModal({
                 });
                 setUseCustomCampaign(src === "Custom" || !defaultName);
               }}
-              className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+              className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
             >
               <option value="Google Ads">Google Ads</option>
               <option value="Meta Ads">Meta Ads (Instagram & FB)</option>
@@ -243,7 +243,7 @@ export default function AddCampaignModal({
                 required
                 value={formData.customSource}
                 onChange={(e) => setFormData({ ...formData, customSource: e.target.value })}
-                className="w-full mt-2 px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full mt-2 px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               />
             )}
           </div>
@@ -257,7 +257,7 @@ export default function AddCampaignModal({
               <button
                 type="button"
                 onClick={() => setUseCustomCampaign(!useCustomCampaign)}
-                className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
               >
                 {useCustomCampaign ? "Select from presets" : "+ Custom Campaign Name"}
               </button>
@@ -270,13 +270,13 @@ export default function AddCampaignModal({
                 required
                 value={formData.campaignName}
                 onChange={(e) => setFormData({ ...formData, campaignName: e.target.value })}
-                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               />
             ) : (
               <select
                 value={formData.campaignName}
                 onChange={(e) => setFormData({ ...formData, campaignName: e.target.value })}
-                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               >
                 {currentSourceOptions.map((cmp) => (
                   <option key={cmp} value={cmp}>
@@ -302,7 +302,7 @@ export default function AddCampaignModal({
                 required
                 value={formData.spend}
                 onChange={(e) => setFormData({ ...formData, spend: e.target.value })}
-                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               />
             </div>
 
@@ -319,7 +319,7 @@ export default function AddCampaignModal({
                 required
                 value={formData.leads}
                 onChange={(e) => setFormData({ ...formData, leads: e.target.value })}
-                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               />
             </div>
 
@@ -336,7 +336,7 @@ export default function AddCampaignModal({
                 required
                 value={formData.convertedLeads}
                 onChange={(e) => setFormData({ ...formData, convertedLeads: e.target.value })}
-                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               />
             </div>
 
@@ -352,7 +352,7 @@ export default function AddCampaignModal({
                 placeholder="0.00"
                 value={formData.revenue}
                 onChange={(e) => setFormData({ ...formData, revenue: e.target.value })}
-                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
               />
             </div>
           </div>
@@ -367,7 +367,7 @@ export default function AddCampaignModal({
               placeholder="e.g. Budget increased by 20% for festive weekend"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
+              className="w-full px-3.5 py-2 bg-bg-secondary/60 hover:bg-bg-secondary focus:bg-bg-card border border-border-main rounded-xl text-xs sm:text-sm text-text-primary outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
             />
           </div>
 
@@ -384,7 +384,7 @@ export default function AddCampaignModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
             >
               {isSubmitting ? (
                 <>

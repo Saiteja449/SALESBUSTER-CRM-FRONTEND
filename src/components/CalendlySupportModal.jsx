@@ -96,9 +96,9 @@ export default function CalendlySupportModal() {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border-main bg-gradient-to-r from-bg-card via-purple-500/5 to-bg-card shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border-main bg-gradient-to-r from-bg-card via-blue-500/5 to-bg-card shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
               <Headphones className="w-5 h-5" />
             </div>
             <div>
@@ -148,7 +148,7 @@ export default function CalendlySupportModal() {
         <div className="bg-bg-secondary/40 border-b border-border-main/60 px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary shrink-0">
           <div className="flex items-center gap-4 flex-wrap">
             <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
-              <Clock className="w-3.5 h-3.5 text-purple-500" />
+              <Clock className="w-3.5 h-3.5 text-blue-500" />
               30 Minutes Session
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
@@ -185,7 +185,7 @@ export default function CalendlySupportModal() {
         <div className="flex-1 w-full min-h-0 relative bg-white">
           {loading && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-bg-card/85 backdrop-blur-xs z-10">
-              <RefreshCw className="w-6 h-6 text-purple-500 animate-spin" />
+              <RefreshCw className="w-6 h-6 text-blue-500 animate-spin" />
               <span className="text-xs font-medium text-text-secondary">
                 Loading booking calendar...
               </span>
@@ -209,7 +209,7 @@ export default function CalendlySupportModal() {
             Need urgent assistance? Reach our team directly at{" "}
             <a
               href="mailto:support@salesbuster.ai"
-              className="text-purple-500 hover:underline font-medium"
+              className="text-blue-500 hover:underline font-medium"
             >
               support@salesbuster.ai
             </a>

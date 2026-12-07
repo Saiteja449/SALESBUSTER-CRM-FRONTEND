@@ -47,7 +47,7 @@ export default function AnswerActions({
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500"
         title="Copy answer to clipboard"
         aria-label={copied ? "Copied to clipboard" : "Copy response"}
       >
@@ -69,9 +69,9 @@ export default function AnswerActions({
         <button
           type="button"
           onClick={() => (isSpeaking ? onStopSpeaking?.() : onSpeak?.(messageId, content))}
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500 ${
+          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500 ${
             isSpeaking
-              ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 font-semibold"
+              ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold"
               : "hover:bg-bg-secondary hover:text-text-primary"
           }`}
           title={isSpeaking ? "Stop reading aloud" : "Read aloud (text-to-speech)"}
@@ -80,7 +80,7 @@ export default function AnswerActions({
         >
           {isSpeaking ? (
             <>
-              <VolumeX className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 animate-pulse" />
+              <VolumeX className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-pulse" />
               <span>Stop</span>
             </>
           ) : (
@@ -97,7 +97,7 @@ export default function AnswerActions({
         <button
           type="button"
           onClick={() => onRegenerate(messageId)}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500"
           title="Regenerate this response"
           aria-label="Regenerate response"
         >
@@ -110,7 +110,7 @@ export default function AnswerActions({
       <button
         type="button"
         onClick={handleDownload}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500"
         title="Download response as Markdown file"
         aria-label="Download response as Markdown"
       >

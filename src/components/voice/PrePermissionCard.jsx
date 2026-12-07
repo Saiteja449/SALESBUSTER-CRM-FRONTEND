@@ -8,7 +8,7 @@ export default function PrePermissionCard({ onAllow, onCancel }) {
       aria-label="Microphone permission required"
       className="p-6 sm:p-8 rounded-3xl bg-bg-card border border-border-main text-center shadow-xl max-w-md w-full space-y-4 animate-in fade-in zoom-in-95 duration-200"
     >
-      <div className="w-16 h-16 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto shadow-sm">
+      <div className="w-16 h-16 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto shadow-sm">
         <Mic className="w-8 h-8" />
       </div>
 
@@ -39,7 +39,7 @@ export default function PrePermissionCard({ onAllow, onCancel }) {
         <button
           type="button"
           onClick={onAllow}
-          className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors shadow-md shadow-purple-600/20 cursor-pointer"
+          className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-md shadow-blue-600/20 cursor-pointer"
         >
           Allow &amp; Start
         </button>

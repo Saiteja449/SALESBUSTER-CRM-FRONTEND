@@ -25,7 +25,7 @@ export default function TypingCard({ onStop }) {
       aria-live="polite"
       className="flex items-start gap-3.5 pt-2 animate-in fade-in duration-200"
     >
-      <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-xs">
+      <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-xs">
         <Bot className="w-4 h-4 animate-spin" />
       </div>
 
@@ -50,9 +50,9 @@ export default function TypingCard({ onStop }) {
           <div className="flex items-center gap-2.5 text-xs text-text-secondary">
             {/* Animated 3 dots */}
             <div className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-bounce [animation-delay:-0.3s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-bounce [animation-delay:-0.15s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-bounce" />
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.3s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.15s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce" />
             </div>
             <span className="font-medium text-text-primary animate-fadeIn key={stageIndex}">
               {STAGES[stageIndex]}
@@ -60,7 +60,7 @@ export default function TypingCard({ onStop }) {
           </div>
 
           <div className="h-1.5 bg-bg-secondary rounded-full overflow-hidden w-full max-w-sm">
-            <div className="h-full bg-gradient-to-r from-purple-500 via-indigo-500 to-cyan-500 animate-pulse w-full" />
+            <div className="h-full bg-gradient-to-r from-blue-500 via-blue-500 to-blue-500 animate-pulse w-full" />
           </div>
         </div>
       </div>

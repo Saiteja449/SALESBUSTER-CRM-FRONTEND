@@ -22,7 +22,7 @@ function AssistantMessageComponent({
       className="flex items-start gap-3.5 pt-2 group animate-in fade-in duration-200"
     >
       {/* Avatar */}
-      <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-xs">
+      <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-xs">
         {showAvatar && <Bot className="w-4 h-4" />}
       </div>
 
@@ -32,7 +32,7 @@ function AssistantMessageComponent({
           <span className="text-xs font-bold text-text-primary flex items-center gap-1.5">
             BI Analyst
             {isVoice && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.2 rounded-full border border-indigo-200/50 dark:border-indigo-800/40">
+              <span className="inline-flex items-center gap-0.5 text-[9px] text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.2 rounded-full border border-blue-200/50 dark:border-blue-800/40">
                 <Volume2 className="w-2.5 h-2.5" /> Spoken
               </span>
             )}

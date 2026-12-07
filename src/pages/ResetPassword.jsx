@@ -91,7 +91,7 @@ export default function ResetPassword() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#28a0a4]"
+                className="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
               <button
                 type="button"
@@ -115,7 +115,7 @@ export default function ResetPassword() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#28a0a4]"
+                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function ResetPassword() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-[#28a0a4] hover:bg-[#1e8b90] text-white font-semibold text-sm rounded-xl shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm rounded-xl shadow-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             {loading ? "Updating Password..." : "Reset Password"}
           </button>
@@ -132,7 +132,7 @@ export default function ResetPassword() {
         <div className="text-center pt-1">
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#28a0a4] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Login

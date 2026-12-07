@@ -69,12 +69,12 @@ export default function TimeRangeSelect({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-bg-secondary/70 hover:bg-bg-secondary text-xs font-medium text-text-primary border border-border-main transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 shadow-2xs"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-bg-secondary/70 hover:bg-bg-secondary text-xs font-medium text-text-primary border border-border-main transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 shadow-2xs"
         title="Filter analysis by time range"
         aria-label="Select analysis time range"
         aria-expanded={isOpen}
       >
-        <CalendarIcon className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+        <CalendarIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
         <span className="max-w-[130px] truncate">{getRangeLabel()}</span>
         <ChevronDown className="w-3 h-3 text-text-secondary" />
       </button>
@@ -95,12 +95,12 @@ export default function TimeRangeSelect({
                   onClick={() => handleSelectPreset(opt.id)}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 font-semibold"
+                      ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold"
                       : "text-text-primary hover:bg-bg-secondary/60"
                   }`}
                 >
                   <span>{opt.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
                 </button>
               );
             })}
@@ -124,7 +124,7 @@ export default function TimeRangeSelect({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="w-full mt-2 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer"
+                className="w-full mt-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
               >
                 Apply Range
               </button>

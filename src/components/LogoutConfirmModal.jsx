@@ -92,7 +92,7 @@ export default function LogoutConfirmModal({
           {/* User & Workspace Preview Pill */}
           {currentUser && (
             <div className="mt-5 p-3.5 rounded-xl bg-bg-secondary/60 dark:bg-bg-secondary/40 border border-border-main/80 flex items-center gap-3 text-left">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-xs">
                 {userInitial}
               </div>
               <div className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ export default function LogoutConfirmModal({
                     {displayName}
                   </span>
                   {displayRole && (
-                    <span className="shrink-0 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                    <span className="shrink-0 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                       {displayRole}
                     </span>
                   )}
@@ -118,7 +118,7 @@ export default function LogoutConfirmModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl border border-border-main bg-bg-card hover:bg-bg-secondary text-text-primary font-semibold text-sm transition-all duration-150 active:scale-[0.98] cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl border border-border-main bg-bg-card hover:bg-bg-secondary text-text-primary font-semibold text-sm transition-all duration-150 active:scale-[0.98] cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             >
               Stay Logged In
             </button>

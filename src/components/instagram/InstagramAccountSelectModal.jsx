@@ -38,7 +38,7 @@ export default function InstagramAccountSelectModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-border-main flex items-center justify-between bg-bg-secondary/40">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Instagram className="w-4 h-4" />
             </div>
             <div>
@@ -70,7 +70,7 @@ export default function InstagramAccountSelectModal({
           {accounts.map((acc) => (
             <div
               key={acc.instagramId}
-              className="flex items-center justify-between p-3 rounded-xl border border-border-main/70 bg-bg-card hover:bg-bg-secondary/60 hover:border-pink-500/30 transition-all group"
+              className="flex items-center justify-between p-3 rounded-xl border border-border-main/70 bg-bg-card hover:bg-bg-secondary/60 hover:border-blue-500/30 transition-all group"
             >
               <div className="flex items-center gap-3 min-w-0">
                 {acc.profilePictureUrl ? (
@@ -80,7 +80,7 @@ export default function InstagramAccountSelectModal({
                     className="w-10 h-10 rounded-full object-cover border border-border-main shrink-0"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500/20 to-purple-500/20 text-pink-400 font-bold flex items-center justify-center text-xs shrink-0 border border-pink-500/30">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500/20 to-blue-500/20 text-blue-400 font-bold flex items-center justify-center text-xs shrink-0 border border-blue-500/30">
                     {acc.username.substring(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -99,7 +99,7 @@ export default function InstagramAccountSelectModal({
                 type="button"
                 disabled={isLoading}
                 onClick={() => onSelectAccount(acc)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-medium text-xs rounded-xl transition shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 text-white font-medium text-xs rounded-xl transition shadow-xs shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <span>Connect</span>
                 <ArrowRight className="w-3.5 h-3.5" />

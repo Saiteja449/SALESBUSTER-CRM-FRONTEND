@@ -24,12 +24,17 @@ import {
   ArrowUpDown,
   RefreshCw,
   Layers,
+  Megaphone,
+  ChevronDown,
+  ChevronLeft,
+  MoreHorizontal,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import CloudSettingsModal from "../components/whatsapp/CloudSettingsModal.jsx";
 import WhatsAppConnectButton from "../components/whatsapp/WhatsAppConnectButton.jsx";
+import { WhatsAppBadgeIcon } from "../components/dashboard/DashboardIllustrations.jsx";
 
 export default function WhatsAppCampaigns() {
   const navigate = useNavigate();
@@ -208,6 +213,9 @@ export default function WhatsAppCampaigns() {
     return map;
   }, [campaigns]);
 
+  const [page, setPage] = useState(0);
+  const pageSize = 10;
+
   // Filtering & Sorting
   const filteredAndSortedCampaigns = useMemo(() => {
     let list = campaigns.filter((c) => {
@@ -238,484 +246,616 @@ export default function WhatsAppCampaigns() {
     });
   }, [campaigns, statusFilter, search, sortBy]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredAndSortedCampaigns.length / pageSize));
+  const paginatedCampaigns = useMemo(() => {
+    const start = page * pageSize;
+    return filteredAndSortedCampaigns.slice(start, start + pageSize);
+  }, [filteredAndSortedCampaigns, page]);
+
+  const renderStatusPill = (status) => {
+    switch (status) {
+      case "Scheduled":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#7C3AED] dark:bg-blue-500/15 dark:text-blue-300 whitespace-nowrap">
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span>Scheduled</span>
+          </span>
+        );
+      case "Completed":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300 whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Completed</span>
+          </span>
+        );
+      case "Running":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-500/15 dark:text-blue-300 whitespace-nowrap">
+            <Play className="w-3.5 h-3.5 shrink-0" />
+            <span>Running</span>
+          </span>
+        );
+      case "Paused":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/15 dark:text-amber-300 whitespace-nowrap">
+            <Pause className="w-3.5 h-3.5 shrink-0" />
+            <span>Paused</span>
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#F1F5F9] text-[#475569] dark:bg-slate-500/15 dark:text-slate-300 whitespace-nowrap">
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            <span>{status || "Draft"}</span>
+          </span>
+        );
+    }
+  };
+
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <Send className="w-7 h-7 text-purple-600 dark:text-purple-400" />
-            <span>WhatsApp Marketing Campaigns</span>
-          </h1>
-          <p className="text-[8px] text-slate-500 dark:text-slate-400 mt-1">
-            Official Meta WhatsApp Business Cloud API bulk broadcasts, dynamic scheduling, and real-time conversion tracking
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Cloud API Connection Indicator */}
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer ${
-              checkingCloudStatus
-                ? "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500"
-                : cloudStatus?.isConfigured
-                ? "border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100/60"
-                : "border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100/60 animate-pulse"
-            }`}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                checkingCloudStatus
-                  ? "bg-slate-400"
-                  : cloudStatus?.isConfigured
-                  ? "bg-emerald-500"
-                  : "bg-amber-500"
-              }`}
-            />
-            <span>
-              {checkingCloudStatus
-                ? "Checking API..."
-                : cloudStatus?.isConfigured
-                ? `Cloud API Connected (${cloudStatus.messagingLimitTier || "Active"})`
-                : "API Not Configured (Setup)"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate("/whatsapp/templates")}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5 text-purple-500" />
-            <span>Templates</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleNewCampaign}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Campaign</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Setup Required Banner if Cloud API is not configured */}
-      {!checkingCloudStatus && !cloudStatus?.isConfigured && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-purple-500/10 to-transparent border border-amber-500/30 dark:border-amber-500/20 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fadeIn">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-              <Radio className="w-5 h-5 animate-pulse" />
-            </div>
+    <div className="min-h-full bg-bg-main">
+      <div className="p-4 sm:p-6 space-y-4 max-w-[1320px] mx-auto w-full">
+        {/* Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <WhatsAppBadgeIcon className="w-11 h-11 shrink-0" />
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  WhatsApp Cloud API Not Configured
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                  Action Required
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                Your organization has not connected its official Meta WhatsApp Business Account (WABA). Connect your credentials to send bulk campaigns, broadcast templates, and track delivery rates.
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight">
+                WhatsApp Campaigns
+              </h1>
+              <p className="text-[12.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
+                Manage, schedule and track your WhatsApp campaigns.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-            <WhatsAppConnectButton
-              onConnected={async () => {
-                await checkCloudStatus(false);
-                fetchCampaigns();
-              }}
-            />
+
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <button
               type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              onClick={() => navigate("/whatsapp/templates")}
+              className="px-3.5 py-2 rounded-xl text-[12px] font-semibold border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card text-[#1E293B] dark:text-text-primary hover:bg-[#F8FAFC] transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
             >
-              Manual Settings
+              <Layers className="w-3.5 h-3.5 text-[#334155] dark:text-text-secondary" />
+              <span>Manage Templates</span>
             </button>
-          </div>
-        </div>
-      )}
 
-      {/* Executive KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[10px]">
-              Total Campaigns
-            </span>
-            <BarChart2 className="w-4 h-4 text-purple-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {totalCampaigns}
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[10px]">
-              Total Messages Sent
-            </span>
-            <Send className="w-4 h-4 text-blue-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {totalSent.toLocaleString()}
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[10px]">
-              Delivery Rate
-            </span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white flex items-baseline gap-1">
-            <span>{avgDeliveryRate}%</span>
-            <span className="text-[11px] font-medium text-slate-400">avg</span>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[10px]">
-              Read Rate
-            </span>
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white flex items-baseline gap-1">
-            <span>{avgReadRate}%</span>
-            <span className="text-[11px] font-medium text-slate-400">avg</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter & Navigation Bar */}
-      <div className="space-y-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-        {/* Status Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-          {[
-            "All",
-            "Scheduled",
-            "Running",
-            "Completed",
-            "Paused",
-            "Draft",
-            "Cancelled",
-          ].map((status) => (
             <button
-              key={status}
               type="button"
-              onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                statusFilter === status
-                  ? "bg-purple-600 text-white shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
-              }`}
+              onClick={handleNewCampaign}
+              className="px-4 py-2 rounded-xl text-[12px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all shadow-[0_2px_8px_rgba(37,99,235,0.28)] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span>{status}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  statusFilter === status
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                }`}
-              >
-                {counts[status] || 0}
-              </span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Campaign</span>
             </button>
-          ))}
-        </div>
-
-        {/* Search & Sort Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search campaigns by name or template..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
           </div>
+        </header>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
-              <ArrowUpDown className="w-3.5 h-3.5" />
-              Sort:
-            </span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-200 outline-none"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="recipients">Most Recipients</option>
-              <option value="delivery">Highest Delivery Rate</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Campaigns List */}
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="h-28 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse border border-slate-200 dark:border-slate-700"
-            />
-          ))}
-        </div>
-      ) : filteredAndSortedCampaigns.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 shadow-xs">
-          {!cloudStatus?.isConfigured ? (
-            <>
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center mb-3">
-                <Radio className="w-7 h-7 animate-pulse" />
+        {/* Setup Required Banner if Cloud API is not configured */}
+        {!checkingCloudStatus && !cloudStatus?.isConfigured && (
+          <div className="p-4 sm:p-5 rounded-[16px] bg-gradient-to-r from-amber-500/15 via-blue-500/10 to-transparent border border-amber-500/30 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fadeIn">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                <Radio className="w-5 h-5 animate-pulse" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
-                WhatsApp Cloud API Setup Required
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-4 leading-relaxed">
-                Connect your Meta WhatsApp Business Account ID, Phone Number ID, and Access Token to start broadcasting campaigns to your leads.
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#111827] dark:text-white">
+                    WhatsApp Cloud API Not Configured
+                  </h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                    Action Required
+                  </span>
+                </div>
+                <p className="text-xs text-[#475569] dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                  Connect your official Meta WhatsApp Business Account (WABA) to send bulk campaigns, broadcast templates, and track delivery rates.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+              <WhatsAppConnectButton
+                onConnected={async () => {
+                  await checkCloudStatus(false);
+                  fetchCampaigns();
+                }}
+              />
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white text-[#1E293B] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
               >
-                <Radio className="w-3.5 h-3.5" />
-                <span>Setup WhatsApp Cloud API</span>
+                Manual Settings
               </button>
-            </>
+            </div>
+          </div>
+        )}
+
+        {/* 4 KPI Summary Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {[
+            {
+              label: "Total Campaigns",
+              value: totalCampaigns,
+              Icon: Megaphone,
+              badgeBg: "bg-[#EFF6FF] dark:bg-blue-500/15",
+              badgeText: "text-[#2563EB] dark:text-blue-400",
+              waveColor: "#DBEAFE",
+            },
+            {
+              label: "Active",
+              value: counts.Running,
+              Icon: Play,
+              badgeBg: "bg-[#ECFDF5] dark:bg-emerald-500/15",
+              badgeText: "text-[#0F9D78] dark:text-emerald-400",
+              waveColor: "#D1FAE5",
+            },
+            {
+              label: "Scheduled",
+              value: counts.Scheduled,
+              Icon: Calendar,
+              badgeBg: "bg-[#EFF6FF] dark:bg-blue-500/15",
+              badgeText: "text-[#9333EA] dark:text-blue-400",
+              waveColor: "#DBEAFE",
+            },
+            {
+              label: "Completed",
+              value: counts.Completed,
+              Icon: CheckCircle2,
+              badgeBg: "bg-[#ECFDF5] dark:bg-emerald-500/15",
+              badgeText: "text-[#0F9D78] dark:text-emerald-400",
+              waveColor: "#D1FAE5",
+            },
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="relative overflow-hidden p-4 rounded-[16px] bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)] flex items-center gap-3.5"
+            >
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 relative z-10 ${kpi.badgeBg} ${kpi.badgeText}`}
+              >
+                <kpi.Icon className="w-5 h-5" />
+              </div>
+              <div className="relative z-10 min-w-0">
+                <div className="text-[12px] font-medium text-[#64748B] dark:text-text-secondary truncate">
+                  {kpi.label}
+                </div>
+                <div className="text-[22px] font-bold text-[#111827] dark:text-text-primary tabular-nums leading-tight mt-0.5">
+                  {kpi.value}
+                </div>
+              </div>
+              {/* Subtle Decorative Wave */}
+              <svg
+                viewBox="0 0 120 40"
+                className="absolute right-0 bottom-0 w-28 h-10 pointer-events-none opacity-65"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 40 C25 32, 45 14, 72 22 C92 28, 108 8, 120 6 L120 40 Z"
+                  fill={kpi.waveColor}
+                />
+              </svg>
+            </div>
+          ))}
+        </div>
+
+        {/* Unified Tabs, Filters, Responsive Table & Pagination Card */}
+        <div className="bg-white dark:bg-bg-card rounded-[16px] border border-[#E2E8F0] dark:border-border-main shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05)] overflow-hidden">
+          {/* Status Tabs */}
+          <div className="px-4 border-b border-[#F1F5F9] dark:border-border-main flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {[
+              { id: "All", label: "All Campaigns" },
+              { id: "Draft", label: "Draft" },
+              { id: "Scheduled", label: "Scheduled" },
+              { id: "Running", label: "Running" },
+              { id: "Completed", label: "Completed" },
+              { id: "Paused", label: "Paused" },
+            ].map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(tab.id);
+                    setPage(0);
+                  }}
+                  className={`py-3 px-3.5 text-[12.5px] border-b-[2.5px] whitespace-nowrap transition-all cursor-pointer ${
+                    active
+                      ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10 text-[#1D4ED8] dark:text-blue-400 font-semibold"
+                      : "border-transparent text-[#475569] dark:text-text-secondary hover:text-[#111827] font-medium"
+                  }`}
+                >
+                  {tab.label} ({counts[tab.id] || 0})
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search & Filter Controls */}
+          <div className="p-4 border-b border-[#F1F5F9] dark:border-border-main flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search campaign name..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+                className="w-full pl-9 pr-8 py-2 text-[12.5px] rounded-xl border border-[#E2E8F0] dark:border-border-main bg-[#EFF6FF] dark:bg-bg-main text-[#111827] dark:text-text-primary placeholder:text-[#94A3B8] outline-none focus:border-[#2563EB]"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setPage(0);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#111827] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[12px] text-[#64748B] font-medium">Status</span>
+                <div className="relative">
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => {
+                      setStatusFilter(e.target.value);
+                      setPage(0);
+                    }}
+                    className="appearance-none pl-3 pr-8 py-2 text-[12px] font-medium rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#1E293B] dark:text-text-primary outline-none cursor-pointer"
+                  >
+                    <option value="All">All Statuses</option>
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="Running">Running</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Paused">Paused</option>
+                    <option value="Draft">Draft</option>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-[12px] text-[#64748B] font-medium">Sort</span>
+                <div className="relative">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="appearance-none pl-3 pr-8 py-2 text-[12px] font-medium rounded-xl border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#1E293B] dark:text-text-primary outline-none cursor-pointer"
+                  >
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="recipients">Most Recipients</option>
+                    <option value="delivery">Highest Delivery Rate</option>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Campaigns Table / Empty / Loading */}
+          {loading ? (
+            <div className="p-4 space-y-3">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="h-14 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 animate-pulse border border-[#E2E8F0] dark:border-slate-700"
+                />
+              ))}
+            </div>
+          ) : filteredAndSortedCampaigns.length === 0 ? (
+            <div className="text-center py-14 p-8">
+              {!cloudStatus?.isConfigured ? (
+                <>
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 mx-auto flex items-center justify-center mb-3">
+                    <Radio className="w-6 h-6 animate-pulse" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#111827] dark:text-white mb-1">
+                    WhatsApp Cloud API Setup Required
+                  </h3>
+                  <p className="text-xs text-[#64748B] max-w-md mx-auto mb-4 leading-relaxed">
+                    Connect your Meta WhatsApp Business Account ID, Phone Number ID, and Access Token to start broadcasting campaigns to your leads.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(true)}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <Radio className="w-3.5 h-3.5" />
+                    <span>Setup WhatsApp Cloud API</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#2563EB] mx-auto flex items-center justify-center mb-3">
+                    <Send className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#111827] dark:text-white mb-1">
+                    No Campaigns Found
+                  </h3>
+                  <p className="text-xs text-[#64748B] max-w-md mx-auto mb-4">
+                    {search || statusFilter !== "All"
+                      ? "No campaigns match your current filters. Try resetting search or status tabs."
+                      : "Start a new broadcast campaign to reach your leads using official approved WhatsApp templates."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleNewCampaign}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Create First Campaign</span>
+                  </button>
+                </>
+              )}
+            </div>
           ) : (
             <>
-              <div className="w-14 h-14 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 mx-auto flex items-center justify-center mb-3">
-                <Send className="w-7 h-7" />
+              {/* Desktop Responsive Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[920px]">
+                  <thead>
+                    <tr className="bg-[#EFF6FF] dark:bg-bg-main/60 border-b border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary">
+                      <th className="py-3 px-4">Campaign Name</th>
+                      <th className="py-3 px-4">Template</th>
+                      <th className="py-3 px-4">Audience</th>
+                      <th className="py-3 px-4">Schedule</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Sent / Delivered / Read</th>
+                      <th className="py-3 px-4 text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9] dark:divide-border-main/50 text-[12.5px]">
+                    {paginatedCampaigns.map((campaign) => {
+                      const total = campaign.totalRecipients || 1;
+                      const sent = campaign.sentCount || 0;
+                      const delivered = campaign.deliveredCount || 0;
+                      const read = campaign.readCount || 0;
+                      const percent = Math.min(100, Math.round((sent / total) * 100));
+
+                      return (
+                        <tr
+                          key={campaign._id}
+                          onClick={() => navigate(`/whatsapp/campaigns/${campaign._id}`)}
+                          className="hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/30 transition-colors cursor-pointer"
+                        >
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-3">
+                              <WhatsAppBadgeIcon className="w-8 h-8 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="font-bold text-[#111827] dark:text-text-primary truncate max-w-[210px]">
+                                  {campaign.name}
+                                </div>
+                                <div className="text-[11px] text-[#64748B] dark:text-text-secondary truncate max-w-[210px]">
+                                  By {campaign.createdByName || "Sales Team"}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div className="inline-flex items-center gap-1.5 text-[#334155] dark:text-text-secondary font-medium">
+                              <FileText className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                              <span className="truncate max-w-[150px]">
+                                {campaign.templateName || "—"}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div className="inline-flex items-center gap-1.5 text-[#334155] dark:text-text-secondary font-medium tabular-nums">
+                              <Users className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                              <span>{(campaign.totalRecipients || 0).toLocaleString("en-IN")} customers</span>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-[#334155] dark:text-text-secondary font-medium">
+                            {campaign.status === "Scheduled" && campaign.scheduledAt ? (
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <Calendar className="w-3.5 h-3.5 text-[#64748B]" />
+                                {new Date(campaign.scheduledAt).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </span>
+                            ) : campaign.createdAt ? (
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <Calendar className="w-3.5 h-3.5 text-[#64748B]" />
+                                {new Date(campaign.createdAt).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            {renderStatusPill(campaign.status)}
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div className="w-40 space-y-1">
+                              <div className="flex items-center justify-between text-[11.5px] tabular-nums">
+                                <span className="font-semibold text-[#111827] dark:text-text-primary">
+                                  {sent.toLocaleString()} / {delivered.toLocaleString()} / {read.toLocaleString()}
+                                </span>
+                                <span className="text-[#64748B] font-medium">
+                                  {percent}%
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-[#E2E8F0] dark:bg-bg-secondary rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-[#22C55E] rounded-full transition-all duration-500"
+                                  style={{ width: `${percent}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center">
+                            <div className="inline-flex items-center justify-center gap-1.5">
+                              {campaign.status === "Scheduled" && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActionConfirm({ type: "run_now", campaign });
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white cursor-pointer"
+                                >
+                                  Run
+                                </button>
+                              )}
+                              {campaign.status === "Draft" && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActionConfirm({ type: "start", campaign });
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0B7D61] hover:bg-[#0B7D61] text-white cursor-pointer"
+                                >
+                                  Start
+                                </button>
+                              )}
+                              {campaign.status === "Running" && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActionConfirm({ type: "pause", campaign });
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F59E0B] hover:bg-[#D97706] text-white cursor-pointer"
+                                >
+                                  Pause
+                                </button>
+                              )}
+                              {campaign.status === "Paused" && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActionConfirm({ type: "resume", campaign });
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white cursor-pointer"
+                                >
+                                  Resume
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/whatsapp/campaigns/${campaign._id}`);
+                                }}
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-main text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                                aria-label={`View ${campaign.name}`}
+                              >
+                                <MoreHorizontal className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
-                No Campaigns Found
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-4">
-                {search || statusFilter !== "All"
-                  ? "No campaigns match your current filters. Try resetting search or status tabs."
-                  : "Start a new broadcast campaign to reach your leads using official approved WhatsApp templates."}
-              </p>
-              <button
-                type="button"
-                onClick={handleNewCampaign}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create First Campaign</span>
-              </button>
+
+              {/* Mobile Responsive Cards */}
+              <div className="md:hidden divide-y divide-[#F1F5F9] dark:divide-border-main/50">
+                {paginatedCampaigns.map((campaign) => {
+                  const total = campaign.totalRecipients || 1;
+                  const sent = campaign.sentCount || 0;
+                  const percent = Math.min(100, Math.round((sent / total) * 100));
+
+                  return (
+                    <div
+                      key={campaign._id}
+                      onClick={() => navigate(`/whatsapp/campaigns/${campaign._id}`)}
+                      className="p-4 space-y-2.5 cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <WhatsAppBadgeIcon className="w-8 h-8 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#111827] dark:text-text-primary text-sm truncate">
+                              {campaign.name}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] truncate">
+                              {campaign.templateName}
+                            </div>
+                          </div>
+                        </div>
+                        {renderStatusPill(campaign.status)}
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-[#64748B]">
+                        <span>{(campaign.totalRecipients || 0).toLocaleString()} customers</span>
+                        <span className="font-semibold text-[#111827]">{percent}% sent</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="px-4 py-3 border-t border-[#F1F5F9] dark:border-border-main flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
+                <span>
+                  Showing {page * pageSize + 1} –{" "}
+                  {Math.min((page + 1) * pageSize, filteredAndSortedCampaigns.length)} of{" "}
+                  {filteredAndSortedCampaigns.length} campaigns
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPage(Math.max(0, page - 1))}
+                    disabled={page === 0}
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] disabled:opacity-40 cursor-pointer"
+                    aria-label="Previous page"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  {Array.from({ length: Math.min(3, totalPages) }, (_, i) => i).map((pIdx) => (
+                    <button
+                      key={pIdx}
+                      type="button"
+                      onClick={() => setPage(pIdx)}
+                      className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-xs font-semibold cursor-pointer ${
+                        page === pIdx
+                          ? "bg-[#2563EB] text-white"
+                          : "border border-[#E2E8F0] bg-white text-[#334155]"
+                      }`}
+                    >
+                      {pIdx + 1}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
+                    disabled={page >= totalPages - 1}
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] disabled:opacity-40 cursor-pointer"
+                    aria-label="Next page"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             </>
           )}
         </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredAndSortedCampaigns.map((campaign) => {
-            const total = campaign.totalRecipients || 1;
-            const sent = campaign.sentCount || 0;
-            const percent = Math.min(100, Math.round((sent / total) * 100));
-
-            return (
-              <div
-                key={campaign._id}
-                onClick={() => navigate(`/whatsapp/campaigns/${campaign._id}`)}
-                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 dark:hover:border-purple-500/40 shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col md:flex-row md:items-center justify-between gap-4"
-              >
-                {/* Left: Info */}
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 ${
-                        campaign.status === "Running"
-                          ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-                          : campaign.status === "Scheduled"
-                          ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30"
-                          : campaign.status === "Completed"
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                          : campaign.status === "Paused"
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                      }`}
-                    >
-                      {campaign.status === "Running" && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                      )}
-                      {campaign.status === "Scheduled" && (
-                        <Calendar className="w-3 h-3 text-purple-600 dark:text-purple-400" />
-                      )}
-                      <span>{campaign.status}</span>
-                    </span>
-
-                    <span className="text-xs text-slate-400 font-medium truncate max-w-xs">
-                      Template: {campaign.templateName}
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors truncate">
-                    {campaign.name}
-                  </h3>
-
-                  {/* Scheduled Recurrence & Target Criteria Details */}
-                  {campaign.status === "Scheduled" ? (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-md">
-                        <Clock className="w-3 h-3" />
-                        {campaign.scheduleType === "recurring"
-                          ? `Recurring: ${campaign.recurringSchedule?.frequency || "daily"} at ${campaign.recurringSchedule?.time || "10:00"}`
-                          : campaign.scheduleType === "specific_dates"
-                          ? `Specific Dates (${campaign.scheduledDates?.length || 0})`
-                          : `Scheduled: ${campaign.scheduledAt ? new Date(campaign.scheduledAt).toLocaleString() : "configured date"}`}
-                      </span>
-
-                      {campaign.recurringSchedule?.nextRunAt && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Next Run: {new Date(campaign.recurringSchedule.nextRunAt).toLocaleString()}
-                        </span>
-                      )}
-
-                      {campaign.audienceCriteria?.leadStatus?.length > 0 && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                          Status: {campaign.audienceCriteria.leadStatus.join(", ")}
-                        </span>
-                      )}
-
-                      {campaign.audienceCriteria?.services?.length > 0 && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                          Service: {campaign.audienceCriteria.services.join(", ")}
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-4 text-xs text-slate-400">
-                      <span>
-                        Created: {new Date(campaign.createdAt).toLocaleDateString()}
-                      </span>
-                      <span>•</span>
-                      <span>By: {campaign.createdByName || "Sales Rep"}</span>
-                      {campaign.deliveredCount > 0 && (
-                        <>
-                          <span>•</span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                            {campaign.deliveredCount} Delivered
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Middle: Progress Bar & Metrics */}
-                <div className="w-full md:w-56 shrink-0 space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
-                      {sent} / {campaign.totalRecipients} Sent
-                    </span>
-                    <span className="font-bold text-purple-600 dark:text-purple-400">
-                      {percent}%
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-500 ${
-                        campaign.status === "Completed"
-                          ? "bg-emerald-500"
-                          : "bg-gradient-to-r from-purple-500 to-blue-500"
-                      }`}
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Right: Quick Action Buttons */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* Scheduled quick action */}
-                  {campaign.status === "Scheduled" && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActionConfirm({ type: "run_now", campaign });
-                      }}
-                      title="Trigger immediate run without waiting for schedule"
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
-                    >
-                      <Play className="w-3 h-3" />
-                      <span>Run Now</span>
-                    </button>
-                  )}
-
-                  {campaign.status === "Draft" && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActionConfirm({ type: "start", campaign });
-                      }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
-                    >
-                      <Play className="w-3 h-3" />
-                      <span>Start</span>
-                    </button>
-                  )}
-
-                  {campaign.status === "Running" && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActionConfirm({ type: "pause", campaign });
-                      }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
-                    >
-                      <Pause className="w-3 h-3" />
-                      <span>Pause</span>
-                    </button>
-                  )}
-
-                  {campaign.status === "Paused" && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActionConfirm({ type: "resume", campaign });
-                      }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
-                    >
-                      <Play className="w-3 h-3" />
-                      <span>Resume</span>
-                    </button>
-                  )}
-
-                  <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 group-hover:bg-purple-500/10 flex items-center justify-center transition-all">
-                    <ChevronRight className="w-4 h-4" />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
       {/* Cloud Settings Modal */}
       <CloudSettingsModal
@@ -731,7 +871,7 @@ export default function WhatsAppCampaigns() {
       {actionConfirm && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
               {actionConfirm.type === "pause" ? (
                 <Pause className="w-6 h-6" />
               ) : (
@@ -764,7 +904,7 @@ export default function WhatsAppCampaigns() {
                 type="button"
                 onClick={executeConfirmedAction}
                 disabled={actionLoading}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>
@@ -777,6 +917,7 @@ export default function WhatsAppCampaigns() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

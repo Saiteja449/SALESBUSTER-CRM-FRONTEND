@@ -19,11 +19,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import CloudSettingsModal from "../components/whatsapp/CloudSettingsModal.jsx";
 
 export default function WhatsAppTemplates() {
   const navigate = useNavigate();
+  const { hasWhatsAppCampaignsAddon } = useAuth();
   const [templates, setTemplates] = useState([]);
+  const [automationSettings, setAutomationSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [search, setSearch] = useState("");
@@ -37,9 +40,15 @@ export default function WhatsAppTemplates() {
 
   const fetchTemplates = useCallback(async () => {
     try {
-      const res = await axios.get(API_ENDPOINTS.WHATSAPP_CLOUD.TEMPLATES);
+      const [res, autoRes] = await Promise.all([
+        axios.get(API_ENDPOINTS.WHATSAPP_CLOUD.TEMPLATES),
+        axios.get(API_ENDPOINTS.WHATSAPP_AUTOMATIONS.SETTINGS).catch(() => null),
+      ]);
       if (res.data.success) {
         setTemplates(res.data.data || []);
+      }
+      if (autoRes?.data?.data) {
+        setAutomationSettings(autoRes.data.data);
       }
     } catch (err) {
       console.error("Error fetching templates:", err);
@@ -86,6 +95,19 @@ export default function WhatsAppTemplates() {
     } finally {
       setSyncing(false);
     }
+  };
+
+  const getTemplateUsage = (t) => {
+    if (!t || !automationSettings) return [];
+    const key = `${t.name}::${t.language || "en_US"}`;
+    const usedIn = [];
+    if (automationSettings.missedCallTemplateName === key) {
+      usedIn.push("Missed-call reply");
+    }
+    if (automationSettings.welcomeTemplateName === key) {
+      usedIn.push("New-enquiry welcome");
+    }
+    return usedIn;
   };
 
   const confirmDeleteTemplate = async () => {
@@ -138,7 +160,7 @@ export default function WhatsAppTemplates() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <FileText className="w-7 h-7 text-purple-600 dark:text-purple-400" />
+            <FileText className="w-7 h-7 text-blue-600 dark:text-blue-400" />
             <span>WhatsApp Message Templates</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -168,7 +190,7 @@ export default function WhatsAppTemplates() {
           <button
             type="button"
             onClick={() => navigate("/whatsapp/templates/create")}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Create Template</span>
@@ -208,7 +230,7 @@ export default function WhatsAppTemplates() {
               onClick={() => setStatusFilter(tab.id)}
               className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                 statusFilter === tab.id
-                  ? "bg-purple-600 text-white shadow-xs"
+                  ? "bg-blue-600 text-white shadow-xs"
                   : "bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
               }`}
             >
@@ -235,7 +257,7 @@ export default function WhatsAppTemplates() {
               placeholder="Search templates by name or content..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
             />
             {search && (
               <button
@@ -276,7 +298,7 @@ export default function WhatsAppTemplates() {
         </div>
       ) : filteredTemplates.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
-          <div className="w-14 h-14 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 mx-auto flex items-center justify-center mb-3">
+          <div className="w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 mx-auto flex items-center justify-center mb-3">
             <FileText className="w-7 h-7" />
           </div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
@@ -291,7 +313,7 @@ export default function WhatsAppTemplates() {
             <button
               type="button"
               onClick={() => navigate("/whatsapp/templates/create")}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Template</span>
@@ -336,7 +358,7 @@ export default function WhatsAppTemplates() {
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
                         categoryStr === "MARKETING"
-                          ? "bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                          ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                           : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                       }`}
                     >
@@ -402,7 +424,7 @@ export default function WhatsAppTemplates() {
                         {buttonsComp.buttons.slice(0, 2).map((btn, bIdx) => (
                           <div
                             key={btn.id || `${btn.text || "btn"}_${bIdx}`}
-                            className="w-full text-center py-1 rounded-lg bg-slate-50 dark:bg-slate-700/50 text-purple-600 dark:text-purple-400 text-[11px] font-semibold"
+                            className="w-full text-center py-1 rounded-lg bg-slate-50 dark:bg-slate-700/50 text-blue-600 dark:text-blue-400 text-[11px] font-semibold"
                           >
                             {btn.text || "Action"}
                           </div>
@@ -438,7 +460,7 @@ export default function WhatsAppTemplates() {
                         }`
                       )
                     }
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 hover:bg-purple-600 hover:text-white dark:hover:bg-purple-600 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     title={
                       template.status !== "APPROVED"
                         ? "Template must be APPROVED by Meta before launching campaigns"
@@ -482,7 +504,7 @@ export default function WhatsAppTemplates() {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <MessageSquare className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Template Preview: {previewTemplate.name}
                 </h3>
@@ -527,7 +549,7 @@ export default function WhatsAppTemplates() {
                       .buttons.map((btn, bIdx) => (
                         <div
                           key={bIdx}
-                          className="w-full text-center py-2 rounded-xl bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-400 text-xs font-semibold shadow-xs"
+                          className="w-full text-center py-2 rounded-xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 text-xs font-semibold shadow-xs"
                         >
                           {btn.text}
                         </div>
@@ -567,6 +589,12 @@ export default function WhatsAppTemplates() {
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                 Are you sure you want to delete <span className="font-semibold text-slate-700 dark:text-slate-200">&quot;{deleteTarget.name}&quot;</span>? This will permanently delete the template from your Meta WhatsApp Business Account and your CRM.
               </p>
+              {getTemplateUsage(deleteTarget).length > 0 && (
+                <div className="mt-3 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-700 dark:text-amber-300">
+                  <strong>Warning:</strong> This template is currently used by{" "}
+                  {getTemplateUsage(deleteTarget).join(" and ")}. Deleting it will break that automation until you select another approved template.
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 pt-2">
               <button

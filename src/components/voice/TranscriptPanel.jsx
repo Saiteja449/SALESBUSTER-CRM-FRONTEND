@@ -84,8 +84,8 @@ export default function TranscriptPanel({
                 <div
                   className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                     isUser
-                      ? "bg-purple-600 text-white"
-                      : "bg-bg-secondary text-purple-600 dark:text-purple-400 border border-border-main"
+                      ? "bg-blue-600 text-white"
+                      : "bg-bg-secondary text-blue-600 dark:text-blue-400 border border-border-main"
                   }`}
                 >
                   {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
@@ -94,7 +94,7 @@ export default function TranscriptPanel({
                 <div
                   className={`p-2.5 rounded-2xl max-w-[85%] leading-relaxed ${
                     isUser
-                      ? "bg-purple-600/10 text-text-primary border border-purple-500/20"
+                      ? "bg-blue-600/10 text-text-primary border border-blue-500/20"
                       : "bg-bg-secondary/60 text-text-primary border border-border-main/50"
                   }`}
                 >

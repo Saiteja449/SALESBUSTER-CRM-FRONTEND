@@ -24,6 +24,8 @@ import FollowUpReport from "./pages/FollowUpReport.jsx";
 import SalesPersonDetails from "./pages/SalesPersonDetails.jsx";
 import SalesPersonReports from "./pages/SalesPersonReports.jsx";
 import WhatsAppChat from "./pages/WhatsAppChat.jsx";
+import WhatsAppConnectionGate from "./components/whatsapp/WhatsAppConnectionGate.jsx";
+import Channels from "./pages/Channels.jsx";
 import WhatsAppCampaigns from "./pages/WhatsAppCampaigns.jsx";
 import WhatsAppAutomations from "./pages/WhatsAppAutomations.jsx";
 import CreateCampaign from "./pages/CreateCampaign.jsx";
@@ -177,6 +179,7 @@ function AppLayout() {
     }
   });
   const location = useLocation();
+  const isOrganizationSetup = location.pathname === "/organization";
   const { refreshNotifications } = useNotifications();
 
   // On-demand route loading: Data is loaded when navigating to specific views.
@@ -215,23 +218,25 @@ function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-bg-main text-text-primary font-sans">
-      <Sidebar
-        mobileOpen={mobileOpen}
-        handleDrawerToggle={handleDrawerToggle}
-        isCollapsed={isCollapsed}
-        handleToggleCollapse={handleToggleCollapse}
-      />
+      {!isOrganizationSetup && (
+        <Sidebar
+          mobileOpen={mobileOpen}
+          handleDrawerToggle={handleDrawerToggle}
+          isCollapsed={isCollapsed}
+          handleToggleCollapse={handleToggleCollapse}
+        />
+      )}
 
       <div
         className={`flex-grow flex flex-col min-h-screen transition-all duration-300 min-w-0 ${
-          isCollapsed ? "md:ml-20" : "md:ml-64"
+          isOrganizationSetup ? "" : isCollapsed ? "md:ml-20" : "md:ml-[245px]"
         }`}
       >
-        <Header handleDrawerToggle={handleDrawerToggle} />
+        <Header handleDrawerToggle={handleDrawerToggle} handleToggleCollapse={handleToggleCollapse} showNavigationToggle={!isOrganizationSetup} />
         <main
-          className={`flex-grow flex flex-col min-w-0 w-full ${
+          className={`flex-grow flex flex-col min-w-0 min-h-0 w-full ${
             location.pathname.startsWith("/bi-analyst")
-              ? "h-[calc(100dvh-61px)] overflow-hidden pb-0"
+              ? "h-[calc(100dvh-61px)] overflow-y-auto overflow-x-hidden pb-0"
               : "pb-6 overflow-x-hidden"
           }`}
         >
@@ -373,12 +378,24 @@ export default function App() {
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/ai-followups" element={<AIFollowUps />} />
             <Route path="/whatsapp" element={<WhatsAppChat />} />
-            <Route path="/whatsapp/automations" element={<ManagerRoute><WhatsAppAutomations /></ManagerRoute>} />
+            <Route path="/channels" element={<Channels />} />
+            <Route
+              path="/whatsapp/automations"
+              element={
+                <ManagerRoute>
+                  <WhatsAppConnectionGate featureName="WhatsApp Automations">
+                    <WhatsAppAutomations />
+                  </WhatsAppConnectionGate>
+                </ManagerRoute>
+              }
+            />
             <Route
               path="/whatsapp/campaigns"
               element={
                 <CampaignsRoute>
-                  <WhatsAppCampaigns />
+                  <WhatsAppConnectionGate featureName="WhatsApp Campaigns">
+                    <WhatsAppCampaigns />
+                  </WhatsAppConnectionGate>
                 </CampaignsRoute>
               }
             />
@@ -386,7 +403,9 @@ export default function App() {
               path="/whatsapp/campaigns/create"
               element={
                 <CampaignsRoute>
-                  <CreateCampaign />
+                  <WhatsAppConnectionGate featureName="WhatsApp Campaigns">
+                    <CreateCampaign />
+                  </WhatsAppConnectionGate>
                 </CampaignsRoute>
               }
             />
@@ -394,7 +413,9 @@ export default function App() {
               path="/whatsapp/campaigns/:id"
               element={
                 <CampaignsRoute>
-                  <CampaignDetails />
+                  <WhatsAppConnectionGate featureName="WhatsApp Campaigns">
+                    <CampaignDetails />
+                  </WhatsAppConnectionGate>
                 </CampaignsRoute>
               }
             />
@@ -402,7 +423,9 @@ export default function App() {
               path="/whatsapp/templates"
               element={
                 <ManagerRoute>
-                  <WhatsAppTemplates />
+                  <WhatsAppConnectionGate featureName="WhatsApp Templates">
+                    <WhatsAppTemplates />
+                  </WhatsAppConnectionGate>
                 </ManagerRoute>
               }
             />
@@ -410,7 +433,9 @@ export default function App() {
               path="/whatsapp/templates/create"
               element={
                 <ManagerRoute>
-                  <CreateWhatsAppTemplate />
+                  <WhatsAppConnectionGate featureName="WhatsApp Templates">
+                    <CreateWhatsAppTemplate />
+                  </WhatsAppConnectionGate>
                 </ManagerRoute>
               }
             />

@@ -16,18 +16,18 @@ import {
   LifeBuoy,
   Target,
   TrendingUp,
-  CreditCard,
-  Wallet,
   MessageCircle,
+  Link2,
+  Lock,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
 import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
-import crmLogo from "../assets/images/Logo.png";
 import { FaWhatsapp } from "react-icons/fa";
+import brandLogo from "../assets/images/Logo.png";
 
-const sidebarDrawerWidth = 260;
+const sidebarDrawerWidth = 245;
 
 export default function Sidebar({
   mobileOpen,
@@ -58,23 +58,17 @@ export default function Sidebar({
   // Grouped navigation structure
   const navigationSections = [
     {
-      title: "Overview",
+      title: "Home",
       items: [
         {
           text: "Dashboard",
           icon: <LayoutDashboard className="w-5 h-5" />,
           path: "/dashboard",
         },
-        {
-          text: "Marketing ROI",
-          icon: <TrendingUp className="w-5 h-5 text-indigo-500" />,
-          path: "/marketing-roi",
-          isUpgradeTab: !hasMarketingRoiAddon,
-        },
       ],
     },
     {
-      title: "Sales & Pipeline",
+      title: "Sales",
       items: [
         {
           text: "Leads Directory",
@@ -82,23 +76,17 @@ export default function Sidebar({
           path: "/leads",
         },
         {
-          text: "AI Followups",
+          text: "AI Follow-ups",
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
         },
         {
           text: "Events & Networking",
-          icon: <CalendarDays className="w-5 h-5 text-indigo-500" />,
+          icon: <CalendarDays className="w-5 h-5 text-blue-500" />,
           path: "/events",
         },
-
         ...(!isSalesPerson && isOrgOwner
           ? [
-              {
-                text: "WhatsApp Automations",
-                icon: <MessageCircle className="w-5 h-5 text-emerald-500" />,
-                path: "/whatsapp/automations",
-              },
               {
                 text: "Target Intelligence",
                 icon: <Target className="w-5 h-5 text-emerald-500" />,
@@ -107,37 +95,28 @@ export default function Sidebar({
               },
             ]
           : []),
-        ...(isOrgOwner
-          ? [
-              {
-                text: "Team Performance",
-                icon: <BarChart2 className="w-5 h-5" />,
-                path: "/performance",
-              },
-              {
-                text: "Billing & Plans",
-                icon: <CreditCard className="w-5 h-5 text-indigo-500" />,
-                path: "/billing",
-              },
-              {
-                text: "AI Wallet & Usage",
-                icon: <Wallet className="w-5 h-5 text-emerald-500" />,
-                path: "/wallet",
-              },
-            ]
-          : []),
       ],
     },
     {
-      title: "Communications & AI",
+      title: "Messaging",
       items: [
         {
           text: "Unified Inbox",
           icon: <FaWhatsapp className="w-5 h-5 text-green-500" />,
           path: "/whatsapp",
         },
+        {
+          text: "Channels",
+          icon: <Link2 className="w-5 h-5 text-emerald-500" />,
+          path: "/channels",
+        },
         ...(!isSalesPerson && isOrgOwner
           ? [
+              {
+                text: "WhatsApp Automations",
+                icon: <MessageCircle className="w-5 h-5 text-emerald-500" />,
+                path: "/whatsapp/automations",
+              },
               {
                 text: "WhatsApp Campaigns",
                 icon: <Send className="w-5 h-5" />,
@@ -146,8 +125,24 @@ export default function Sidebar({
               },
             ]
           : []),
+      ],
+    },
+    {
+      title: "Insights",
+      items: [
+        {
+          text: "Marketing ROI",
+          icon: <TrendingUp className="w-5 h-5 text-blue-500" />,
+          path: "/marketing-roi",
+          isUpgradeTab: !hasMarketingRoiAddon,
+        },
         ...(isOrgOwner
           ? [
+              {
+                text: "Team Performance",
+                icon: <BarChart2 className="w-5 h-5" />,
+                path: "/performance",
+              },
               {
                 text: "BI Analyst",
                 icon: <Bot className="w-5 h-5" />,
@@ -168,7 +163,7 @@ export default function Sidebar({
       ],
     },
     {
-      title: "System & Alerts",
+      title: "Notifications",
       items: [
         {
           text: "Notifications",
@@ -179,11 +174,11 @@ export default function Sidebar({
       ],
     },
     {
-      title: "Help & Support",
+      title: "Help",
       items: [
         {
           text: "Support & Help",
-          icon: <LifeBuoy className="w-5 h-5 text-purple-500" />,
+          icon: <LifeBuoy className="w-5 h-5 text-blue-500" />,
           path: "/support",
         },
       ],
@@ -255,24 +250,20 @@ export default function Sidebar({
   };
 
   const drawerContent = (
-    <div className="flex flex-col h-full bg-brand-light text-brand-primary overflow-y-auto overflow-x-hidden">
-      {/* â”€â”€ 1. Brand Logo & Collapse Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100">
+      {/* ── 1. Brand Logo & Collapse Header ────────────────────────────── */}
       <div
-        className={`p-3.5 flex items-center ${
+        className={`flex shrink-0 items-center border-b border-slate-100 px-4 py-4 dark:border-slate-800 ${
           isCollapsed ? "flex-col gap-2.5 justify-center" : "justify-between gap-2"
         }`}
       >
         {isCollapsed ? (
           <>
             <div
-              className="w-12 h-10 bg-white dark:bg-white/95 rounded-xl p-1 flex items-center justify-center shadow-xs border border-slate-200/50 dark:border-slate-700/50"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-900"
               title="SalesBuster AI"
             >
-              <img
-                src={crmLogo}
-                alt="SalesBuster AI logo"
-                className="w-full h-full object-contain"
-              />
+              <img src="/assets/images/LOGO-FAVICON.png" alt="SalesBuster" className="h-7 w-7 object-contain" />
             </div>
             {handleToggleCollapse && (
               <button
@@ -288,12 +279,8 @@ export default function Sidebar({
           </>
         ) : (
           <>
-            <div className="flex-1 h-12 bg-white dark:bg-white/95 rounded-xl px-3 py-1 flex items-center justify-center shadow-xs border border-slate-200/50 dark:border-slate-700/50">
-              <img
-                src={crmLogo}
-                alt="SalesBuster AI"
-                className="w-full h-full object-contain"
-              />
+            <div className="flex  flex-1 items-center gap-2.5">
+              <img src={brandLogo} alt="SalesBuster" className="h-10 w-auto max-w-[200px] object-contain " />
             </div>
 
             <div className="flex items-center gap-1">
@@ -327,23 +314,27 @@ export default function Sidebar({
         )}
       </div>
 
-      <hr className="border-brand-secondary/60" />
+      <hr className="hidden shrink-0 border-slate-100 dark:border-slate-800" />
 
-
-      {/* â”€â”€ 3. Grouped Navigation Links â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── 3. Grouped Navigation Links ─────────────────────────────────── */}
       <nav
         aria-label="Main sidebar navigation"
-        className={`flex-1 ${isCollapsed ? "px-2" : "px-3"} space-y-4`}
+        className={`flex-1 py-3 ${
+          isCollapsed
+            ? "px-2 overflow-visible"
+            : "px-3 overflow-y-auto overflow-x-hidden"
+        } space-y-4`}
       >
         {navigationSections.map((section, sIdx) => {
           if (!section.items || section.items.length === 0) return null;
 
           return (
-            <div key={section.title} className="space-y-1">
+            <div key={section.title} className="space-y-1.5">
               {/* Section Header */}
               {!isCollapsed ? (
-                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-brand-primary/50 select-none">
-                  {section.title}
+                <div className="flex items-center gap-2 px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 select-none dark:text-slate-400">
+                    {section.title}
+                  <span className="h-px flex-1 bg-slate-100 dark:bg-slate-800" aria-hidden="true" />
                 </div>
               ) : sIdx > 0 ? (
                 <div className="my-2 border-t border-brand-secondary/50 mx-2" />
@@ -369,16 +360,16 @@ export default function Sidebar({
                           isCollapsed
                             ? "justify-center px-2 py-2.5"
                             : "gap-3 px-3 py-2"
-                        } rounded-xl transition-all relative cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
+                        } rounded-xl border transition-colors relative cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                           isActive
-                            ? "bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-300 font-bold shadow-2xs"
-                            : "bg-transparent text-brand-primary/70 hover:bg-brand-secondary/40 hover:text-brand-primary font-medium"
+                            ? "border-blue-200 bg-blue-50 text-blue-800 font-semibold dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-200"
+                            : "border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:text-white font-medium"
                         }`}
                       >
                         {/* Non-color Left Edge Active Indicator */}
                         {isActive && (
                           <span
-                            className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-md bg-purple-600 dark:bg-purple-400"
+                            className="absolute bottom-2 left-0 top-2 w-1 rounded-r-md bg-blue-600 dark:bg-blue-400"
                             aria-hidden="true"
                           />
                         )}
@@ -391,21 +382,21 @@ export default function Sidebar({
                           </span>
                         )}
 
-                        {/* Upgrade to use Tab Badge */}
+                        {/* Add-on Badge */}
                         {!isCollapsed && item.isUpgradeTab && (
                           <span
-                            title="Upgrade to use this add-on"
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0 shadow-2xs"
+                            title="This feature is available as an add-on"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[9px] font-bold text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300"
                           >
-                            <Sparkles className="w-2.5 h-2.5" />
-                            <span>Upgrade to use</span>
+                            <span>Add-on</span>
+                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                           </span>
                         )}
 
                         {/* Collapsed Upgrade Indicator */}
                         {isCollapsed && item.isUpgradeTab && (
                           <span
-                            className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-brand-light"
+                            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white dark:ring-slate-950"
                             aria-hidden="true"
                           />
                         )}
@@ -420,7 +411,7 @@ export default function Sidebar({
                           ) : (
                             <span
                               title={`${item.badge} unread notifications`}
-                              className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold bg-red-500 text-white rounded-full shrink-0 shadow-xs"
+                              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white shrink-0 shadow-sm"
                             >
                               {item.badge > 99 ? "99+" : item.badge}
                             </span>
@@ -437,7 +428,7 @@ export default function Sidebar({
                           <span>{item.text}</span>
                           {item.isUpgradeTab && (
                             <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-900 text-[9px] font-extrabold uppercase">
-                              Upgrade to use
+                              Add-on
                             </span>
                           )}
                           {item.badge !== undefined && item.badge > 0 && (
@@ -457,10 +448,10 @@ export default function Sidebar({
       </nav>
 
 
-      <hr className="border-brand-secondary/60 mt-2" />
+      <hr className="shrink-0 border-brand-secondary/60" />
 
-      {/* â”€â”€ 6. Logout Action â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
-      <div className={`p-2.5 ${isCollapsed ? "flex justify-center relative group" : ""}`}>
+      {/* ── 6. Logout Action ────────────────────────────────────────────── */}
+      <div className={`shrink-0 p-2.5 ${isCollapsed ? "flex justify-center relative group" : ""}`}>
         <button
           type="button"
           onClick={() => setShowLogoutModal(true)}
@@ -500,8 +491,8 @@ export default function Sidebar({
       {/* Sidebar Container */}
       <aside
         aria-label="Application Sidebar"
-        className={`fixed inset-y-0 left-0 z-50 transform border-r border-brand-secondary bg-brand-light transition-all duration-300 ease-in-out md:translate-x-0 ${
-          isCollapsed ? "md:w-20 w-64" : "w-64"
+        className={`fixed inset-y-0 left-0 z-50 transform border-r border-slate-200 bg-white transition-all duration-300 ease-in-out md:translate-x-0 dark:border-slate-800 dark:bg-slate-950 ${
+          isCollapsed ? "md:w-20 w-[245px]" : "w-[245px]"
         } ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}

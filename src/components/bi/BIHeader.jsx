@@ -59,7 +59,7 @@ export default function BIHeader({
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-1.5 rounded-xl text-text-secondary hover:text-text-primary hover:bg-bg-secondary/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500"
+          className="p-1.5 rounded-xl text-text-secondary hover:text-text-primary hover:bg-bg-secondary/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
           title={sidebarOpen ? "Hide chat history panel" : "Show chat history panel"}
           aria-label={sidebarOpen ? "Collapse history panel" : "Expand history panel"}
           aria-expanded={sidebarOpen}
@@ -71,7 +71,7 @@ export default function BIHeader({
           <div className="flex items-center gap-2">
             <h1 className="text-sm font-bold text-text-primary tracking-tight truncate flex items-center gap-1.5">
               <span>BI Analyst</span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
                 <Sparkles className="w-2.5 h-2.5" /> AI
               </span>
             </h1>
@@ -98,10 +98,10 @@ export default function BIHeader({
           <button
             type="button"
             onClick={onOpenLiveVoice}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-purple-500 ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-blue-500 ${
               isLiveVoiceActive
                 ? "bg-rose-600 text-white shadow-rose-500/20 animate-pulse"
-                : "bg-purple-600 hover:bg-purple-700 text-white"
+                : "bg-blue-600 hover:bg-blue-700 text-white"
             }`}
             title={isLiveVoiceActive ? "Close Live Voice" : "Start Live Voice"}
             aria-label="Toggle Live Voice mode"
@@ -116,11 +116,11 @@ export default function BIHeader({
           <button
             type="button"
             onClick={onStartNewChat}
-            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-bg-secondary hover:bg-bg-secondary/70 text-text-primary border border-border-main transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-bg-secondary hover:bg-bg-secondary/70 text-text-primary border border-border-main transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
             title="Start new analysis (Ctrl/Cmd + K)"
             aria-label="New chat"
           >
-            <Plus className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+            <Plus className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>New</span>
           </button>
         )}
@@ -130,7 +130,7 @@ export default function BIHeader({
           <button
             type="button"
             onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="p-1.5 rounded-xl text-text-secondary hover:text-text-primary hover:bg-bg-secondary/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="p-1.5 rounded-xl text-text-secondary hover:text-text-primary hover:bg-bg-secondary/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
             title="More actions"
             aria-label="Conversation menu"
             aria-expanded={isMenuOpen}
@@ -149,7 +149,7 @@ export default function BIHeader({
                   }}
                   className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-text-primary hover:bg-bg-secondary transition-colors text-left cursor-pointer"
                 >
-                  <Database className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                  <Database className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span>CRM Data Scope</span>
                 </button>
               )}

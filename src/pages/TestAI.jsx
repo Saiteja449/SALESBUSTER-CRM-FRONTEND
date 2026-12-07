@@ -243,7 +243,7 @@ export default function TestAI() {
       {/* ── Top Configuration & Context Banner ── */}
       <div className="rounded-2xl border border-border-main bg-bg-card p-3 sm:p-4 shadow-xs shrink-0 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 flex items-center justify-center text-white shrink-0 shadow-xs">
             <Bot className="w-5 h-5" />
           </div>
           <div>
@@ -273,7 +273,7 @@ export default function TestAI() {
         <div className="flex items-center gap-2 self-end md:self-center shrink-0 flex-wrap">
           <Link
             to="/organization-profile"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary bg-bg-secondary hover:bg-bg-secondary/80 border border-border-main rounded-xl transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary bg-bg-secondary hover:bg-bg-secondary/80 border border-border-main rounded-xl transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             title="Edit company description, tone, offerings, or lead questions in Organization Profile"
           >
             <Settings className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export default function TestAI() {
             type="button"
             onClick={handleSimulateAIFollowupToast}
             aria-label="Test AI follow-up alert toast"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 rounded-xl shadow-xs transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 rounded-xl shadow-xs transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             title="Preview the real-time AI follow-up notification popup"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -321,7 +321,7 @@ export default function TestAI() {
           onClick={() => setActiveMobileTab("chat")}
           className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
             activeMobileTab === "chat"
-              ? "bg-purple-600 text-white shadow-xs"
+              ? "bg-blue-600 text-white shadow-xs"
               : "text-text-secondary hover:text-text-primary"
           }`}
         >
@@ -333,7 +333,7 @@ export default function TestAI() {
           onClick={() => setActiveMobileTab("qualification")}
           className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
             activeMobileTab === "qualification"
-              ? "bg-purple-600 text-white shadow-xs"
+              ? "bg-blue-600 text-white shadow-xs"
               : "text-text-secondary hover:text-text-primary"
           }`}
         >
@@ -392,7 +392,7 @@ export default function TestAI() {
                 onClick={() => setConfirmReset(true)}
                 disabled={loading || messages.length === 0}
                 aria-label="Reset test conversation"
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary bg-bg-secondary hover:bg-bg-secondary/80 border border-border-main rounded-xl transition-colors cursor-pointer disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary bg-bg-secondary hover:bg-bg-secondary/80 border border-border-main rounded-xl transition-colors cursor-pointer disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
                 title="Clear conversation history and restart the qualification simulation"
               >
                 <RefreshCw
@@ -407,7 +407,7 @@ export default function TestAI() {
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {historyLoading ? (
               <div className="flex flex-col items-center justify-center h-full text-center py-12">
-                <RefreshCw className="w-8 h-8 text-purple-600 animate-spin mb-3" />
+                <RefreshCw className="w-8 h-8 text-blue-600 animate-spin mb-3" />
                 <p className="text-xs font-bold text-text-primary">
                   Loading test simulation history...
                 </p>
@@ -418,7 +418,7 @@ export default function TestAI() {
             ) : messages.length === 0 ? (
               /* Empty State with Explanations & Quick Prompts */
               <div className="flex flex-col items-center justify-center h-full text-center max-w-md mx-auto py-8">
-                <div className="w-14 h-14 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-4 shadow-inner">
+                <div className="w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4 shadow-inner">
                   <Bot className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-bold text-text-primary mb-1">
@@ -440,10 +440,10 @@ export default function TestAI() {
                       type="button"
                       onClick={() => handleSend(prompt)}
                       disabled={loading}
-                      className="w-full p-2.5 rounded-xl bg-bg-secondary/70 hover:bg-bg-secondary border border-border-main text-xs text-text-primary font-medium text-left flex items-center justify-between gap-2 transition-all cursor-pointer group hover:border-purple-500/50"
+                      className="w-full p-2.5 rounded-xl bg-bg-secondary/70 hover:bg-bg-secondary border border-border-main text-xs text-text-primary font-medium text-left flex items-center justify-between gap-2 transition-all cursor-pointer group hover:border-blue-500/50"
                     >
                       <span>&ldquo;{prompt}&rdquo;</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-text-secondary group-hover:text-purple-600 transition-transform group-hover:translate-x-0.5 shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-text-secondary group-hover:text-blue-600 transition-transform group-hover:translate-x-0.5 shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -461,7 +461,7 @@ export default function TestAI() {
                     <div
                       className={`flex items-center gap-1.5 mb-1 px-1 text-[11px] ${
                         isUser
-                          ? "text-purple-700 dark:text-purple-300"
+                          ? "text-blue-700 dark:text-blue-300"
                           : "text-text-secondary"
                       }`}
                     >
@@ -472,7 +472,7 @@ export default function TestAI() {
                         </>
                       ) : (
                         <>
-                          <Bot className="w-3 h-3 text-purple-600" />
+                          <Bot className="w-3 h-3 text-blue-600" />
                           <span className="font-bold text-text-primary">
                             Sales AI Agent
                           </span>
@@ -490,7 +490,7 @@ export default function TestAI() {
                     <div
                       className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 shadow-xs text-sm leading-relaxed ${
                         isUser
-                          ? "bg-purple-600 text-white rounded-tr-xs"
+                          ? "bg-blue-600 text-white rounded-tr-xs"
                           : msg.isError
                             ? "bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30 rounded-tl-xs"
                             : "bg-bg-secondary text-text-primary border border-border-main rounded-tl-xs"
@@ -553,7 +553,7 @@ export default function TestAI() {
             {/* AI Thinking Animation */}
             {loading && (
               <div className="flex items-start gap-2.5 animate-fadeIn">
-                <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
                   <Bot className="w-4 h-4 animate-pulse" />
                 </div>
                 <div className="bg-bg-secondary border border-border-main rounded-2xl rounded-tl-xs px-4 py-2.5">
@@ -562,9 +562,9 @@ export default function TestAI() {
                       AI is generating reply...
                     </span>
                     <div className="flex gap-1">
-                      <span className="w-1.5 h-1.5 bg-purple-600 rounded-full animate-bounce"></span>
-                      <span className="w-1.5 h-1.5 bg-purple-600 rounded-full animate-bounce delay-100"></span>
-                      <span className="w-1.5 h-1.5 bg-purple-600 rounded-full animate-bounce delay-200"></span>
+                      <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce"></span>
+                      <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce delay-100"></span>
+                      <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce delay-200"></span>
                     </div>
                   </div>
                 </div>
@@ -608,7 +608,7 @@ export default function TestAI() {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="Type customer inquiry (e.g., 'What are your prices?' or '1')..."
-                className="flex-1 bg-bg-card border border-border-main rounded-xl px-4 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-purple-500/30 transition-all"
+                className="flex-1 bg-bg-card border border-border-main rounded-xl px-4 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 transition-all"
                 disabled={loading}
                 aria-label="Type message to test AI"
               />
@@ -616,7 +616,7 @@ export default function TestAI() {
                 type="submit"
                 disabled={loading || !inputText.trim()}
                 aria-label="Send test message"
-                className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xs transition-all disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xs transition-all disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
               >
                 <span>Send</span>
                 <Send className="w-4 h-4" />
@@ -644,13 +644,13 @@ export default function TestAI() {
           <div className="p-3 sm:p-4 border-b border-border-main bg-bg-secondary/40 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-purple-600" />
+                <Sparkles className="w-4 h-4 text-blue-600" />
                 <h2 className="text-sm font-bold text-text-primary">
                   Live Qualification Extraction
                 </h2>
               </div>
               {aiQualification && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                   Active Sync
                 </span>
               )}
@@ -755,7 +755,7 @@ export default function TestAI() {
                           aiQualification.urgency?.toLowerCase() === "high"
                             ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
                             : aiQualification.urgency?.toLowerCase() === "low"
-                              ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                              ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                               : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                         }`}
                       >
@@ -833,7 +833,7 @@ export default function TestAI() {
             <span>Updates in real-time as customer answers</span>
             <Link
               to="/organization-profile"
-              className="text-purple-600 hover:text-purple-700 font-bold hover:underline"
+              className="text-blue-600 hover:text-blue-700 font-bold hover:underline"
             >
               Edit Questions &rarr;
             </Link>

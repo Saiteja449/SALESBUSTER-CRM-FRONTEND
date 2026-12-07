@@ -11,22 +11,20 @@ import {
   RefreshCw,
   CheckCircle2,
   Clock,
-  Sparkles,
-  ShieldCheck,
   Building2,
   Phone,
   Copy,
   Check,
   X,
-  Filter,
   MapPin,
   Mic,
   CalendarDays,
   ChevronRight,
-  Info,
+  ChevronLeft,
   AlertCircle,
   FileSpreadsheet,
   Edit,
+  Eye,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -44,6 +42,8 @@ export default function EventDashboard() {
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'whatsapp_opened' | 'pending'
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 6;
   const [error, setError] = useState(null);
 
   // Modals
@@ -51,6 +51,7 @@ export default function EventDashboard() {
   const [showEditEventModal, setShowEditEventModal] = useState(false);
   const [showAttendeeModal, setShowAttendeeModal] = useState(false);
   const [activeAttendee, setActiveAttendee] = useState(null);
+  const [attendeeDrawerTab, setAttendeeDrawerTab] = useState("overview");
   const [copiedId, setCopiedId] = useState(null);
 
   // Create Event Form State
@@ -166,6 +167,16 @@ export default function EventDashboard() {
       return true;
     });
   }, [contacts, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredContacts.length / pageSize));
+  const visibleContacts = filteredContacts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const pageNumbers = totalPages <= 6
+    ? Array.from({ length: totalPages }, (_, index) => index + 1)
+    : currentPage <= 3
+      ? [1, 2, 3, 4, 5, "…", totalPages]
+      : currentPage >= totalPages - 2
+        ? [1, "…", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages]
+        : [1, "…", currentPage - 1, currentPage, currentPage + 1, "…", totalPages];
 
   // Metrics
   const metrics = useMemo(() => {
@@ -283,6 +294,12 @@ export default function EventDashboard() {
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
+  const openAttendeeDetails = (contact) => {
+    setActiveAttendee(contact);
+    setAttendeeDrawerTab("overview");
+    setShowAttendeeModal(true);
+  };
+
   // Export
   const handleExport = () => {
     if (!filteredContacts.length) {
@@ -296,30 +313,30 @@ export default function EventDashboard() {
   };
 
   return (
-    <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-4 p-3 sm:p-5 lg:p-6">
       {/* ── 1. Top Header & Primary Actions ──────────────────────────────── */}
-      <div className="bg-bg-card border border-border-main rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-pilot-blue/10 border border-pilot-blue/20 text-pilot-blue flex items-center justify-center font-bold shrink-0 shadow-2xs">
-            <CalendarDays className="w-5 h-5" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700">
+            <CalendarDays className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl md:text-2xl font-black text-text-primary tracking-tight">
+              <h1 className="text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
                 Event Networking Hub
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-pilot-blue/10 text-pilot-blue border border-pilot-blue/25">
-                <Mic className="w-3 h-3 text-pilot-blue" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
+                <Mic className="h-3.5 w-3.5 text-blue-700" />
                 Voice AI Capture
               </span>
             </div>
-            <p className="text-xs md:text-sm text-text-secondary mt-0.5">
-              Real-time speech transcription, one-tap WhatsApp messages & attendee directory.
+            <p className="mt-1 text-sm text-text-secondary">
+              Capture event conversations, manage attendees, and send WhatsApp follow-ups.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
           <button
             type="button"
             onClick={() => {
@@ -329,40 +346,30 @@ export default function EventDashboard() {
             disabled={loadingEvents || loadingContacts}
             title="Refresh events and contacts"
             aria-label="Refresh events and contacts"
-            className="p-2.5 rounded-xl border border-border-main bg-bg-card text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+            className="inline-flex items-center gap-2 rounded-xl border border-border-main bg-bg-card px-3.5 py-2.5 text-sm font-semibold text-text-primary shadow-2xs transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
           >
             <RefreshCw
               className={`w-4 h-4 ${
                 loadingEvents || loadingContacts ? "animate-spin text-pilot-blue" : ""
               }`}
             />
+            <span>Refresh</span>
           </button>
 
           <button
             type="button"
             onClick={handleExport}
             disabled={!filteredContacts.length}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-border-main bg-bg-card text-text-primary hover:bg-bg-secondary text-xs md:text-sm font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+            className="inline-flex items-center gap-2 rounded-xl border border-border-main bg-bg-card px-3.5 py-2.5 text-sm font-semibold text-text-primary shadow-2xs transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Export Excel</span>
           </button>
 
-          {selectedEvent && (
-            <button
-              type="button"
-              onClick={() => handleOpenEditEvent(selectedEvent)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-border-main bg-bg-card text-text-primary hover:bg-bg-secondary text-xs md:text-sm font-bold transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-            >
-              <Edit className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              <span>Edit Event</span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => setShowCreateEventModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs md:text-sm font-bold shadow-xs active:scale-98 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
           >
             <Plus className="w-4 h-4" />
             <span>Create Event</span>
@@ -392,186 +399,82 @@ export default function EventDashboard() {
       )}
 
       {/* ── 2. Data Isolation & Privacy Banner ────────────────────────────── */}
-      <div className="bg-pilot-blue/10 border border-pilot-blue/25 rounded-2xl p-4 flex items-start sm:items-center justify-between gap-3 text-xs md:text-sm text-text-primary shadow-2xs">
+      <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 shadow-2xs sm:items-center">
         <div className="flex items-start sm:items-center gap-3">
-          <div className="p-2 rounded-xl bg-pilot-blue/15 text-pilot-blue shrink-0">
-            <ShieldCheck className="w-4 h-4 md:w-5 md:h-5" />
+          <div className="shrink-0 rounded-lg bg-emerald-100 p-2 text-emerald-700">
+            <Phone className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <div>
-            <span className="font-bold text-text-primary">
-              Strict Lead Isolation Guaranteed:
-            </span>{" "}
-            <span className="text-text-secondary">
-              Event contacts and voice recordings captured during expos are kept exclusively within this event container. They do not mix with your general CRM leads or analytics.
-            </span>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+            <span className="whitespace-nowrap font-bold text-emerald-800"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-600" />Mobile Live Sync Active</span>
+            <span className="hidden h-6 border-l border-emerald-200 sm:block" />
+            <span className="text-xs text-emerald-950/80 sm:text-sm">Event attendees remain separate from general CRM leads. Captured contacts and recordings stay within their event.</span>
           </div>
-        </div>
-        <div className="hidden lg:flex items-center gap-1.5 text-xs font-bold text-pilot-blue bg-pilot-blue/15 border border-pilot-blue/30 px-3 py-1 rounded-full shrink-0">
-          <Info className="w-3.5 h-3.5" />
-          Mobile Live Sync Active
         </div>
       </div>
 
-      {/* ── 3. Event Selector & Header Summary Card ──────────────────────── */}
-      <div className="bg-bg-card border border-border-main rounded-2xl p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-xs uppercase tracking-wider font-bold text-text-secondary">
-              Active Event:
-            </span>
-            {events.length > 0 ? (
-              <select
-                value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                className="bg-bg-main border border-border-main text-text-primary text-xs md:text-sm font-bold rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-pilot-blue/40 focus:border-pilot-blue cursor-pointer shadow-2xs max-w-xs md:max-w-md"
-              >
-                {events.map((ev) => (
-                  <option key={ev._id} value={ev._id}>
-                    {ev.name} {ev.location ? `(${ev.location})` : ""}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="text-sm font-semibold text-text-secondary italic">
-                No events created yet.
-              </span>
-            )}
-          </div>
-
-          {selectedEvent && (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {selectedEvent.location && (
-                <span className="inline-flex items-center gap-1.5 bg-bg-secondary border border-border-main px-2.5 py-1 rounded-lg font-semibold text-text-secondary">
-                  <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                  {selectedEvent.location}
-                </span>
-              )}
-              {selectedEvent.eventDate && (
-                <span className="inline-flex items-center gap-1.5 bg-bg-secondary border border-border-main px-2.5 py-1 rounded-lg font-semibold text-text-secondary">
-                  <Calendar className="w-3.5 h-3.5 text-pilot-blue" />
-                  {new Date(selectedEvent.eventDate).toLocaleDateString(undefined, {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Live & Active
-              </span>
-            </div>
+      {/* ── 3. Active Event Selector and Summary ─────────────────────────── */}
+      <div className="grid grid-cols-1 items-stretch gap-3.5 lg:grid-cols-[minmax(250px,0.75fr)_minmax(0,2fr)]">
+        <section className="rounded-2xl border border-border-main bg-bg-card p-4 shadow-xs sm:p-5">
+          <h2 className="mb-2 text-sm font-bold text-text-primary">Active Event</h2>
+          {events.length > 0 ? (
+            <select
+              value={selectedEventId}
+              onChange={(e) => { setCurrentPage(1); setSelectedEventId(e.target.value); }}
+              className="w-full rounded-xl border border-border-main bg-bg-main px-3.5 py-3 text-sm font-semibold text-text-primary shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            >
+              {events.map((ev) => <option key={ev._id} value={ev._id}>{ev.name}</option>)}
+            </select>
+          ) : (
+            <p className="rounded-xl border border-dashed border-border-main px-3.5 py-3 text-sm text-text-secondary">No events created yet.</p>
           )}
-        </div>
+        </section>
 
-        {selectedEvent?.description && (
-          <p className="text-xs md:text-sm text-text-secondary italic border-l-2 border-pilot-blue/50 pl-3 py-0.5">
-            "{selectedEvent.description}"
-          </p>
-        )}
-
-        {/* ── Metric Cards ─────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
-          {/* Total Captured */}
-          <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all hover:border-pilot-blue/40">
-            <div className="flex items-center justify-between text-text-secondary">
-              <span className="text-[11px] font-bold uppercase tracking-wider">
-                Total Captured
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-pilot-blue/10 border border-pilot-blue/20 flex items-center justify-center text-pilot-blue shrink-0">
-                <Users className="w-4 h-4" />
-              </div>
+        <section className="flex flex-col justify-center gap-2.5 rounded-2xl border border-border-main bg-bg-card p-4 shadow-xs sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-extrabold text-text-primary sm:text-xl">{selectedEvent?.name || "No active event"}</h2>
+              {selectedEvent && <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800"><span className="h-2 w-2 rounded-full bg-emerald-600"/>Live (Active)</span>}
             </div>
-            <div className="mt-2">
-              <div className="text-2xl md:text-3xl font-black text-text-primary tracking-tight">
-                {metrics.totalCaptured}
-              </div>
-              <span className="text-[11px] font-medium text-text-secondary mt-1 block">
-                Attendees registered
-              </span>
-            </div>
+            {selectedEvent && <button type="button" onClick={() => handleOpenEditEvent(selectedEvent)} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><Edit className="h-4 w-4"/>Edit Event</button>}
           </div>
+          {selectedEvent && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary sm:text-sm">
+            {selectedEvent.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-blue-600"/>{selectedEvent.location}</span>}
+            {selectedEvent.eventDate && <span className="inline-flex items-center gap-1.5"><Calendar className="h-4 w-4 text-blue-600"/>{new Date(selectedEvent.eventDate).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>}
+          </div>}
+          {selectedEvent?.description && <p className="text-xs leading-relaxed text-text-secondary sm:text-sm">{selectedEvent.description}</p>}
+        </section>
+      </div>
 
-          {/* WhatsApp Sent */}
-          <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all hover:border-emerald-500/40">
-            <div className="flex items-center justify-between text-text-secondary">
-              <span className="text-[11px] font-bold uppercase tracking-wider">
-                WhatsApp Sent
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                <FaWhatsapp className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-2">
-              <div className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
-                {metrics.sentCount}
-              </div>
-              <span className="text-[11px] font-medium text-text-secondary mt-1 block">
-                Follow-ups launched
-              </span>
-            </div>
-          </div>
-
-          {/* Sent Rate */}
-          <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all hover:border-purple-500/40">
-            <div className="flex items-center justify-between text-text-secondary">
-              <span className="text-[11px] font-bold uppercase tracking-wider">
-                Sent Rate
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-2">
-              <div className="text-2xl md:text-3xl font-black text-purple-600 dark:text-purple-400 tracking-tight">
-                {metrics.sentRate}%
-              </div>
-              <span className="text-[11px] font-medium text-text-secondary mt-1 block">
-                Dispatch conversion
-              </span>
-            </div>
-          </div>
-
-          {/* Pending Outreach */}
-          <div className="bg-bg-card border border-border-main rounded-2xl p-4 shadow-2xs flex flex-col justify-between transition-all hover:border-amber-500/40">
-            <div className="flex items-center justify-between text-text-secondary">
-              <span className="text-[11px] font-bold uppercase tracking-wider">
-                Pending Outreach
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-2">
-              <div className="text-2xl md:text-3xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
-                {metrics.pendingCount}
-              </div>
-              <span className="text-[11px] font-medium text-text-secondary mt-1 block">
-                Ready to send
-              </span>
-            </div>
-          </div>
-        </div>
+      {/* ── 4. Event Metrics ─────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Users className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">Total Captured</h3><p className="text-xs text-slate-600">Attendees</p></div><span className="text-2xl font-extrabold text-slate-900">{metrics.totalCaptured}</span></div>
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><FaWhatsapp className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">WhatsApp Sent</h3><p className="text-xs text-slate-600">Follow-ups launched</p></div><span className="text-2xl font-extrabold text-emerald-800">{metrics.sentCount}</span></div>
+        <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Send className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">Sent Rate</h3><p className="text-xs text-slate-600">Follow-up rate</p></div><span className="text-2xl font-extrabold text-blue-700">{metrics.sentRate}%</span></div>
+        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><Clock className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-slate-900">Pending Outreach</h3><p className="text-xs text-slate-600">Awaiting follow-up</p></div><span className="text-2xl font-extrabold text-amber-800">{metrics.pendingCount}</span></div>
       </div>
 
       {/* ── 4. Search, Filter & Attendees Directory ─────────────────────── */}
       <div className="bg-bg-card border border-border-main rounded-2xl shadow-xs overflow-hidden">
+        <div className="flex flex-col gap-1 px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
+          <h2 className="text-lg font-extrabold text-text-primary sm:text-xl">Attendees Directory ({contacts.length})</h2>
+          <p className="text-xs text-text-secondary sm:text-sm">Manage event attendees and send personalized WhatsApp follow-ups.</p>
+        </div>
         {/* Controls Toolbar */}
-        <div className="p-4 border-b border-border-main bg-bg-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border-main bg-bg-card px-4 py-3 sm:flex-row sm:items-center sm:px-5">
           {/* Search bar */}
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setCurrentPage(1); setSearchQuery(e.target.value); }}
               placeholder="Search by name, phone, company, or discussion..."
               className="w-full bg-bg-main border border-border-main text-text-primary text-xs md:text-sm rounded-xl pl-9 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-pilot-blue/40 focus:border-pilot-blue shadow-2xs"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+              onClick={() => { setCurrentPage(1); setSearchQuery(""); }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary cursor-pointer p-0.5"
                 aria-label="Clear search query"
               >
@@ -584,7 +487,7 @@ export default function EventDashboard() {
           <div className="flex items-center gap-1.5 self-start sm:self-auto overflow-x-auto text-xs font-bold">
             <button
               type="button"
-              onClick={() => setStatusFilter("all")}
+              onClick={() => { setCurrentPage(1); setStatusFilter("all"); }}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 statusFilter === "all"
                   ? "bg-pilot-blue text-white shadow-2xs"
@@ -595,7 +498,7 @@ export default function EventDashboard() {
             </button>
             <button
               type="button"
-              onClick={() => setStatusFilter("whatsapp_opened")}
+              onClick={() => { setCurrentPage(1); setStatusFilter("whatsapp_opened"); }}
               className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === "whatsapp_opened"
                   ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 shadow-2xs"
@@ -607,7 +510,7 @@ export default function EventDashboard() {
             </button>
             <button
               type="button"
-              onClick={() => setStatusFilter("pending")}
+              onClick={() => { setCurrentPage(1); setStatusFilter("pending"); }}
               className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === "pending"
                   ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/40 shadow-2xs"
@@ -655,20 +558,20 @@ export default function EventDashboard() {
           <>
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs md:text-sm">
+              <table className="w-full min-w-[1020px] border-collapse text-left text-xs md:text-sm">
                 <thead>
-                  <tr className="border-b border-border-main bg-bg-secondary/40 text-text-secondary font-bold uppercase tracking-wider text-[11px]">
-                    <th className="py-3.5 px-4">Attendee</th>
-                    <th className="py-3.5 px-4">Phone Number</th>
-                    <th className="py-3.5 px-4">AI Discussion Summary</th>
-                    <th className="py-3.5 px-4">WhatsApp Message</th>
-                    <th className="py-3.5 px-4">Captured By</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  <tr className="border-b border-border-main bg-blue-50 text-slate-800 font-bold text-[11px]">
+                    <th className="py-3 px-4">Attendee Name</th>
+                    <th className="py-3 px-4">Company / Designation</th>
+                    <th className="py-3 px-4">Phone</th>
+                    <th className="py-3 px-4">Captured By</th>
+                    <th className="py-3 px-4">Discussion Summary (Voice AI)</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Message Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-main/60">
-                  {filteredContacts.map((contact) => {
+                  {visibleContacts.map((contact) => {
                     const isSent =
                       contact.status === "whatsapp_opened" ||
                       contact.status === "completed";
@@ -678,37 +581,24 @@ export default function EventDashboard() {
                         key={contact._id}
                         className="hover:bg-bg-secondary/30 transition-colors group cursor-pointer"
                         onClick={() => {
-                          setActiveAttendee(contact);
-                          setShowAttendeeModal(true);
+                          openAttendeeDetails(contact);
                         }}
                       >
-                        {/* Attendee Name & Company */}
+                        {/* Attendee Name */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-2xs">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-xs font-bold uppercase text-blue-700">
                               {contact.name ? contact.name.slice(0, 2) : "??"}
                             </div>
-                            <div>
-                              <div className="font-bold text-text-primary text-xs md:text-sm">
+                            <div className="min-w-0">
+                              <div className="truncate font-bold text-text-primary text-xs md:text-sm">
                                 {contact.name || "Unknown Attendee"}
                               </div>
-                              {contact.companyName && (
-                                <div className="text-[11px] text-text-secondary flex items-center gap-1 mt-0.5">
-                                  <Building2 className="w-3 h-3 text-text-secondary/70 shrink-0" />
-                                  <span>{contact.companyName}</span>
-                                  {contact.designation && (
-                                    <span className="text-text-secondary/70"> • {contact.designation}</span>
-                                  )}
-                                </div>
-                              )}
-                              {!contact.companyName && contact.designation && (
-                                <div className="text-[11px] text-text-secondary flex items-center gap-1 mt-0.5">
-                                  <span>{contact.designation}</span>
-                                </div>
-                              )}
                             </div>
                           </div>
                         </td>
+
+                        <td className="py-3.5 px-4"><div className="max-w-[180px] truncate font-semibold text-text-primary">{contact.companyName || "—"}</div><div className="mt-0.5 max-w-[180px] truncate text-[11px] text-text-secondary">{contact.designation || "—"}</div></td>
 
                         {/* Phone Number */}
                         <td className="py-3.5 px-4 font-mono text-xs">
@@ -719,7 +609,7 @@ export default function EventDashboard() {
                               className="inline-flex items-center gap-1.5 text-text-primary hover:text-pilot-blue transition-colors font-semibold"
                               title={`Call ${contact.phone}`}
                             >
-                              <Phone className="w-3.5 h-3.5 text-pilot-blue shrink-0" />
+                              <FaWhatsapp className="h-4 w-4 shrink-0 text-emerald-600" />
                               <span>{contact.phone}</span>
                             </a>
                           ) : (
@@ -729,27 +619,6 @@ export default function EventDashboard() {
                           )}
                         </td>
 
-                        {/* AI Discussion Summary */}
-                        <td className="py-3.5 px-4 max-w-xs">
-                          <p className="line-clamp-2 text-text-secondary text-xs leading-relaxed">
-                            {contact.summary || (
-                              <span className="italic text-text-secondary/40">
-                                No discussion notes
-                              </span>
-                            )}
-                          </p>
-                        </td>
-
-                        {/* Tailored WhatsApp Message */}
-                        <td className="py-3.5 px-4 max-w-sm">
-                          <div className="bg-bg-main border border-border-main/70 rounded-xl p-2.5 text-xs text-text-primary/90 italic font-sans leading-relaxed shadow-2xs">
-                            <p className="line-clamp-2">
-                              "{contact.messageText || "No message generated"}"
-                            </p>
-                          </div>
-                        </td>
-
-                        {/* Captured By */}
                         <td className="py-3.5 px-4 text-xs">
                           <div className="font-bold text-text-primary">
                             {contact.capturedByName || "Sales Rep"}
@@ -768,6 +637,8 @@ export default function EventDashboard() {
                             </div>
                           )}
                         </td>
+
+                        <td className="max-w-[260px] py-3.5 px-4"><p className="line-clamp-2 text-xs leading-relaxed text-text-secondary">{contact.summary || <span className="italic text-text-secondary/50">No discussion summary</span>}</p></td>
 
                         {/* Status */}
                         <td className="py-3.5 px-4">
@@ -790,6 +661,7 @@ export default function EventDashboard() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center justify-end gap-1.5">
+                            <button type="button" onClick={() => openAttendeeDetails(contact)} title="View attendee details" aria-label={`View details for ${contact.name || "attendee"}`} className="rounded-lg border border-border-main bg-white p-2 text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><Eye className="h-4 w-4"/></button>
                             <button
                               type="button"
                               onClick={() =>
@@ -797,7 +669,7 @@ export default function EventDashboard() {
                               }
                               title="Copy personalized message"
                               aria-label="Copy personalized message"
-                              className="p-1.5 rounded-lg border border-border-main bg-bg-card text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+                              className="rounded-lg border border-border-main bg-white p-2 text-text-secondary transition-colors hover:bg-bg-secondary focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
                             >
                               {copiedId === contact._id ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -811,10 +683,9 @@ export default function EventDashboard() {
                               onClick={() => handleDirectWhatsApp(contact)}
                               title="Open WhatsApp Web & Send"
                               aria-label={`Open WhatsApp Web & Send message to ${contact.name || "attendee"}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:outline-none"
+                              className="inline-flex items-center justify-center rounded-lg bg-green-600 p-2 text-white transition-colors hover:bg-green-700 focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:outline-none"
                             >
                               <FaWhatsapp className="w-3.5 h-3.5" />
-                              <span>Send</span>
                             </button>
                           </div>
                         </td>
@@ -827,7 +698,7 @@ export default function EventDashboard() {
 
             {/* Mobile Card Directory View */}
             <div className="block md:hidden divide-y divide-border-main/60">
-              {filteredContacts.map((contact) => {
+              {visibleContacts.map((contact) => {
                 const isSent =
                   contact.status === "whatsapp_opened" ||
                   contact.status === "completed";
@@ -836,14 +707,13 @@ export default function EventDashboard() {
                   <div
                     key={contact._id}
                     onClick={() => {
-                      setActiveAttendee(contact);
-                      setShowAttendeeModal(true);
+                      openAttendeeDetails(contact);
                     }}
                     className="p-4 hover:bg-bg-secondary/30 transition-colors space-y-3 cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-2xs">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-2xs">
                           {contact.name ? contact.name.slice(0, 2) : "??"}
                         </div>
                         <div className="min-w-0">
@@ -942,6 +812,16 @@ export default function EventDashboard() {
                 );
               })}
             </div>
+            {filteredContacts.length > 0 && (
+              <div className="flex flex-col gap-3 border-t border-border-main px-4 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <span className="text-text-secondary">Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredContacts.length)} of {filteredContacts.length} attendees</span>
+                <nav aria-label="Attendee pages" className="flex items-center justify-end gap-1">
+                  <button type="button" disabled={currentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} aria-label="Previous page" className="rounded-lg border border-border-main bg-bg-card p-2 text-text-secondary hover:bg-bg-secondary disabled:opacity-40"><ChevronLeft className="h-4 w-4"/></button>
+                  {pageNumbers.map((page, index) => page === "…" ? <span key={`ellipsis-${index}`} className="px-1.5 text-text-secondary">…</span> : <button type="button" key={page} aria-current={currentPage === page ? "page" : undefined} onClick={() => setCurrentPage(page)} className={`min-w-8 rounded-lg border px-2.5 py-2 font-semibold ${currentPage === page ? "border-blue-600 bg-blue-600 text-white" : "border-border-main bg-bg-card text-text-primary hover:bg-bg-secondary"}`}>{page}</button>)}
+                  <button type="button" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} aria-label="Next page" className="rounded-lg border border-border-main bg-bg-card p-2 text-text-secondary hover:bg-bg-secondary disabled:opacity-40"><ChevronRight className="h-4 w-4"/></button>
+                </nav>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -949,20 +829,23 @@ export default function EventDashboard() {
       {/* ── 5. Attendee Detail Slide-Over Modal ───────────────────────────── */}
       {showAttendeeModal && activeAttendee && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex justify-start bg-black/45 backdrop-blur-[2px] animate-in fade-in duration-150"
           onClick={() => setShowAttendeeModal(false)}
         >
           <div
-            className="bg-bg-card border border-border-main rounded-2xl w-full max-w-lg shadow-2xl p-5 md:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attendee-drawer-title"
+            className="flex h-full max-h-[100dvh] w-full max-w-md animate-in slide-in-from-left duration-200 flex-col border-r border-border-main bg-bg-card shadow-2xl sm:m-3 sm:h-[calc(100dvh-24px)] sm:rounded-2xl sm:border"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3.5 border-b border-border-main">
+            <div className="flex items-center justify-between border-b border-border-main px-5 py-4 sm:px-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-2xs">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-2xs">
                   {activeAttendee.name ? activeAttendee.name.slice(0, 2) : "??"}
                 </div>
                 <div>
-                  <h3 className="font-bold text-text-primary text-base">
+                  <h3 id="attendee-drawer-title" className="font-bold text-text-primary text-base">
                     {activeAttendee.name || "Unknown Attendee"}
                   </h3>
                   <p className="text-xs text-text-secondary">
@@ -974,99 +857,41 @@ export default function EventDashboard() {
               <button
                 type="button"
                 onClick={() => setShowAttendeeModal(false)}
-                aria-label="Close modal"
+                aria-label="Close attendee details"
                 className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="space-y-3.5 text-xs md:text-sm">
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-bg-main border border-border-main">
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-pilot-blue" />
-                  <span className="font-mono font-bold text-text-primary">
-                    {activeAttendee.phone || "No phone provided"}
-                  </span>
-                </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                    activeAttendee.status === "whatsapp_opened" ||
-                    activeAttendee.status === "completed"
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
-                  }`}
-                >
-                  {activeAttendee.status === "whatsapp_opened" ||
-                  activeAttendee.status === "completed"
-                    ? "WhatsApp Sent"
-                    : "Pending"}
-                </span>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-text-secondary block mb-1.5">
-                  Discussion Summary (AI Analyzed):
-                </label>
-                <div className="p-3.5 rounded-xl bg-bg-main border border-border-main text-text-primary leading-relaxed">
-                  {activeAttendee.summary || "No notes available."}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-text-secondary">
-                    Generated WhatsApp Message:
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopyMessage(
-                        activeAttendee.messageText,
-                        "modal-attendee"
-                      )
-                    }
-                    className="flex items-center gap-1 text-xs text-pilot-blue font-bold hover:underline cursor-pointer"
-                  >
-                    {copiedId === "modal-attendee" ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        <span>Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy Message</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div className="p-3.5 rounded-xl bg-bg-main border border-border-main whitespace-pre-wrap font-sans text-text-primary text-xs md:text-sm leading-relaxed">
-                  {activeAttendee.messageText || "No message text."}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs text-text-secondary pt-2 border-t border-border-main">
-                <div>
-                  <span className="font-bold block text-text-primary">
-                    Captured By:
-                  </span>
-                  <span>{activeAttendee.capturedByName || "Sales Rep"}</span>
-                </div>
-                <div>
-                  <span className="font-bold block text-text-primary">
-                    Captured Time:
-                  </span>
-                  <span>
-                    {activeAttendee.createdAt
-                      ? new Date(activeAttendee.createdAt).toLocaleString()
-                      : "N/A"}
-                  </span>
-                </div>
-              </div>
+            <div role="tablist" aria-label="Attendee detail sections" className="mx-5 flex border-b border-border-main sm:mx-6">
+              {[{ id: "overview", label: "Overview" }, { id: "contact", label: "Contact Details" }].map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={attendeeDrawerTab === tab.id} onClick={() => setAttendeeDrawerTab(tab.id)} className={`min-h-11 border-b-2 px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${attendeeDrawerTab === tab.id ? "border-blue-600 text-blue-700" : "border-transparent text-text-secondary hover:text-text-primary"}`}>{tab.label}</button>)}
             </div>
 
-            <div className="pt-3.5 border-t border-border-main flex items-center justify-end gap-2.5">
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs md:text-sm sm:px-6">
+              {attendeeDrawerTab === "overview" ? (
+                <>
+                  <section className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                    <h4 className="mb-2 flex items-center gap-2 font-bold text-text-primary"><Mic className="h-4 w-4 text-blue-700"/>Voice AI Capture — Discussion Summary</h4>
+                    <p className="leading-relaxed text-text-secondary">{activeAttendee.summary || "No discussion summary available."}</p>
+                  </section>
+                  <section className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2"><h4 className="flex items-center gap-2 font-bold text-text-primary"><FaWhatsapp className="h-4 w-4 text-emerald-600"/>Personalized WhatsApp Follow-up</h4><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${activeAttendee.status === "whatsapp_opened" || activeAttendee.status === "completed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{activeAttendee.status === "whatsapp_opened" || activeAttendee.status === "completed" ? "Sent" : "Pending"}</span></div>
+                    <div className="whitespace-pre-wrap rounded-lg border border-border-main bg-bg-card p-3 leading-relaxed text-text-primary">{activeAttendee.messageText || "No message text available."}</div>
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                      <button type="button" onClick={() => handleCopyMessage(activeAttendee.messageText, "modal-attendee")} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-border-main bg-bg-card px-3 py-2.5 text-xs font-bold text-text-primary hover:bg-bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">{copiedId === "modal-attendee" ? <Check className="h-4 w-4 text-emerald-600"/> : <Copy className="h-4 w-4"/>}{copiedId === "modal-attendee" ? "Copied" : "Copy Message"}</button>
+                      <button type="button" onClick={() => handleDirectWhatsApp(activeAttendee)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"><FaWhatsapp className="h-4 w-4"/>Open WhatsApp</button>
+                    </div>
+                    <p className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-blue-900">WhatsApp opens with the message filled in. The status updates when you launch the message.</p>
+                  </section>
+                </>
+              ) : (
+                <section className="divide-y divide-border-main rounded-xl border border-border-main bg-bg-card px-4">
+                  {[["Phone", activeAttendee.phone], ["Company", activeAttendee.companyName], ["Designation", activeAttendee.designation], ["Captured by", activeAttendee.capturedByName], ["Captured time", activeAttendee.createdAt ? new Date(activeAttendee.createdAt).toLocaleString() : null]].map(([label, value]) => <div key={label} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"><span className="font-semibold text-text-secondary">{label}</span><span className="break-all font-medium text-text-primary">{value || "Not provided"}</span></div>)}
+                </section>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-border-main px-5 py-4 sm:px-6">
               <button
                 type="button"
                 onClick={() => setShowAttendeeModal(false)}
@@ -1094,7 +919,10 @@ export default function EventDashboard() {
           onClick={() => setShowCreateEventModal(false)}
         >
           <div
-            className="bg-bg-card border border-border-main rounded-2xl w-full max-w-md shadow-2xl p-5 md:p-6 space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-event-title"
+            className="bg-bg-card border border-border-main rounded-2xl w-full max-w-xl shadow-2xl p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3.5 border-b border-border-main">
@@ -1102,7 +930,7 @@ export default function EventDashboard() {
                 <div className="w-9 h-9 rounded-xl bg-pilot-blue/10 border border-pilot-blue/20 text-pilot-blue flex items-center justify-center">
                   <Calendar className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-text-primary text-base">
+                <h3 id="create-event-title" className="font-bold text-text-primary text-base">
                   Create New Event
                 </h3>
               </div>
@@ -1213,7 +1041,7 @@ export default function EventDashboard() {
           >
             <div className="flex items-center justify-between pb-3.5 border-b border-border-main">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                   <Edit className="w-4 h-4" />
                 </div>
                 <h3 className="font-bold text-text-primary text-base">

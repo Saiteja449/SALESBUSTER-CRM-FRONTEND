@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
-import ThemeToggle from "./ThemeToggle.jsx";
 import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
 import crmLogo from "../assets/images/Logo.png";
 import SubscriptionCheckoutFlow from "./payment/SubscriptionCheckoutFlow.jsx";
@@ -79,12 +78,12 @@ export default function AccountSuspended() {
   } else if (isInactive && !isSuspended) {
     config = {
       badge: "Workspace Setup Pending",
-      badgeColor: "bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800",
-      dotColor: "bg-purple-600 dark:bg-purple-400",
+      badgeColor: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800",
+      dotColor: "bg-blue-600 dark:bg-blue-400",
       title: "Workspace Activation Pending",
       description: `The workspace for ${orgName} is currently awaiting activation. Please reach out to your administrator or our support team to complete onboarding and activate full access.`,
       statusLabel: "Setup Pending",
-      statusColor: "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/60 dark:text-purple-200 dark:border-purple-700",
+      statusColor: "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700",
       actionNotice: "Please contact your team administrator or support representative to complete activation.",
     };
   }
@@ -119,11 +118,6 @@ export default function AccountSuspended() {
       {/* Soft ambient brand glows */}
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Top Bar for Theme Toggle */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
-        <ThemeToggle />
-      </div>
 
       {/* Main Card Container */}
       {showRenewal ? (
@@ -200,7 +194,7 @@ export default function AccountSuspended() {
               <button
                 type="button"
                 onClick={() => setShowRenewal(true)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>Choose a Plan</span>
@@ -266,7 +260,7 @@ export default function AccountSuspended() {
           <button
             type="button"
             onClick={() => setShowRenewal(true)}
-            className="mb-6 rounded-xl bg-teal-700 hover:bg-teal-800 px-6 py-3 font-bold text-white transition-colors cursor-pointer"
+            className="mb-6 rounded-xl bg-blue-700 hover:bg-blue-800 px-6 py-3 font-bold text-white transition-colors cursor-pointer"
           >
             Choose quarterly or yearly plan
           </button>
@@ -308,7 +302,7 @@ export default function AccountSuspended() {
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center gap-3 shadow-xs">
-            <div className="p-2 rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300 shrink-0">
+            <div className="p-2 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 shrink-0">
               <Headphones className="w-4 h-4" />
             </div>
             <div>
@@ -395,7 +389,7 @@ export default function AccountSuspended() {
             type="button"
             onClick={handleCheckStatus}
             disabled={checking}
-            className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[#28a0a4] hover:bg-[#1e8b90] text-white shadow-md shadow-[#28a0a4]/20 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+            className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-md shadow-[#2563EB]/20 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${checking ? "animate-spin" : ""}`} />
             {checking ? "Checking Status..." : "Recheck Status"}
@@ -410,7 +404,7 @@ export default function AccountSuspended() {
                   `Workspace Assistance & Reactivation Session for ${orgName}`
                 )
               }
-              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-md shadow-purple-600/20 active:scale-[0.98] transition-all cursor-pointer"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
             >
               <Calendar className="w-4 h-4" />
               <span>Book Meeting (Calendly)</span>
@@ -422,7 +416,7 @@ export default function AccountSuspended() {
             href={supportEmailHref}
             className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
           >
-            <Headphones className="w-4 h-4 text-[#28a0a4]" />
+            <Headphones className="w-4 h-4 text-[#2563EB]" />
             <span>Email Support</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
           </a>
@@ -452,7 +446,7 @@ export default function AccountSuspended() {
                       `Workspace Assistance & Reactivation Session for ${orgName}`
                     )
                   }
-                  className="font-semibold text-purple-600 dark:text-purple-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   Schedule 1-on-1 Call
@@ -462,7 +456,7 @@ export default function AccountSuspended() {
             )}
             <a
               href={supportEmailHref}
-              className="font-semibold text-[#28a0a4] hover:underline inline-flex items-center gap-1"
+              className="font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-1"
             >
               Contact Support
             </a>

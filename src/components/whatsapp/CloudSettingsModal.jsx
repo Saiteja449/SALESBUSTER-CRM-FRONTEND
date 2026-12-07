@@ -143,7 +143,7 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
             type="button"
             onClick={onClose}
             aria-label="Close settings modal"
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:ring-2 focus:ring-purple-500 outline-none"
+            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:ring-2 focus:ring-blue-500 outline-none"
           >
             <X className="w-5 h-5" />
           </button>
@@ -200,7 +200,7 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
                     type="button"
                     onClick={() => fetchStatus(true)}
                     disabled={testingConnection}
-                    className="text-xs px-2.5 py-1 rounded-lg border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-1 transition-colors"
+                    className="text-xs px-2.5 py-1 rounded-lg border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-700/10 flex items-center gap-1 transition-colors"
                   >
                     <RefreshCw className={`w-3 h-3 ${testingConnection ? "animate-spin" : ""}`} />
                     <span>Test Connection</span>
@@ -246,7 +246,7 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
               </div>
             </div>
           ) : (
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-purple-500/5 to-transparent border border-emerald-500/30 space-y-4">
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-blue-500/5 to-transparent border border-emerald-500/30 space-y-4">
               <div className="flex items-start gap-3.5">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                   <Smartphone className="w-5 h-5" />
@@ -299,7 +299,7 @@ export default function CloudSettingsModal({ isOpen, onClose, onUpdated }) {
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2.5 py-1 rounded-lg shrink-0">
+                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg shrink-0">
                   {statusData.messagesPerSecond || 5} msg/s
                 </span>
               </div>

@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { RefreshCw, CheckCircle2, LogOut, Settings2, ArrowLeftRight } from "lucide-react";
 import { BACKEND_URL } from "../../utils/constants";
 import { useAuth } from "../../context/AuthContext";
 import InstagramAutomationModal from "./InstagramAutomationModal";
 import InstagramAccountSelectModal from "./InstagramAccountSelectModal";
+import ConnectionFlowModal from "../ConnectionFlowModal";
 
 const Instagram = ({ className = "w-4 h-4" }) => (
   <svg
@@ -53,6 +54,11 @@ export default function InstagramConnectButton({
   const [availableAccounts, setAvailableAccounts] = useState([]);
   const [capturedAccessToken, setCapturedAccessToken] = useState("");
   const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
+  const [isFlowOpen, setIsFlowOpen] = useState(false);
+  const [flowPhase, setFlowPhase] = useState("progress");
+  const [flowError, setFlowError] = useState("");
+  const [pendingTargetId, setPendingTargetId] = useState(null);
+  const flowCancelledRef = useRef(false);
 
   const metaAppId = import.meta.env.VITE_META_APP_ID || "";
 
@@ -112,6 +118,12 @@ export default function InstagramConnectButton({
 
   // 2. Complete onboarding with a chosen account
   const completeOnboardingWithTarget = async (userAccessToken, targetInstagramId = null) => {
+    if (isLoading) return;
+    setCapturedAccessToken(userAccessToken);
+    setPendingTargetId(targetInstagramId);
+    setFlowPhase("progress");
+    setFlowError("");
+    setIsFlowOpen(true);
     setIsLoading(true);
     try {
       const token = getAuthToken();
@@ -131,6 +143,7 @@ export default function InstagramConnectButton({
         setCapturedAccessToken(userAccessToken);
         setAvailableAccounts(res.data.availableAccounts);
         setIsSelectModalOpen(true);
+        setIsFlowOpen(false);
         setIsLoading(false);
         return;
       }
@@ -138,17 +151,17 @@ export default function InstagramConnectButton({
       if (res.data?.success) {
         setIsSelectModalOpen(false);
         setAccount(res.data.account);
+        setFlowPhase("success");
         try {
           localStorage.setItem("salesbuster_instagram_account", JSON.stringify(res.data.account));
         } catch {}
         if (onConnected) onConnected(res.data.account);
+      } else {
+        throw new Error(res.data?.message || "Instagram account connection was not confirmed by the server.");
       }
     } catch (onboardErr) {
-      alert(
-        onboardErr.response?.data?.message ||
-          onboardErr.message ||
-          "Failed to connect Instagram account."
-      );
+      setFlowError(onboardErr.response?.data?.message || onboardErr.message || "Failed to connect Instagram account.");
+      setFlowPhase("error");
     } finally {
       setIsLoading(false);
     }
@@ -156,6 +169,7 @@ export default function InstagramConnectButton({
 
   // 3. Launch Meta Facebook Login for Instagram (supports forceReauth to switch accounts)
   const handleConnectInstagram = async (forceReauth = false) => {
+    if (isLoading) return;
     if (disabledReason && !account) {
       return;
     }
@@ -186,18 +200,27 @@ export default function InstagramConnectButton({
     }
 
     setIsLoading(true);
+    flowCancelledRef.current = false;
+    setFlowPhase("authorization");
+    setFlowError("");
+    setIsFlowOpen(true);
+    setCapturedAccessToken("");
+    setPendingTargetId(null);
 
     if (forceReauth) {
       // Clear previous cached session before opening login dialog
       await clearFacebookSession();
     }
+    if (flowCancelledRef.current) return;
 
     const handleAuthResponse = (response) => {
+      if (flowCancelledRef.current) return;
       if (response?.authResponse?.accessToken) {
         const userAccessToken = response.authResponse.accessToken;
         completeOnboardingWithTarget(userAccessToken, null);
       } else {
         setIsLoading(false);
+        setIsFlowOpen(false);
       }
     };
 
@@ -217,7 +240,16 @@ export default function InstagramConnectButton({
     } catch (fbErr) {
       console.error("[MetaSDK Login Error]", fbErr);
       setIsLoading(false);
-      alert("Could not open Meta Login popup. Please ensure popups are allowed in your browser.");
+      setFlowError("Could not open the Meta sign-in window. Allow popups for this site, then try again.");
+      setFlowPhase("error");
+    }
+  };
+
+  const retryConnection = () => {
+    if (capturedAccessToken) {
+      completeOnboardingWithTarget(capturedAccessToken, pendingTargetId);
+    } else {
+      handleConnectInstagram(false);
     }
   };
 
@@ -271,12 +303,12 @@ export default function InstagramConnectButton({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setIsRulesModalOpen(true)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-pink-500/10 to-purple-500/10 hover:from-pink-500/20 hover:to-purple-500/20 text-pink-400 border border-pink-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
+            className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-500/10 to-blue-500/10 hover:from-blue-500/20 hover:to-blue-500/20 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
             title="Configure Instagram Auto DM & Comment Rules"
           >
-            <Instagram className="w-3.5 h-3.5 text-pink-400" />
+            <Instagram className="w-3.5 h-3.5 text-blue-400" />
             <span>@{account.username}</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-pink-400" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
           </button>
 
           <button
@@ -291,7 +323,7 @@ export default function InstagramConnectButton({
           <button
             onClick={handleSwitchAccount}
             disabled={isLoading}
-            className="p-1.5 bg-slate-800 hover:bg-purple-500/10 text-slate-300 hover:text-purple-400 border border-slate-700 hover:border-purple-500/30 rounded-xl text-xs transition cursor-pointer"
+            className="p-1.5 bg-slate-800 hover:bg-blue-500/10 text-slate-300 hover:text-blue-400 border border-slate-700 hover:border-blue-500/30 rounded-xl text-xs transition cursor-pointer"
             title="Switch / Change Instagram Account"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -319,7 +351,20 @@ export default function InstagramConnectButton({
           onClose={() => setIsSelectModalOpen(false)}
           accounts={availableAccounts}
           isLoading={isLoading}
-          onSelectAccount={(acc) => completeOnboardingWithTarget(capturedAccessToken, acc.instagramId)}
+          onSelectAccount={(acc) => { setIsSelectModalOpen(false); completeOnboardingWithTarget(capturedAccessToken, acc.instagramId); }}
+        />
+        <ConnectionFlowModal
+          channel="instagram"
+          isOpen={isFlowOpen}
+          phase={flowPhase}
+          currentStep={1}
+          account={account}
+          error={flowError}
+          onClose={() => {
+            if (flowPhase === "authorization") { flowCancelledRef.current = true; setIsLoading(false); }
+            setIsFlowOpen(false);
+          }}
+          onRetry={retryConnection}
         />
       </>
     );
@@ -332,7 +377,7 @@ export default function InstagramConnectButton({
           onClick={() => handleConnectInstagram(false)}
           disabled={isLoading || Boolean(disabledReason)}
           title={disabledReason || "Connect Instagram"}
-          className="flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition shadow-md shadow-pink-950/20 cursor-pointer"
+          className="flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition shadow-md shadow-blue-950/20 cursor-pointer"
         >
           {isLoading ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -358,7 +403,20 @@ export default function InstagramConnectButton({
         onClose={() => setIsSelectModalOpen(false)}
         accounts={availableAccounts}
         isLoading={isLoading}
-        onSelectAccount={(acc) => completeOnboardingWithTarget(capturedAccessToken, acc.instagramId)}
+        onSelectAccount={(acc) => { setIsSelectModalOpen(false); completeOnboardingWithTarget(capturedAccessToken, acc.instagramId); }}
+      />
+      <ConnectionFlowModal
+        channel="instagram"
+        isOpen={isFlowOpen}
+        phase={flowPhase}
+        currentStep={1}
+        account={account}
+        error={flowError}
+        onClose={() => {
+          if (flowPhase === "authorization") { flowCancelledRef.current = true; setIsLoading(false); }
+          setIsFlowOpen(false);
+        }}
+        onRetry={retryConnection}
       />
     </>
   );

@@ -9,9 +9,9 @@ export default function InsightCard({
     <button
       type="button"
       onClick={onClick}
-      className="p-3.5 rounded-2xl bg-bg-card hover:bg-bg-secondary/40 border border-border-main hover:border-purple-500/40 transition-all text-left flex items-start gap-3.5 group cursor-pointer shadow-2xs hover:shadow-xs active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+      className="p-3.5 rounded-2xl bg-bg-card hover:bg-bg-secondary/40 border border-border-main hover:border-blue-500/40 transition-all text-left flex items-start gap-3.5 group cursor-pointer shadow-2xs hover:shadow-xs active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
     >
-      <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0 group-hover:scale-105 group-hover:bg-purple-600 group-hover:text-white transition-all">
+      <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all">
         <Icon className="w-4 h-4" />
       </div>
       <div className="min-w-0 flex-1">

@@ -74,7 +74,7 @@ export default function TableExportActions({ headers = [], rows = [], tableName 
       <button
         type="button"
         onClick={handleCopyTable}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500"
         title="Copy table to clipboard (TSV format for Excel/Sheets)"
         aria-label="Copy table data"
       >
@@ -94,7 +94,7 @@ export default function TableExportActions({ headers = [], rows = [], tableName 
       <button
         type="button"
         onClick={handleDownloadCSV}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-purple-500"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-blue-500"
         title="Download table as CSV file"
         aria-label="Download CSV"
       >
@@ -106,7 +106,7 @@ export default function TableExportActions({ headers = [], rows = [], tableName 
         type="button"
         onClick={handleDownloadXLSX}
         disabled={isExporting}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 focus-visible:ring-1 focus-visible:ring-purple-500"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-bg-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 focus-visible:ring-1 focus-visible:ring-blue-500"
         title="Download table as Excel spreadsheet (XLSX)"
         aria-label="Download Excel XLSX"
       >

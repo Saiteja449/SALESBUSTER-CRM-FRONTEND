@@ -264,9 +264,9 @@ async function submitLeadToCRM(formData) {
   }'`;
 
   return (
-    <div className="space-y-8 animate-fadeIn">
+    <div className="space-y-5 animate-fadeIn">
       {/* ── HEADER BANNER ──────────────────────────────────────────────── */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-pilot-blue/15 via-indigo-600/10 to-bg-card border border-pilot-blue/30 shadow-sm relative overflow-hidden">
+      <div className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/80 p-5 shadow-sm sm:p-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
@@ -278,21 +278,21 @@ async function submitLeadToCRM(formData) {
                 REST APIs & Webhooks
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
-              Website Lead Capture & Status Update Webhook
+            <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              Website &amp; Webhook Integrations
             </h2>
-            <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
               Connect external contact forms to automatically capture incoming leads in your CRM, and use our secured status webhook to update lead stages directly using the customer's phone number.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-start">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 xl:gap-5">
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {/* SECTION 1: WEBSITE LEAD CAPTURE                                   */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
-        <div className="bg-bg-card border border-border-main rounded-3xl p-6 sm:p-7 space-y-6 shadow-xs flex flex-col justify-between">
+        <div className="flex flex-col justify-between space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -367,7 +367,7 @@ async function submitLeadToCRM(formData) {
 
               <div className="p-3 rounded-2xl bg-bg-secondary/60 border border-border-main/70 space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                  <Send size={13} className="text-purple-500 shrink-0" />
+                  <Send size={13} className="text-blue-500 shrink-0" />
                   <span>WhatsApp Greeting</span>
                 </div>
                 <p className="text-[10px] text-text-secondary leading-normal">
@@ -546,11 +546,11 @@ async function submitLeadToCRM(formData) {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {/* SECTION 2: LEAD STATUS UPDATE WEBHOOK                              */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
-        <div className="bg-bg-card border border-border-main rounded-3xl p-6 sm:p-7 space-y-6 shadow-xs flex flex-col justify-between">
+        <div className="flex flex-col justify-between space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+                <div className="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20">
                   <ShieldCheck size={20} />
                 </div>
                 <div>
@@ -562,7 +562,7 @@ async function submitLeadToCRM(formData) {
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0">
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
                 Phone Number Lookup
               </span>
             </div>
@@ -581,7 +581,7 @@ async function submitLeadToCRM(formData) {
                 Webhook Endpoint (POST)
               </label>
               <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-bg-secondary border border-border-main">
-                <span className="px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-600 dark:text-purple-400 font-mono text-[10px] font-black uppercase">
+                <span className="px-2 py-0.5 rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400 font-mono text-[10px] font-black uppercase">
                   POST
                 </span>
                 <input
@@ -622,7 +622,7 @@ async function submitLeadToCRM(formData) {
                 </button>
               </div>
               <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-bg-secondary border border-border-main">
-                <Key size={14} className="text-purple-500 shrink-0" />
+                <Key size={14} className="text-blue-500 shrink-0" />
                 <input
                   type={showSecret ? "text" : "password"}
                   readOnly
@@ -703,7 +703,7 @@ async function submitLeadToCRM(formData) {
           {/* Interactive Live Tester: Status Update Webhook */}
           <div className="pt-4 border-t border-border-main/70 space-y-3">
             <div className="flex items-center gap-2">
-              <ShieldCheck size={14} className="text-purple-500" />
+              <ShieldCheck size={14} className="text-blue-500" />
               <h4 className="text-xs font-black text-text-primary uppercase tracking-wide">
                 Live Tester: Test Status Update by Phone
               </h4>
@@ -718,14 +718,14 @@ async function submitLeadToCRM(formData) {
                     placeholder="Customer Phone (e.g. 9876543210) *"
                     value={webhookTest.phone}
                     onChange={(e) => setWebhookTest({ ...webhookTest, phone: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-purple-500"
+                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
                   <select
                     value={webhookTest.status}
                     onChange={(e) => setWebhookTest({ ...webhookTest, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-purple-500 cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 cursor-pointer"
                   >
                     {VALID_STATUSES.map((st) => (
                       <option key={st} value={st}>
@@ -743,7 +743,7 @@ async function submitLeadToCRM(formData) {
                 <button
                   type="submit"
                   disabled={webhookTesting}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   {webhookTesting ? (
                     <RefreshCw size={13} className="animate-spin" />
@@ -781,10 +781,10 @@ async function submitLeadToCRM(formData) {
       </div>
 
       {/* CARD 3: SEND WHATSAPP DOCUMENT (PDF/WORD DOCX) WITH TEXT */}
-      <div className="rounded-3xl border border-border-main bg-bg-card p-6 shadow-sm space-y-6">
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
               <FileText size={20} />
             </div>
             <div>
@@ -792,7 +792,7 @@ async function submitLeadToCRM(formData) {
                 <h3 className="text-base font-black text-text-primary">
                   Send WhatsApp Document with Text (PDF / Word)
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                   Document API
                 </span>
               </div>
@@ -841,19 +841,19 @@ async function submitLeadToCRM(formData) {
             </h4>
             <div className="rounded-2xl border border-border-main bg-bg-secondary/40 p-3.5 space-y-2 text-xs">
               <div className="flex items-start justify-between pb-2 border-b border-border-main/50">
-                <span className="font-mono font-bold text-teal-600 dark:text-teal-400">phone</span>
+                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">phone</span>
                 <span className="text-text-secondary text-[11px]">Required • Recipient phone number (e.g. 9876543210)</span>
               </div>
               <div className="flex items-start justify-between pb-2 border-b border-border-main/50">
-                <span className="font-mono font-bold text-teal-600 dark:text-teal-400">file</span>
+                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">file</span>
                 <span className="text-text-secondary text-[11px]">Required • .pdf, .docx, or .doc file (max 25 MB)</span>
               </div>
               <div className="flex items-start justify-between pb-2 border-b border-border-main/50">
-                <span className="font-mono font-bold text-teal-600 dark:text-teal-400">caption / text</span>
+                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">caption / text</span>
                 <span className="text-text-secondary text-[11px]">Optional • Accompanying message text/caption</span>
               </div>
               <div className="flex items-start justify-between">
-                <span className="font-mono font-bold text-teal-600 dark:text-teal-400">Headers</span>
+                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">Headers</span>
                 <span className="text-text-secondary text-[11px]">x-webhook-secret: &lt;your_key&gt; or Bearer token</span>
               </div>
             </div>
@@ -868,7 +868,7 @@ async function submitLeadToCRM(formData) {
                   onClick={() => setActiveDocCodeTab("curl")}
                   className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                     activeDocCodeTab === "curl"
-                      ? "bg-bg-card text-teal-600 dark:text-teal-400 shadow-xs"
+                      ? "bg-bg-card text-blue-600 dark:text-blue-400 shadow-xs"
                       : "text-text-secondary hover:text-text-primary"
                   }`}
                 >
@@ -879,7 +879,7 @@ async function submitLeadToCRM(formData) {
                   onClick={() => setActiveDocCodeTab("js")}
                   className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                     activeDocCodeTab === "js"
-                      ? "bg-bg-card text-teal-600 dark:text-teal-400 shadow-xs"
+                      ? "bg-bg-card text-blue-600 dark:text-blue-400 shadow-xs"
                       : "text-text-secondary hover:text-text-primary"
                   }`}
                 >
@@ -899,7 +899,7 @@ async function submitLeadToCRM(formData) {
                     activeDocCodeTab === "curl" ? setCopiedDocCurl : setCopiedDocJs
                   );
                 }}
-                className="text-[10px] font-bold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer flex items-center gap-1"
+                className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer flex items-center gap-1"
               >
                 {(activeDocCodeTab === "curl" ? copiedDocCurl : copiedDocJs) ? (
                   <>
@@ -928,7 +928,7 @@ async function submitLeadToCRM(formData) {
         {/* Interactive Live Tester: Send Document */}
         <div className="pt-4 border-t border-border-main/70 space-y-3">
           <div className="flex items-center gap-2">
-            <Send size={14} className="text-teal-500" />
+            <Send size={14} className="text-blue-500" />
             <h4 className="text-xs font-black text-text-primary uppercase tracking-wide">
               Live Tester: Send WhatsApp Document by Phone
             </h4>
@@ -996,7 +996,7 @@ async function submitLeadToCRM(formData) {
                   placeholder="Recipient Phone (e.g. 9876543210) *"
                   value={docTest.phone}
                   onChange={(e) => setDocTest({ ...docTest, phone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-teal-500"
+                  className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500"
                 />
               </div>
               <div>
@@ -1005,7 +1005,7 @@ async function submitLeadToCRM(formData) {
                   required
                   accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
                   onChange={(e) => setDocTest({ ...docTest, file: e.target.files[0] || null })}
-                  className="w-full px-2 py-1.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-teal-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-teal-500/10 file:text-teal-600 dark:file:text-teal-400 cursor-pointer"
+                  className="w-full px-2 py-1.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-500/10 file:text-blue-600 dark:file:text-blue-400 cursor-pointer"
                 />
               </div>
             </div>
@@ -1016,7 +1016,7 @@ async function submitLeadToCRM(formData) {
                 placeholder="Accompanying message text / caption (e.g. Here is our brochure and quote) *"
                 value={docTest.caption}
                 onChange={(e) => setDocTest({ ...docTest, caption: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-teal-500 resize-none"
+                className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 resize-none"
               />
             </div>
 
@@ -1028,7 +1028,7 @@ async function submitLeadToCRM(formData) {
               <button
                 type="submit"
                 disabled={docTesting}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
               >
                 {docTesting ? (
                   <RefreshCw size={13} className="animate-spin" />

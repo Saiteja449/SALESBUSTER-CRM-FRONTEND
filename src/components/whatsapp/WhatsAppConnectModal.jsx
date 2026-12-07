@@ -178,8 +178,8 @@ export default function WhatsAppConnectModal({
       case "connecting":
       case "pairing":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 shadow-xs">
-            <RefreshCw className="w-3 h-3 animate-spin text-sky-500" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-xs">
+            <RefreshCw className="w-3 h-3 animate-spin text-blue-500" />
             Connecting...
           </span>
         );
@@ -217,7 +217,7 @@ export default function WhatsAppConnectModal({
     };
 
     return (
-      <div className="w-full bg-slate-100/80 dark:bg-slate-800/50 rounded-xl p-2 px-3 mb-3 border border-slate-200/60 dark:border-purple-800/20">
+      <div className="w-full bg-slate-100/80 dark:bg-slate-800/50 rounded-xl p-2 px-3 mb-3 border border-slate-200/60 dark:border-blue-800/20">
         <div className="flex items-center justify-between text-[11px] font-semibold">
           {steps.map((st, idx) => {
             const state = getStepState(st.id);
@@ -226,9 +226,9 @@ export default function WhatsAppConnectModal({
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     state === "complete"
-                      ? "bg-emerald-500 text-white"
+                      ? "bg-emerald-600 text-white"
                       : state === "active"
-                        ? "bg-purple-600 text-white animate-pulse"
+                        ? "bg-blue-600 text-white animate-pulse"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
                   }`}
                 >
@@ -239,7 +239,7 @@ export default function WhatsAppConnectModal({
                     state === "complete"
                       ? "text-emerald-700 dark:text-emerald-400"
                       : state === "active"
-                        ? "text-purple-700 dark:text-purple-300 font-bold"
+                        ? "text-blue-700 dark:text-blue-300 font-bold"
                         : "text-slate-400 dark:text-slate-500"
                   } hidden sm:inline`}
                 >
@@ -283,16 +283,16 @@ export default function WhatsAppConnectModal({
           : "disconnected";
 
     return (
-      <div className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-purple-800/30 bg-slate-50/50 dark:bg-white/[0.02] p-4 sm:p-5 transition-all">
+      <div className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-blue-800/30 bg-slate-50/50 dark:bg-white/[0.02] p-4 sm:p-5 transition-all">
         {/* Card Header */}
-        <div className="pb-3 mb-3 border-b border-slate-200/80 dark:border-purple-800/20">
+        <div className="pb-3 mb-3 border-b border-slate-200/80 dark:border-blue-800/20">
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-2.5">
               <div
                 className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold shrink-0 ${
                   isConnected
                     ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                    : "bg-purple-500/15 text-purple-600 dark:text-purple-400"
+                    : "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                 }`}
               >
                 <Smartphone className="w-5 h-5" />
@@ -301,7 +301,7 @@ export default function WhatsAppConnectModal({
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
                   {title}
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-purple-300/70">
+                <p className="text-[11px] text-slate-500 dark:text-blue-300/70">
                   {isRepMode
                     ? "Direct customer chat channel for your assigned leads"
                     : isPrimary
@@ -335,11 +335,11 @@ export default function WhatsAppConnectModal({
                 {session.connectedName ||
                   (isRepMode ? "My WhatsApp" : `Line ${deviceNum}`)}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-purple-300/80 mb-2">
+              <p className="text-xs text-slate-500 dark:text-blue-300/80 mb-2">
                 WhatsApp Account Active &amp; Synced
               </p>
               {session.connectedPhone && (
-                <div className="flex items-center gap-2 mt-1 mb-3 bg-white dark:bg-slate-900/90 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-purple-800/30 shadow-xs">
+                <div className="flex items-center gap-2 mt-1 mb-3 bg-white dark:bg-slate-900/90 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-blue-800/30 shadow-xs">
                   <span className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100">
                     {formatPhoneNumber(session.connectedPhone)}
                   </span>
@@ -439,7 +439,7 @@ export default function WhatsAppConnectModal({
                         }));
                         onConnect && onConnect(session.sessionId, deviceNum);
                       }}
-                      className="text-xs px-3 py-1 bg-purple-600 text-white rounded-lg font-bold hover:bg-purple-700 cursor-pointer"
+                      className="text-xs px-3 py-1 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 cursor-pointer"
                     >
                       Retry QR
                     </button>
@@ -473,7 +473,7 @@ export default function WhatsAppConnectModal({
                     onClick={() => onConnect && onConnect(session.sessionId, deviceNum)}
                     disabled={isLoading}
                     title="Request a fresh QR code"
-                    className="text-purple-600 hover:text-purple-800 font-bold flex items-center gap-1 hover:underline cursor-pointer disabled:opacity-50"
+                    className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 hover:underline cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`} />
                     <span>Refresh</span>
@@ -482,7 +482,7 @@ export default function WhatsAppConnectModal({
               </div>
 
               {/* Step-by-Step Instructions */}
-              <div className="w-full max-w-sm bg-white dark:bg-slate-800/60 rounded-xl p-3 text-left border border-slate-200/80 dark:border-purple-800/20 text-xs space-y-2 text-slate-600 dark:text-slate-300 mb-3 shadow-xs">
+              <div className="w-full max-w-sm bg-white dark:bg-slate-800/60 rounded-xl p-3 text-left border border-slate-200/80 dark:border-blue-800/20 text-xs space-y-2 text-slate-600 dark:text-slate-300 mb-3 shadow-xs">
                 {[
                   <span key="s1">
                     Open <strong>WhatsApp</strong> on your mobile phone.
@@ -495,7 +495,7 @@ export default function WhatsAppConnectModal({
                   </span>,
                 ].map((step, i) => (
                   <div key={i} className="flex items-center gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-[11px] shrink-0 border border-purple-200 dark:border-purple-800">
+                    <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-[11px] shrink-0 border border-blue-200 dark:border-blue-800">
                       {i + 1}
                     </span>
                     <span className="leading-tight">{step}</span>
@@ -524,7 +524,7 @@ export default function WhatsAppConnectModal({
                   ? "Generating your WhatsApp QR code..."
                   : `Connecting Line ${deviceNum}...`}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-purple-300/80 max-w-xs mb-4">
+              <p className="text-xs text-slate-500 dark:text-blue-300/80 max-w-xs mb-4">
                 Establishing a secure multi-device session with WhatsApp servers. The QR code will appear automatically in a moment.
               </p>
               <div className="w-full p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2 text-left text-xs text-amber-700 dark:text-amber-300">
@@ -548,7 +548,7 @@ export default function WhatsAppConnectModal({
                     ? "WhatsApp Line Offline"
                     : `Line ${deviceNum} is Offline`}
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-purple-300/80 max-w-xs mb-4">
+                <p className="text-xs text-slate-500 dark:text-blue-300/80 max-w-xs mb-4">
                   {isRepMode
                     ? "Connect your WhatsApp account to receive customer inquiries and chat with leads."
                     : `Connect ${deviceNum === 1 ? "primary" : "secondary"} channel for CRM messaging and automated sync.`}
@@ -561,7 +561,7 @@ export default function WhatsAppConnectModal({
                       onConnect && onConnect(session.sessionId, deviceNum)
                     }
                     disabled={isLoading}
-                    className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                    className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
                   >
                     <QrCode className="w-4 h-4" />
                     <span>{isLoading ? "Generating QR..." : "Show QR Code"}</span>
@@ -580,7 +580,7 @@ export default function WhatsAppConnectModal({
                   )}
                 </div>
 
-                <p className="text-[11px] text-slate-400 dark:text-purple-300/60 max-w-xs">
+                <p className="text-[11px] text-slate-400 dark:text-blue-300/60 max-w-xs">
                   Clicking &ldquo;Show QR Code&rdquo; generates a one-time secure QR code to scan with your phone.
                 </p>
               </div>
@@ -604,12 +604,12 @@ export default function WhatsAppConnectModal({
       }}
     >
       <div
-        className="relative w-full max-w-lg bg-white dark:bg-[#130b24] rounded-3xl shadow-2xl border border-slate-200 dark:border-purple-800/40 overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-lg bg-white dark:bg-[#130b24] rounded-3xl shadow-2xl border border-slate-200 dark:border-blue-800/40 overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-200/80 dark:border-purple-800/30 bg-slate-50/70 dark:bg-white/[0.02] shrink-0">
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-200/80 dark:border-blue-800/30 bg-slate-50/70 dark:bg-white/[0.02] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-blue-500 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-500/20">
               <QrCode className="w-5 h-5" />
             </div>
             <div>
@@ -620,11 +620,11 @@ export default function WhatsAppConnectModal({
                 >
                   WhatsApp Connection
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/25">
                   {isRepMode ? "Personal Line" : "1 Channel"}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-purple-300/80 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-blue-300/80 mt-0.5">
                 {isRepMode
                   ? "Scan the QR code to link your personal WhatsApp line to CRM chats."
                   : organizationName
@@ -691,8 +691,8 @@ export default function WhatsAppConnectModal({
             )}
 
           {/* Quick Explanatory Banner for Multi-Line or Rep */}
-          <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-start gap-2.5 text-xs text-purple-900 dark:text-purple-200">
-            <Info className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-start gap-2.5 text-xs text-blue-900 dark:text-blue-200">
+            <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
             <div className="leading-relaxed">
               <span className="font-bold">How WhatsApp Multi-Device works: </span>
               {isRepMode ? (
@@ -721,15 +721,15 @@ export default function WhatsAppConnectModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3.5 sm:p-4 border-t border-slate-200/80 dark:border-purple-800/30 bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-purple-300/70">
+        <div className="p-3.5 sm:p-4 border-t border-slate-200/80 dark:border-blue-800/30 bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-blue-300/70">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
             <span>End-to-End Encrypted via WhatsApp Multi-Device</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-purple-900/40 dark:hover:bg-purple-900/70 text-slate-800 dark:text-purple-100 rounded-xl text-xs font-bold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:outline-none"
+            className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-blue-900/40 dark:hover:bg-blue-900/70 text-slate-800 dark:text-blue-100 rounded-xl text-xs font-bold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
           >
             Close
           </button>

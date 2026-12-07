@@ -13,6 +13,10 @@ import {
   ArrowLeft,
   LifeBuoy,
   FileDown,
+  Package,
+  Hash,
+  Calendar,
+  CreditCard,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -98,6 +102,7 @@ export default function PaymentStatus() {
   const [isChecking, setIsChecking] = useState(Boolean(orderId));
   const [isAutoPolling, setIsAutoPolling] = useState(false);
   const [orderData, setOrderData] = useState(null);
+  const [paymentData, setPaymentData] = useState(null);
   // CHECKING | PAID | PENDING | CANCELLED | FAILED | ERROR
   const [status, setStatus] = useState(orderId ? "CHECKING" : "ERROR");
   const [errorMessage, setErrorMessage] = useState(
@@ -160,6 +165,7 @@ export default function PaymentStatus() {
 
         const order = res.data.order;
         const payments = Array.isArray(res.data.payments) ? res.data.payments : [];
+        setPaymentData(payments[0] || null);
         const latestPayStatus = String(
           payments[0]?.payment_status || ""
         ).toUpperCase();
@@ -248,319 +254,185 @@ export default function PaymentStatus() {
   }, [fetchStatus]);
 
   const retryPath = resolveRetryPath(orderData, matchingActiveOrder);
-  const purchaseSummary = formatPurchaseSummary(orderData, matchingActiveOrder);
+  const purchaseSummary = orderData || matchingActiveOrder
+    ? formatPurchaseSummary(orderData, matchingActiveOrder)
+    : "—";
   const displayOrderId = orderData?.orderId || orderId;
   const displayTotal =
     orderData?.orderAmount ?? matchingActiveOrder?.totalPayable ?? null;
+  const displayTermRaw =
+    orderData?.term ||
+    orderData?.coveragePeriod ||
+    orderData?.addonTerm ||
+    orderData?.planDuration ||
+    null;
+  const transactionIdRaw =
+    paymentData?.cf_payment_id ||
+    paymentData?.cfPaymentId ||
+    paymentData?.paymentId ||
+    paymentData?.transactionId ||
+    orderData?.transactionId ||
+    null;
+  const failureReasonRaw =
+    paymentData?.payment_message ||
+    paymentData?.paymentMessage ||
+    paymentData?.error_description ||
+    paymentData?.failureReason ||
+    orderData?.failureReason ||
+    null;
+  const paymentMethodRaw =
+    paymentData?.payment_group ||
+    paymentData?.payment_method ||
+    orderData?.paymentMethod ||
+    null;
+  const asDisplayText = (value) =>
+    typeof value === "string" || typeof value === "number" ? String(value) : null;
+  const displayTerm = asDisplayText(displayTermRaw);
+  const transactionId = asDisplayText(transactionIdRaw);
+  const failureReason = asDisplayText(failureReasonRaw);
+  const paymentMethod =
+    asDisplayText(paymentMethodRaw) ||
+    asDisplayText(paymentMethodRaw?.type) ||
+    asDisplayText(paymentMethodRaw?.name) ||
+    (orderData || matchingActiveOrder ? "Cashfree" : null);
 
-  const headerConfig = (() => {
-    if (status === "CHECKING" && isChecking) {
-      return {
-        tone: "bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-400 border-b border-indigo-100 dark:border-indigo-900/50",
-        icon: <RefreshCw className="w-10 h-10 text-indigo-600 dark:text-indigo-400 animate-spin" />,
-        title: "Verifying Payment…",
-        subtitle: "Checking the latest order status with Cashfree.",
-      };
-    }
-    if (status === "PAID") {
-      return {
-        tone: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-b border-emerald-100 dark:border-emerald-900/50",
-        icon: <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />,
-        title: "Payment Confirmed!",
-        subtitle: `${purchaseSummary} is now active on your account.`,
-      };
-    }
-    if (status === "PENDING") {
-      return {
-        tone: "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border-b border-amber-100 dark:border-amber-900/50",
-        icon: (
-          <Clock
-            className={`w-10 h-10 text-amber-600 dark:text-amber-400 ${
-              isAutoPolling || isChecking ? "animate-pulse" : ""
-            }`}
-          />
-        ),
-        title: "Payment Confirmation in Progress",
-        subtitle: isAutoPolling
-          ? "Confirming your transaction with Cashfree. Please do not start another payment."
-          : "Your payment is still processing. Please refresh status instead of paying again.",
-      };
-    }
-    if (status === "CANCELLED") {
-      return {
-        tone: "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border-b border-amber-100 dark:border-amber-900/50",
-        icon: <Ban className="w-10 h-10 text-amber-600 dark:text-amber-400" />,
-        title: "Payment Not Completed",
-        subtitle:
-          "You returned without completing payment. Your selected purchase has been preserved.",
-      };
-    }
-    if (status === "FAILED") {
-      return {
-        tone: "bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border-b border-rose-100 dark:border-rose-900/50",
-        icon: <XCircle className="w-10 h-10 text-rose-600 dark:text-rose-400" />,
-        title: "Payment Failed",
-        subtitle:
-          "Your payment could not be completed, so this purchase was not activated.",
-      };
-    }
+  const statusView = (() => {
+    if (status === "CHECKING" && isChecking) return {
+      label: "Verifying payment", title: "Verifying payment", tone: "blue",
+      Icon: RefreshCw,
+      message: "Checking your payment with Cashfree. Please keep this page open.",
+    };
+    if (status === "PAID") return {
+      label: "Payment confirmed", title: "Payment confirmed", tone: "green",
+      Icon: CheckCircle2,
+      message: `${purchaseSummary} is now active on your account. You can continue to SalesBuster CRM.`,
+    };
+    if (status === "PENDING") return {
+      label: "Confirmation in progress", title: "Payment confirmation in progress", tone: "amber",
+      Icon: Clock,
+      message: "We’re waiting for confirmation from Cashfree. Your payment is pending at the moment.",
+    };
+    if (status === "CANCELLED") return {
+      label: "Payment not completed", title: "Payment not completed", tone: "amber",
+      Icon: Ban,
+      message: "You returned without completing payment. Your checkout is saved, so you can resume it when you’re ready.",
+    };
+    if (status === "FAILED") return {
+      label: "Payment failed", title: "Payment failed", tone: "red",
+      Icon: XCircle,
+      message: "Cashfree could not complete this payment. The purchase was not activated.",
+    };
     return {
-      tone: "bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border-b border-rose-100 dark:border-rose-900/50",
-      icon: <AlertCircle className="w-10 h-10 text-rose-600 dark:text-rose-400" />,
-      title: "Unable to Verify Payment Status",
-      subtitle:
-        errorMessage ||
-        "We could not check your payment status right now. Please try again.",
+      label: "Unable to verify", title: "Unable to verify payment", tone: "red",
+      Icon: AlertCircle,
+      message: errorMessage || "We couldn’t get the latest payment status from Cashfree right now. Please check again.",
     };
   })();
 
+  const toneClasses = {
+    blue: { badge: "border-blue-200 bg-blue-50 text-blue-800", icon: "bg-blue-50 text-blue-600 ring-blue-100", title: "text-[#172033]", callout: "border-blue-200 bg-blue-50 text-blue-900", primary: "bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500" },
+    green: { badge: "border-emerald-200 bg-emerald-50 text-emerald-800", icon: "bg-emerald-50 text-emerald-600 ring-emerald-100", title: "text-[#172033]", callout: "border-emerald-200 bg-emerald-50 text-emerald-900", primary: "bg-[#0B7D61] hover:bg-[#0B7D61] focus-visible:ring-emerald-500" },
+    amber: { badge: "border-amber-200 bg-amber-50 text-amber-800", icon: "bg-amber-50 text-amber-600 ring-amber-100", title: "text-[#172033]", callout: "border-amber-200 bg-amber-50 text-amber-900", primary: "bg-[#0B7D61] hover:bg-[#0B7D61] focus-visible:ring-amber-500" },
+    red: { badge: "border-rose-200 bg-rose-50 text-rose-800", icon: "bg-rose-50 text-rose-600 ring-rose-100", title: "text-[#172033]", callout: "border-rose-200 bg-rose-50 text-rose-900", primary: "bg-[#0B7D61] hover:bg-[#0B7D61] focus-visible:ring-rose-500" },
+  }[statusView.tone];
+  const StatusIcon = statusView.Icon;
+  const detailRow = (Icon, label, value) => (
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-center gap-3 border-t border-[#E2E8F0] px-3 py-2.5 first:border-t-0 sm:px-4">
+      <span className="flex min-w-0 items-center gap-2 text-xs text-slate-600"><Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" /><span>{label}</span></span>
+      <span className="min-w-0 break-words text-right text-xs font-semibold text-[#172033]">{value || "—"}</span>
+    </div>
+  );
+  const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  const secondaryClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#C9D5E4] bg-white px-4 py-2.5 text-sm font-semibold text-[#31445E] transition hover:bg-[#F7F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D78] focus-visible:ring-offset-2";
+  const methodText = paymentMethod || "—";
+
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-        {/* Header Visual */}
-        <div className={`p-8 text-center transition-colors ${headerConfig.tone}`}>
-          <div className="inline-flex p-4 rounded-full bg-white dark:bg-slate-800 shadow-sm mb-4">
-            {headerConfig.icon}
+    <main className="min-h-[80vh] bg-[#F3F7FC] px-3 py-7 sm:px-6 sm:py-10">
+      <section className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+        <header className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-2.5 text-[#172033]">
+            <span className="flex h-7 items-end gap-0.5" aria-hidden="true"><i className="h-3 w-1.5 rounded-sm bg-[#16A69A]"/><i className="h-5 w-1.5 rounded-sm bg-[#16A69A]"/><i className="h-7 w-1.5 rounded-sm bg-[#16A69A]"/></span>
+            <span className="text-sm font-extrabold tracking-tight sm:text-base">SalesBuster CRM</span>
           </div>
-          <h2 className="text-2xl font-bold">{headerConfig.title}</h2>
-          <p className="text-sm mt-1.5 opacity-90">{headerConfig.subtitle}</p>
+          <span role="status" className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold sm:text-xs ${toneClasses.badge}`}>{statusView.label}</span>
+        </header>
+
+        <div className="px-4 pt-4 sm:px-8">
+          <ol aria-label="Checkout progress" className="mx-auto grid max-w-md grid-cols-3">
+            {["Checkout", "Payment", "Confirmation"].map((step, index) => <li key={step} aria-current={index === 2 ? "step" : undefined} className={`relative flex flex-col items-center gap-1.5 text-center text-[10px] sm:text-[11px] ${index === 2 ? "font-bold text-[#078F86]" : "text-slate-500"}`}>
+              {index < 2 && <span aria-hidden="true" className="absolute left-1/2 top-[6px] h-px w-full bg-[#CDD8E6]"/>}
+              <span className={`relative z-[1] h-3 w-3 rounded-full border-2 ${index < 2 ? "border-[#0B7D61] bg-[#0B7D61]" : "border-[#0B7D61] bg-white"}`} aria-hidden="true"/>
+              <span>{step}</span>
+              {index < 2 && <ArrowRight aria-hidden="true" className="absolute -right-1 top-0 h-3 w-3 text-slate-400"/>}
+            </li>)}
+          </ol>
         </div>
 
-        {/* Details Card */}
-        <div className="p-6 space-y-4 text-sm">
-          {(orderData || displayOrderId) && (
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 space-y-2.5 border border-slate-100 dark:border-slate-800">
-              {displayOrderId && (
-                <div className="flex justify-between items-center gap-3">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Order Reference
-                  </span>
-                  <span className="font-mono text-xs font-medium text-slate-800 dark:text-slate-200 break-all text-right">
-                    {displayOrderId}
-                  </span>
-                </div>
-              )}
+        <div role="status" aria-live="polite" aria-atomic="true" className="px-5 pb-5 pt-5 text-center sm:px-10 sm:pb-6">
+          <span className={`mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full ring-4 ${toneClasses.icon}`}>
+            <StatusIcon className={`h-7 w-7 ${status === "CHECKING" && isChecking || status === "PENDING" && (isChecking || isAutoPolling) ? "animate-spin" : ""}`} aria-hidden="true" />
+          </span>
+          <h1 className={`text-xl font-extrabold sm:text-2xl ${toneClasses.title}`}>{statusView.title}</h1>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">{statusView.message}</p>
+        </div>
 
-              {(orderData || matchingActiveOrder) && (
-                <div className="flex justify-between items-start gap-3">
-                  <span className="text-slate-500 dark:text-slate-400 shrink-0">
-                    Purchase
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 text-right">
-                    {purchaseSummary}
-                  </span>
-                </div>
-              )}
+        <div className="px-4 pb-5 sm:px-8 sm:pb-7">
+          <section aria-labelledby="purchase-details-title" className="overflow-hidden rounded-xl border border-[#E2E8F0]">
+            <h2 id="purchase-details-title" className="bg-[#F3F6FA] px-3 py-2.5 text-xs font-extrabold text-[#172033] sm:px-4">Purchase details</h2>
+            <div>
+              {detailRow(Package, "Purchase", purchaseSummary)}
+              {displayTerm && detailRow(Calendar, "Term / coverage", displayTerm)}
+              {detailRow(Hash, "Order reference", displayOrderId)}
+              {detailRow(CreditCard, status === "PAID" ? "Amount paid" : "Amount", displayTotal !== null ? formatCurrency(displayTotal) : null)}
+              {transactionId && detailRow(FileDown, "Transaction ID", transactionId)}
+              {status === "FAILED" && failureReason && detailRow(AlertCircle, "Failure reason", failureReason)}
+              {detailRow(CreditCard, "Payment method", methodText)}
+            </div>
+          </section>
 
-              {orderData?.baseAmount ? (
-                <>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Base Amount
-                    </span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {formatCurrency(orderData.baseAmount)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {Math.round(
-                        (orderData.gstRate ?? 0.18) <= 1
-                          ? (orderData.gstRate ?? 0.18) * 100
-                          : orderData.gstRate ?? 18
-                      )}
-                      % GST
-                    </span>
-                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                      {formatCurrency(orderData.gstAmount || 0)}
-                    </span>
-                  </div>
-                </>
-              ) : null}
-
-              {displayTotal !== null && (
-                <div className="flex justify-between items-center border-t border-slate-200 dark:border-slate-700/60 pt-2">
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    {status === "PAID" ? "Total Amount Paid" : "Order Amount"}
-                  </span>
-                  <span className="text-lg font-black text-slate-900 dark:text-white">
-                    {formatCurrency(displayTotal)}
-                  </span>
-                </div>
-              )}
+          {((status === "CHECKING" && isChecking) || status === "PENDING" || isChecking) && (
+            <div className={`mt-3 flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-xs ${toneClasses.callout}`}>
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div><p className="font-extrabold">Please don’t start another payment.</p><p className="mt-0.5 opacity-80">We’re checking your existing payment with Cashfree.</p></div>
             </div>
           )}
+          {status === "CANCELLED" && (
+            <div className={`mt-3 rounded-xl border px-3.5 py-3 text-xs ${toneClasses.callout}`}><p className="font-bold">Your checkout is saved.</p><p className="mt-0.5 opacity-80">Use “Retry Payment” to resume the same purchase.</p></div>
+          )}
+          {status === "FAILED" && failureReason && <p className="sr-only">Failure reason: {failureReason}</p>}
 
-          {/* Action Buttons */}
-          <div className="pt-1 flex flex-col gap-2.5">
-            {status === "PAID" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => navigate("/dashboard")}
-                  className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
-                >
-                  <span>Go to Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/organization")}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors cursor-pointer"
-                >
-                  View Subscription &amp; Seats
-                </button>
-                <a
-                  href={`${API_ENDPOINTS.PAYMENT.ORDER_STATUS(displayOrderId).replace(
-                    "/order/",
-                    "/public/order/"
-                  )}/invoice`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
-                >
-                  <FileDown className="w-4 h-4" />
-                  <span>Download Tax Invoice (PDF)</span>
-                </a>
-              </>
-            )}
-
-            {status === "PENDING" && (
-              <>
-                <button
-                  type="button"
-                  disabled={isChecking}
-                  onClick={() => fetchStatus(0)}
-                  className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
-                >
-                  <RefreshCw
-                    className={`w-4 h-4 ${isChecking ? "animate-spin" : ""}`}
-                  />
-                  <span>
-                    {isChecking ? "Checking Status…" : "Refresh Status"}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/dashboard")}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors cursor-pointer"
-                >
-                  Return to Dashboard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/billing")}
-                  className="w-full py-2 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-                >
-                  Back to Billing
-                </button>
-              </>
-            )}
-
-            {status === "CANCELLED" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => navigate(retryPath)}
-                  className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
-                >
-                  <span>Retry Payment</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/billing")}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Return to Billing</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isChecking}
-                  onClick={() => fetchStatus(0)}
-                  className="w-full py-2 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 ${isChecking ? "animate-spin" : ""}`}
-                  />
-                  <span>Already paid? Refresh Status</span>
-                </button>
-              </>
-            )}
-
-            {status === "FAILED" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => navigate(retryPath)}
-                  className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
-                >
-                  <span>Retry Payment</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/support")}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <LifeBuoy className="w-4 h-4" />
-                  <span>Contact Support</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/billing")}
-                  className="w-full py-2 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-                >
-                  Return to Billing
-                </button>
-              </>
-            )}
-
-            {status === "ERROR" && (
-              <>
-                {orderId && (
-                  <button
-                    type="button"
-                    disabled={isChecking}
-                    onClick={() => fetchStatus(0)}
-                    className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
-                  >
-                    <RefreshCw
-                      className={`w-4 h-4 ${isChecking ? "animate-spin" : ""}`}
-                    />
-                    <span>
-                      {isChecking ? "Checking Status…" : "Check Status Again"}
-                    </span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => navigate("/billing")}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Return to Billing</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/support")}
-                  className="w-full py-2 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <LifeBuoy className="w-3.5 h-3.5" />
-                  <span>Contact Support</span>
-                </button>
-              </>
-            )}
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center">
+            {status === "PAID" && <>
+              <button type="button" onClick={() => navigate("/dashboard")} className={`${buttonClass} ${toneClasses.primary} w-full sm:min-w-56`}><ArrowRight className="h-4 w-4"/>Continue to CRM</button>
+              <button type="button" onClick={() => navigate("/organization")} className={secondaryClass}>View Subscription &amp; Seats</button>
+              {displayOrderId && <a href={`${API_ENDPOINTS.PAYMENT.ORDER_STATUS(displayOrderId).replace("/order/", "/public/order/")}/invoice`} target="_blank" rel="noopener noreferrer" className={secondaryClass}><FileDown className="h-4 w-4"/>Download Tax Invoice (PDF)</a>}
+            </>}
+            {status === "PENDING" && <>
+              <button type="button" disabled={isChecking} onClick={() => fetchStatus(0)} className={`${buttonClass} ${toneClasses.primary} w-full sm:min-w-56`}><RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`}/>{isChecking ? "Checking Status…" : "Refresh Status"}</button>
+              <button type="button" onClick={() => navigate("/dashboard")} className={secondaryClass}>Return to Dashboard</button>
+              <button type="button" onClick={() => navigate("/billing")} className={secondaryClass}>Back to Billing</button>
+            </>}
+            {status === "CANCELLED" && <>
+              <button type="button" onClick={() => navigate(retryPath)} className={`${buttonClass} ${toneClasses.primary} w-full sm:min-w-48`}><ArrowRight className="h-4 w-4"/>Retry Payment</button>
+              <button type="button" onClick={() => navigate("/billing")} className={secondaryClass}><ArrowLeft className="h-4 w-4"/>Return to Billing</button>
+              <button type="button" disabled={isChecking} onClick={() => fetchStatus(0)} className={secondaryClass}><RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`}/>{isChecking ? "Checking Status…" : "Already paid? Refresh Status"}</button>
+            </>}
+            {status === "FAILED" && <>
+              <button type="button" onClick={() => navigate(retryPath)} className={`${buttonClass} ${toneClasses.primary} w-full sm:min-w-48`}><RefreshCw className="h-4 w-4"/>Retry Payment</button>
+              <button type="button" disabled={isChecking} onClick={() => fetchStatus(0)} className={secondaryClass}><RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`}/>{isChecking ? "Checking Status…" : "Check status"}</button>
+              <button type="button" onClick={() => navigate("/support")} className={secondaryClass}><LifeBuoy className="h-4 w-4"/>Contact Support</button>
+              <button type="button" onClick={() => navigate("/billing")} className={secondaryClass}>Return to Billing</button>
+            </>}
+            {status === "ERROR" && <>
+              {orderId && <button type="button" disabled={isChecking} onClick={() => fetchStatus(0)} className={`${buttonClass} ${toneClasses.primary} w-full sm:min-w-48`}><RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`}/>{isChecking ? "Checking Status…" : "Check Status Again"}</button>}
+              <button type="button" onClick={() => navigate("/billing")} className={secondaryClass}><ArrowLeft className="h-4 w-4"/>Return to Billing</button>
+              <button type="button" onClick={() => navigate("/support")} className={secondaryClass}><LifeBuoy className="h-4 w-4"/>Contact Support</button>
+            </>}
           </div>
         </div>
 
-        {/* Security badge footer */}
-        <div className="bg-slate-50 dark:bg-slate-800/30 px-6 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-2 text-xs text-slate-400">
-          <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>Secured by Cashfree Payments &amp; SalesBuster CRM</span>
-        </div>
-      </div>
-    </div>
+        <footer className="flex items-center justify-center gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-[11px] text-slate-500"><ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true"/>Secured by Cashfree Payments &amp; SalesBuster CRM</footer>
+      </section>
+    </main>
   );
 }

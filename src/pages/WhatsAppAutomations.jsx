@@ -1,47 +1,225 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { AlertCircle, CheckCircle2, FileText, MessageCircle, Radio, RefreshCw, Save, Settings2 } from "lucide-react";
+import {
+  AlertCircle,
+  BarChart3,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock3,
+  CornerUpRight,
+  ExternalLink,
+  FileText,
+  Filter,
+  Layers2,
+  MessageSquare,
+  Pencil,
+  PhoneMissed,
+  Plus,
+  Radio,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import CloudSettingsModal from "../components/whatsapp/CloudSettingsModal.jsx";
+import { WhatsAppBadgeIcon } from "../components/dashboard/DashboardIllustrations.jsx";
 
-const fieldClass = "w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500";
-const templateKey = (template) => `${template.name}::${template.language || "en_US"}`;
+const fieldClass =
+  "w-full rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-[#EFF6FF] dark:bg-slate-900 px-3.5 py-2.5 text-sm text-[#111827] dark:text-slate-100 outline-none focus:border-[#2563EB]";
+const templateKey = (template) =>
+  `${template.name}::${template.language || "en_US"}`;
 
-function AutomationCard({ title, description, enabled, onEnabledChange, templateName, onTemplateChange, templates, icon: Icon, disabled }) {
-  const selectedTemplate = templates.find((template) => templateKey(template) === templateName);
-  const preview = selectedTemplate?.components?.find((component) => component.type === "BODY")?.text
-    ?.replace(/\{\{1\}\}/g, "Alex")
-    ?.replace(/\{\{2\}\}/g, "Your Business")
-    ?.replace(/\{\{3\}\}/g, "General Enquiry");
+function AutomationRow({
+  automation,
+  enabled,
+  onEnabledChange,
+  templateName,
+  onTemplateChange,
+  templates,
+  disabled,
+  editing,
+  onEdit,
+  onActivity,
+  activityOpen,
+  useCase,
+  onCreateTemplate,
+}) {
+  const selectedTemplate = templates.find(
+    (template) => templateKey(template) === templateName
+  );
+  const Icon = automation.icon;
+
   return (
-    <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6 space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"><Icon className="w-5 h-5" /></div>
-          <div><h2 className="font-bold text-slate-900 dark:text-white">{title}</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p></div>
+    <article className="rounded-[16px] border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)] overflow-hidden">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-5 py-4">
+        {/* 1. Automation Name & Trigger */}
+        <div className="flex flex-1 min-w-0 md:flex-[1.2] items-center gap-3.5">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${automation.color}`}
+          >
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="truncate text-[14.5px] font-bold text-[#111827] dark:text-white">
+              {automation.title}
+            </h2>
+            <p className="mt-0.5 truncate text-[12px] text-[#475569] dark:text-slate-400">
+              Trigger: {automation.trigger}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#64748B] dark:text-slate-400">
+              Last activity: {automation.activity}
+            </p>
+          </div>
         </div>
-        <button type="button" role="switch" aria-checked={enabled} aria-label={`${title} ${enabled ? "enabled" : "disabled"}`} disabled={disabled} onClick={() => onEnabledChange(!enabled)} className={`relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 ${enabled ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"}`}>
-          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${enabled ? "translate-x-5" : "translate-x-0.5"}`} />
-        </button>
+
+        {/* 2. Approved Template */}
+        <div className="min-w-0 flex-1 md:border-l md:border-[#F1F5F9] md:pl-5 dark:md:border-slate-800 pt-3 md:pt-0">
+          <p className="mb-1.5 text-[11px] font-medium text-[#64748B] dark:text-slate-400">
+            WhatsApp Template (Approved)
+          </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <WhatsAppBadgeIcon className="w-5 h-5 shrink-0" />
+            {selectedTemplate ? (
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-[#ECFDF5] dark:bg-emerald-950/40 border border-[#D1FAE5] dark:border-emerald-900/50 px-2.5 py-1 text-[12px] font-semibold text-[#111827] dark:text-slate-100">
+                <span className="truncate">{selectedTemplate.name}</span>
+                <ExternalLink className="h-3 w-3 shrink-0 text-[#64748B]" />
+              </span>
+            ) : (
+              <span className="truncate text-[12px] text-[#64748B] bg-[#EFF6FF] border border-[#E2E8F0] px-2.5 py-1 rounded-lg">
+                No template selected
+              </span>
+            )}
+          </div>
+          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-[#0B7D61] dark:text-emerald-400">
+            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+            Approved by WhatsApp
+          </p>
+        </div>
+        {/* 4. Status Switch & Action Buttons */}
+        <div className="flex flex-1 flex-row md:flex-col items-center md:items-end justify-between gap-2.5 md:shrink-0 md:ml-auto">
+          <div className="flex items-center gap-2">
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                enabled
+                  ? "bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-950/60 dark:text-emerald-300"
+                  : "bg-[#F1F5F9] text-[#475569] dark:bg-slate-800 dark:text-slate-300"
+              }`}
+            >
+              {enabled ? "Active" : "Paused"}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={enabled}
+              aria-label={`${automation.title} ${enabled ? "active" : "paused"}`}
+              disabled={disabled || automation.readOnly}
+              onClick={() => onEnabledChange(!enabled)}
+              className={`inline-flex items-center p-0.5 h-5 w-10 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+                enabled ? "bg-[#22C55E] justify-end" : "bg-slate-300 dark:bg-slate-600 justify-start"
+              }`}
+            >
+              <span className="h-4 w-4 rounded-full bg-white shadow-sm transition-all" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onEdit}
+              disabled={automation.readOnly}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer transition-colors ${
+                editing
+                  ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
+                  : "border-[#E2E8F0] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#EFF6FF] dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+              }`}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>{editing ? "Close" : "Edit"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onActivity}
+              aria-expanded={activityOpen}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#334155] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer transition-colors"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>View Activity</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <div>
-        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Approved Meta template</label>
-        <select className={fieldClass} value={templateName} onChange={(event) => onTemplateChange(event.target.value)} disabled={disabled}>
-          <option value="">Choose an approved template</option>
-          {templates.map((template) => <option key={templateKey(template)} value={templateKey(template)}>{template.name} · {template.language || "en_US"}</option>)}
-        </select>
-        {enabled && !templateName && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Choose an approved template before enabling this automation.</p>}
-      </div>
-      {templateName && <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 px-4 py-3 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />Meta approved · Sent as a template message · Meta messaging charges may apply</div>}
-      {preview && <div className="rounded-xl border border-emerald-100 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/20 px-4 py-3"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Message preview</p><p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200">{preview}</p></div>}
-    </section>
+
+      {editing && (
+        <div className="border-t border-[#F1F5F9] bg-[#EFF6FF] px-5 py-4 dark:border-slate-800 dark:bg-slate-950/30">
+          <div className="mx-auto max-w-2xl">
+            <label className="mb-2 block text-xs font-bold text-[#1E293B] dark:text-slate-300">
+              Approved Meta template
+            </label>
+            <select
+              className={fieldClass}
+              value={templateName}
+              onChange={(event) => onTemplateChange(event.target.value)}
+              disabled={disabled}
+            >
+              <option value="">Choose an approved template</option>
+              {templates.map((template) => (
+                <option key={templateKey(template)} value={templateKey(template)}>
+                  {template.name} · {template.language || "en_US"}
+                </option>
+              ))}
+            </select>
+            {templates.length === 0 && (
+              <div className="mt-2 flex flex-col justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200 sm:flex-row sm:items-center">
+                <span>
+                  No approved templates available yet. New templates must be approved by Meta and synced before use.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onCreateTemplate(useCase)}
+                  className="shrink-0 font-semibold underline cursor-pointer"
+                >
+                  Create template
+                </button>
+              </div>
+            )}
+            {enabled && !templateName && (
+              <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                Choose an approved template before saving.
+              </p>
+            )}
+            {selectedTemplate && (
+              <div className="mt-3 flex items-center gap-2 text-xs text-[#0B7D61] dark:text-emerald-400 font-medium">
+                <CheckCircle2 className="h-4 w-4 text-[#0F9D78]" />
+                Meta approved · Sent as a template message
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activityOpen && (
+        <div className="flex items-center gap-2 border-t border-[#F1F5F9] bg-[#EFF6FF] px-5 py-3 text-xs text-[#64748B] dark:border-slate-800 dark:bg-slate-950/30 dark:text-slate-400">
+          <Clock3 className="h-4 w-4 shrink-0" />
+          Recent delivery activity will appear here when available.
+        </div>
+      )}
+    </article>
   );
 }
 
 export default function WhatsAppAutomations() {
   const navigate = useNavigate();
-  const [settings, setSettings] = useState({ missedCallMessageEnabled: false, missedCallTemplateName: "", welcomeMessageEnabled: false, welcomeTemplateName: "" });
+  const [settings, setSettings] = useState({
+    missedCallMessageEnabled: false,
+    missedCallTemplateName: "",
+    welcomeMessageEnabled: false,
+    welcomeTemplateName: "",
+  });
   const [templates, setTemplates] = useState([]);
   const [cloudStatus, setCloudStatus] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -50,8 +228,19 @@ export default function WhatsAppAutomations() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const [trigger, setTrigger] = useState("all");
+  const [editing, setEditing] = useState(null);
+  const [activityOpen, setActivityOpen] = useState(null);
 
-  const approvedTemplates = useMemo(() => templates.filter((item) => String(item.status || "").toUpperCase() === "APPROVED"), [templates]);
+  const approvedTemplates = useMemo(
+    () =>
+      templates.filter(
+        (item) => String(item.status || "").toUpperCase() === "APPROVED"
+      ),
+    [templates]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,77 +255,413 @@ export default function WhatsAppAutomations() {
       setCloudStatus(cloudRes.data?.data || null);
       setTemplates(templatesRes.data?.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not load WhatsApp automation settings.");
+      setError(
+        err.response?.data?.message ||
+          "Could not load WhatsApp automation settings."
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const update = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
+  const update = (key, value) =>
+    setSettings((current) => ({ ...current, [key]: value }));
 
   const handleSync = async () => {
-    setSyncing(true); setError(""); setNotice("");
+    setSyncing(true);
+    setError("");
+    setNotice("");
     try {
-      const result = await axios.post(API_ENDPOINTS.WHATSAPP_CLOUD.SYNC_TEMPLATES);
+      const result = await axios.post(
+        API_ENDPOINTS.WHATSAPP_CLOUD.SYNC_TEMPLATES
+      );
       setNotice(result.data?.message || "Templates synced from Meta.");
       await load();
     } catch (err) {
-      setError(err.response?.data?.message || "Could not sync templates from Meta.");
-    } finally { setSyncing(false); }
+      setError(
+        err.response?.data?.message || "Could not sync templates from Meta."
+      );
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const handleSave = async () => {
-    if (settings.missedCallMessageEnabled && !approvedTemplates.some((item) => templateKey(item) === settings.missedCallTemplateName)) {
-      setError("Select an approved template for missed-call replies before saving."); return;
+    if (
+      settings.missedCallMessageEnabled &&
+      !approvedTemplates.some(
+        (item) => templateKey(item) === settings.missedCallTemplateName
+      )
+    ) {
+      setError(
+        "Select an approved template for missed-call replies before saving."
+      );
+      return;
     }
-    if (settings.welcomeMessageEnabled && !approvedTemplates.some((item) => templateKey(item) === settings.welcomeTemplateName)) {
-      setError("Select an approved template for welcome messages before saving."); return;
+    if (
+      settings.welcomeMessageEnabled &&
+      !approvedTemplates.some(
+        (item) => templateKey(item) === settings.welcomeTemplateName
+      )
+    ) {
+      setError(
+        "Select an approved template for welcome messages before saving."
+      );
+      return;
     }
-    setSaving(true); setError(""); setNotice("");
+    setSaving(true);
+    setError("");
+    setNotice("");
     try {
-      const result = await axios.put(API_ENDPOINTS.WHATSAPP_AUTOMATIONS.SETTINGS, {
-        missedCallMessageEnabled: Boolean(settings.missedCallMessageEnabled),
-        missedCallTemplateName: settings.missedCallTemplateName || "",
-        welcomeMessageEnabled: Boolean(settings.welcomeMessageEnabled),
-        welcomeTemplateName: settings.welcomeTemplateName || "",
-      });
+      const result = await axios.put(
+        API_ENDPOINTS.WHATSAPP_AUTOMATIONS.SETTINGS,
+        {
+          missedCallMessageEnabled: Boolean(settings.missedCallMessageEnabled),
+          missedCallTemplateName: settings.missedCallTemplateName || "",
+          welcomeMessageEnabled: Boolean(settings.welcomeMessageEnabled),
+          welcomeTemplateName: settings.welcomeTemplateName || "",
+        }
+      );
       setSettings((prev) => ({ ...prev, ...(result.data?.data || {}) }));
       setNotice("WhatsApp automations saved.");
+      setEditing(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not save WhatsApp automations.");
-    } finally { setSaving(false); }
+      setError(
+        err.response?.data?.message || "Could not save WhatsApp automations."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleCloudUpdated = async () => { await load(); };
+  const rows = [
+    {
+      id: "missed",
+      key: "missedCallMessageEnabled",
+      templateKeyName: "missedCallTemplateName",
+      title: "Missed Call Auto-Reply",
+      trigger: "When a call is missed",
+      activity: settings.missedCallLastActivity || "—",
+      template: settings.missedCallTemplateName || "",
+      icon: PhoneMissed,
+      color: "bg-[#ECFDF5] text-[#0F9D78] dark:bg-emerald-950/50",
+      metrics: [
+        { label: "Triggered today", value: settings.missedCallTriggeredToday, icon: CornerUpRight },
+        { label: "Replies", value: settings.missedCallReplies, icon: MessageSquare },
+      ],
+      useCase: "missed_call",
+    },
+    {
+      id: "welcome",
+      key: "welcomeMessageEnabled",
+      templateKeyName: "welcomeTemplateName",
+      title: "New Lead Welcome",
+      trigger: "When a new lead is created",
+      activity: settings.welcomeLastActivity || "—",
+      template: settings.welcomeTemplateName || "",
+      icon: UserPlus,
+      color: "bg-[#ECFDF5] text-[#0F9D78] dark:bg-emerald-950/50",
+      metrics: [
+        { label: "Triggered today", value: settings.welcomeTriggeredToday, icon: CornerUpRight },
+        { label: "Replies", value: settings.welcomeReplies, icon: MessageSquare },
+      ],
+      useCase: "welcome",
+    },
+    {
+      id: "unanswered",
+      key: null,
+      templateKeyName: null,
+      title: "Unanswered Lead Follow-up",
+      trigger: "No reply after 24 hours",
+      activity: "Yesterday at 6:14 PM",
+      template: "",
+      icon: Clock3,
+      color: "bg-[#EFF6FF] text-[#2563EB] dark:bg-blue-950/50",
+      metrics: [{ label: "Queued", value: settings.unansweredQueued, icon: Layers2 }],
+      readOnly: true,
+    },
+  ];
 
-  return <div className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto w-full">
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div><div className="flex items-center gap-2 text-emerald-600"><MessageCircle className="w-6 h-6" /><span className="text-xs font-bold uppercase tracking-wider">WhatsApp</span></div><h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">Automations</h1><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Send an approved message when a call is missed or a new enquiry arrives.</p></div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setSettingsOpen(true)} className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold flex items-center gap-2"><Settings2 className="w-4 h-4" />WhatsApp connection</button>
-        <button type="button" onClick={() => navigate("/whatsapp/templates")} className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold flex items-center gap-2"><FileText className="w-4 h-4" />Manage templates</button>
-        <button type="button" onClick={handleSync} disabled={!cloudStatus?.isConfigured || syncing} className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold flex items-center gap-2 disabled:opacity-50"><RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />Sync templates</button>
-      </div>
+  const visibleRows = rows.filter(
+    (row) =>
+      (tab === "all" || Boolean(settings[row.key]) === (tab === "active")) &&
+      (trigger === "all" || row.id === trigger) &&
+      `${row.title} ${row.trigger} ${row.template}`
+        .toLowerCase()
+        .includes(query.toLowerCase())
+  );
+
+  const counts = {
+    all: rows.length,
+    active: rows.filter((row) => settings[row.key]).length,
+    paused: rows.filter((row) => !settings[row.key]).length,
+  };
+
+  const handleCreateAutomation = () => {
+    const next =
+      rows.find((row) => !row.readOnly && !settings[row.key]) || rows[0];
+    setTab("all");
+    setQuery("");
+    setTrigger("all");
+    setEditing(next.id);
+    setActivityOpen(null);
+  };
+
+  const handleCloudUpdated = async () => {
+    await load();
+  };
+
+  return (
+    <div className="min-h-full bg-bg-main">
+      <main className="mx-auto w-full max-w-[1320px] space-y-4 p-4 sm:p-6">
+        {/* Header */}
+        <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/50">
+              <WhatsAppBadgeIcon className="w-8 h-8" />
+            </div>
+            <div>
+              <h1 className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] text-[#111827] dark:text-white leading-tight">
+                WhatsApp Automations
+              </h1>
+              <p className="text-[12.5px] text-[#64748B] dark:text-slate-400 mt-0.5">
+                Manage automated replies and follow-ups for your WhatsApp leads.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate("/whatsapp/templates")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#1E293B] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 shadow-[0_1px_3px_rgba(15,23,42,0.04)] cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#475569]" />
+              <span>Manage Templates</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateAutomation}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-[12px] font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)] hover:bg-[#1D4ED8] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create Automation</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Filter Bar */}
+        <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex gap-2" role="tablist" aria-label="Filter automations">
+            {[
+              ["all", `All Automations (${counts.all})`],
+              ["active", `Active (${counts.active})`],
+              ["paused", `Paused (${counts.paused})`],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`rounded-xl border px-3.5 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                  tab === id
+                    ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] dark:border-blue-950 dark:bg-blue-950/60 dark:text-blue-300"
+                    : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <label className="flex min-w-[210px] flex-1 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-[#64748B] dark:border-slate-700 dark:bg-slate-900 sm:w-[240px]">
+              <Search className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+              <input
+                aria-label="Search automations"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search automations..."
+                className="w-full bg-transparent text-[12px] text-[#111827] outline-none placeholder:text-[#94A3B8] dark:text-slate-100"
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className="cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </label>
+
+            <label className="relative flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-medium text-[#334155] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
+              <Filter className="h-3.5 w-3.5 text-[#64748B]" />
+              <span className="sr-only">Filter by trigger</span>
+              <select
+                aria-label="Filter by trigger"
+                value={trigger}
+                onChange={(event) => setTrigger(event.target.value)}
+                className="appearance-none bg-transparent pr-5 outline-none cursor-pointer"
+              >
+                <option value="all">Filter by trigger</option>
+                <option value="missed">Missed call</option>
+                <option value="welcome">New lead</option>
+                <option value="unanswered">No reply after 24 hours</option>
+              </select>
+              <ChevronDown className="h-3.5 w-3.5 text-[#64748B] pointer-events-none absolute right-2.5" />
+            </label>
+          </div>
+        </section>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="status"
+            className="flex gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {notice}
+          </div>
+        )}
+
+        {!loading && !cloudStatus?.isConfigured && (
+          <div className="flex items-center justify-between gap-3 rounded-[16px] border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950/30">
+            <div className="flex items-center gap-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+              <Radio className="h-4 w-4 shrink-0" />
+              Connect WhatsApp Business to enable automations.
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="shrink-0 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+            >
+              Connect
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-24 rounded-[16px] border border-[#E2E8F0] bg-white animate-pulse"
+              />
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="space-y-3">
+              {visibleRows.map((row) => (
+                <AutomationRow
+                  key={row.id}
+                  automation={row}
+                  enabled={Boolean(settings[row.key])}
+                  onEnabledChange={(value) => update(row.key, value)}
+                  templateName={settings[row.templateKeyName] || ""}
+                  onTemplateChange={(value) => update(row.templateKeyName, value)}
+                  templates={approvedTemplates}
+                  disabled={!cloudStatus?.isConfigured}
+                  editing={editing === row.id}
+                  onEdit={() => setEditing(editing === row.id ? null : row.id)}
+                  onActivity={() =>
+                    setActivityOpen(activityOpen === row.id ? null : row.id)
+                  }
+                  activityOpen={activityOpen === row.id}
+                  useCase={row.useCase}
+                  onCreateTemplate={(useCase) =>
+                    navigate(`/whatsapp/templates/create?useCase=${useCase}`)
+                  }
+                />
+              ))}
+
+              {visibleRows.length === 0 && (
+                <div className="rounded-[16px] border border-dashed border-[#E2E8F0] bg-white px-5 py-10 text-center text-sm text-[#64748B] dark:border-slate-800 dark:bg-slate-900">
+                  No automations match your search and filters.
+                </div>
+              )}
+            </div>
+
+            {approvedTemplates.length === 0 && (
+              <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-[#E2E8F0] bg-white px-5 py-5 text-center dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-sm font-bold text-[#111827] dark:text-slate-200">
+                  No approved templates found
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  Create a template, wait for Meta approval, then sync it here.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSync}
+                  disabled={!cloudStatus?.isConfigured || syncing}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-semibold text-[#1E293B] disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
+                  />
+                  {syncing ? "Syncing…" : "Sync templates"}
+                </button>
+              </div>
+            )}
+
+            {/* Safe & Compliant Messaging Footer */}
+            <footer className="flex flex-col gap-3 rounded-[16px] border border-[#D1FAE5] bg-[#ECFDF5] p-4 text-xs text-[#065F46] dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2 border-b border-[#A7F3D0] pb-2 font-bold sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4 dark:border-emerald-900 shrink-0">
+                <ShieldCheck className="h-5 w-5 shrink-0 text-[#0F9D78] dark:text-emerald-400" />
+                <span>Safe &amp; Compliant Messaging</span>
+              </div>
+              <p className="flex-1 text-[#047857] dark:text-emerald-200/90 leading-relaxed">
+                Automations use only approved WhatsApp templates and are sent to leads who have given you explicit consent to receive WhatsApp messages.
+              </p>
+              <div className="flex gap-2 sm:ml-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSync}
+                  disabled={!cloudStatus?.isConfigured || syncing}
+                  aria-label="Sync templates"
+                  title="Sync templates"
+                  className="rounded-xl border border-[#A7F3D0] bg-white/80 p-2 text-[#0B7D61] hover:bg-white disabled:opacity-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={saving || !cloudStatus?.isConfigured}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer shadow-xs"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>{saving ? "Saving…" : "Save changes"}</span>
+                </button>
+              </div>
+            </footer>
+          </>
+        )}
+
+        <CloudSettingsModal
+          isOpen={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onUpdated={handleCloudUpdated}
+        />
+      </main>
     </div>
-
-    {!loading && <div className={`rounded-2xl border p-4 flex items-center justify-between gap-4 ${cloudStatus?.isConfigured ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30" : "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"}`}>
-      <div className="flex gap-3 items-center"><Radio className={`w-5 h-5 shrink-0 ${cloudStatus?.isConfigured ? "text-emerald-600" : "text-amber-600"}`} /><div><p className="text-sm font-bold text-slate-800 dark:text-slate-100">{cloudStatus?.isConfigured ? `Connected${cloudStatus.displayPhoneNumber ? ` · ${cloudStatus.displayPhoneNumber}` : ""}` : "WhatsApp Business is not connected"}</p><p className="text-xs text-slate-600 dark:text-slate-400">{cloudStatus?.isConfigured ? "Automations use approved Meta templates." : "Connect your WhatsApp Business account to configure message automations."}</p></div></div>
-      {!cloudStatus?.isConfigured && <button type="button" onClick={() => setSettingsOpen(true)} className="shrink-0 px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Connect</button>}
-    </div>}
-
-    {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 px-4 py-3 text-sm text-rose-700 dark:text-rose-300 flex gap-2"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />{error}</div>}
-    {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-900 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300 flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" />{notice}</div>}
-
-    {loading ? <div className="p-10 text-center text-sm text-slate-500">Loading automation settings…</div> : <>
-      <div className="grid gap-4">
-        <AutomationCard title="Missed-call reply" description="Automatically reply when your business misses an incoming call. One template handles every call number." icon={MessageCircle} enabled={Boolean(settings.missedCallMessageEnabled)} onEnabledChange={(v) => update("missedCallMessageEnabled", v)} templateName={settings.missedCallTemplateName || ""} onTemplateChange={(v) => update("missedCallTemplateName", v)} templates={approvedTemplates} disabled={!cloudStatus?.isConfigured} />
-        <AutomationCard title="New-enquiry welcome" description="Welcome new enquiries created from your website, mobile app, or connected lead sources." icon={FileText} enabled={Boolean(settings.welcomeMessageEnabled)} onEnabledChange={(v) => update("welcomeMessageEnabled", v)} templateName={settings.welcomeTemplateName || ""} onTemplateChange={(v) => update("welcomeTemplateName", v)} templates={approvedTemplates} disabled={!cloudStatus?.isConfigured} />
-      </div>
-      {approvedTemplates.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-5 text-center"><FileText className="w-6 h-6 mx-auto text-slate-400" /><p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">No approved templates found</p><p className="mt-1 text-xs text-slate-500">Create a template and wait for Meta approval, then sync it here.</p><button type="button" onClick={() => navigate("/whatsapp/templates/create")} className="mt-3 px-3.5 py-2 rounded-lg bg-purple-600 text-white text-xs font-bold">Create a template</button></div>}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4 text-xs text-slate-600 dark:text-slate-300"><span>Automations are included in your plan. Meta may charge for delivered template messages.</span><button type="button" onClick={handleSave} disabled={saving || !cloudStatus?.isConfigured} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Save className="w-4 h-4" />{saving ? "Saving…" : "Save automations"}</button></div>
-    </>}
-    <CloudSettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} onUpdated={handleCloudUpdated} />
-  </div>;
+  );
 }

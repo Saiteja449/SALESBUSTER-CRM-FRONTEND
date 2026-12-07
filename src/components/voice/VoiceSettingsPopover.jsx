@@ -66,14 +66,14 @@ export default function VoiceSettingsPopover({
       {/* Voice Persona Selector */}
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-text-primary flex items-center gap-1.5">
-          <Volume2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+          <Volume2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           <span>Analyst Voice Persona</span>
         </label>
         <select
           value={voiceName}
           onChange={(e) => onVoiceChange?.(e.target.value)}
           disabled={isLiveActive}
-          className="w-full bg-bg-secondary/70 border border-border-main rounded-xl px-3 py-2 text-xs font-medium text-text-primary outline-none focus:ring-1 focus:ring-purple-500 disabled:opacity-60"
+          className="w-full bg-bg-secondary/70 border border-border-main rounded-xl px-3 py-2 text-xs font-medium text-text-primary outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60"
         >
           {VOICE_PERSONAS.map((vp) => (
             <option key={vp.id} value={vp.id} className="bg-bg-card text-text-primary">
@@ -91,14 +91,14 @@ export default function VoiceSettingsPopover({
       {/* Microphone Selection */}
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-text-primary flex items-center gap-1.5">
-          <Mic className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+          <Mic className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           <span>Microphone Input Device</span>
         </label>
         {microphones.length > 0 ? (
           <select
             value={selectedMicId}
             onChange={(e) => setSelectedMicId(e.target.value)}
-            className="w-full bg-bg-secondary/70 border border-border-main rounded-xl px-3 py-2 text-xs font-medium text-text-primary outline-none focus:ring-1 focus:ring-purple-500"
+            className="w-full bg-bg-secondary/70 border border-border-main rounded-xl px-3 py-2 text-xs font-medium text-text-primary outline-none focus:ring-1 focus:ring-blue-500"
           >
             {microphones.map((m, idx) => (
               <option key={m.deviceId || idx} value={m.deviceId} className="bg-bg-card text-text-primary">
@@ -115,7 +115,7 @@ export default function VoiceSettingsPopover({
         <button
           type="button"
           onClick={onClose}
-          className="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white font-semibold text-xs hover:bg-purple-700 transition-colors"
+          className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700 transition-colors"
         >
           Done
         </button>

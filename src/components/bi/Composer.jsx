@@ -138,10 +138,10 @@ export default function Composer({
                 type="button"
                 onClick={onToggleVoiceTyping}
                 disabled={disabled}
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0 focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0 focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   isVoiceTyping
                     ? "bg-rose-500 hover:bg-rose-600 text-white animate-pulse shadow-md shadow-rose-500/30 ring-2 ring-rose-400/60"
-                    : "bg-bg-secondary hover:bg-purple-600 hover:text-white text-text-secondary"
+                    : "bg-bg-secondary hover:bg-blue-600 hover:text-white text-text-secondary"
                 }`}
                 title={isVoiceTyping ? "Stop listening" : "Speech-to-text dictation"}
                 aria-label={isVoiceTyping ? "Stop voice typing" : "Start voice typing"}
@@ -155,10 +155,10 @@ export default function Composer({
               <button
                 type="button"
                 onClick={onOpenLiveVoice}
-                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   isLiveVoiceActive
                     ? "bg-rose-600 text-white animate-pulse"
-                    : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/20"
+                    : "bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/20"
                 }`}
                 title="Activate SalesBuster AI Live real-time bidirectional voice"
                 aria-label="Toggle Live Voice mode"
@@ -184,7 +184,7 @@ export default function Composer({
                 type="button"
                 onClick={onSend}
                 disabled={isSendDisabled}
-                className="w-8 h-8 rounded-full flex items-center justify-center transition-all bg-purple-600 hover:bg-purple-700 text-white disabled:bg-bg-secondary disabled:text-text-secondary/40 cursor-pointer disabled:cursor-not-allowed shadow-xs shrink-0 focus-visible:ring-2 focus-visible:ring-purple-500"
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-all bg-blue-600 hover:bg-blue-700 text-white disabled:bg-bg-secondary disabled:text-text-secondary/40 cursor-pointer disabled:cursor-not-allowed shadow-xs shrink-0 focus-visible:ring-2 focus-visible:ring-blue-500"
                 title="Send query (Enter)"
                 aria-label="Send message"
               >

@@ -158,7 +158,7 @@ export default function VoiceShell({
     liveStatusSubtitle = "Checking pipeline & sales records";
   } else if (isSpeaking) {
     liveStatusTitle = "Analyst Speaking...";
-    liveStatusColor = "bg-purple-500 animate-ping";
+    liveStatusColor = "bg-blue-500 animate-ping";
     liveStatusSubtitle = liveTranscript ? `"${liveTranscript}"` : "Click the center orb to interrupt";
   } else if (liveTranscript) {
     liveStatusSubtitle = `"${liveTranscript}"`;
@@ -202,8 +202,8 @@ export default function VoiceShell({
             <defs>
               <linearGradient id="wave-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#DBEAFE" />
-                <stop offset="50%" stopColor="#EDE9FE" />
-                <stop offset="100%" stopColor="#F3E8FF" />
+                <stop offset="50%" stopColor="#DBEAFE" />
+                <stop offset="100%" stopColor="#EFF6FF" />
               </linearGradient>
               <linearGradient id="wave-grad-2" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#EFF6FF" />
@@ -328,7 +328,7 @@ export default function VoiceShell({
               {/* Right Column: Try Saying Suggestion Card */}
               <div className="w-full lg:w-64 bg-blue-50/80 backdrop-blur-sm border border-blue-100/90 rounded-2xl p-3.5 shadow-sm shrink-0 relative flex items-start gap-3 order-3">
                 {/* Robot Assistant Avatar */}
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <Bot className="w-5 h-5 stroke-[2.2]" />
                 </div>
 

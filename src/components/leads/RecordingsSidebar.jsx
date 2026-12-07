@@ -114,7 +114,7 @@ const renderFormattedTranscript = (text) => {
           <span
             className={`inline-block shrink-0 font-bold text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md mt-0.5 ${
               isRep
-                ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25"
+                ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25"
                 : "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25"
             }`}
           >
@@ -295,7 +295,7 @@ function AccessibleAudioPlayer({ src, recordingName }) {
           <button
             type="button"
             onClick={togglePlay}
-            className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20 hover:opacity-90 active:scale-95 transition-all focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+            className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 hover:opacity-90 active:scale-95 transition-all focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
             title={isPlaying ? "Pause audio (Space)" : "Play audio (Space)"}
             aria-label={isPlaying ? "Pause audio" : "Play audio"}
           >
@@ -610,7 +610,7 @@ export default function RecordingsSidebar({
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-border-main bg-bg-card/95 backdrop-blur-md flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-purple-500/20 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
               <Phone size={20} />
             </div>
             <div className="min-w-0">
@@ -618,7 +618,7 @@ export default function RecordingsSidebar({
                 <h2 id="recordings-drawer-title" className="text-base font-bold text-text-primary truncate">
                   {activeRecordingId ? "Call Recording & Analysis" : "Call Recordings & AI Intelligence"}
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
                   {activeRecordingId ? "1 recording" : `${recordings.length} ${recordings.length === 1 ? "call" : "calls"}`}
                 </span>
               </div>
@@ -632,7 +632,7 @@ export default function RecordingsSidebar({
                     <span className="text-border-main">•</span>
                     <a
                       href={`tel:${lead.phone}`}
-                      className="hover:text-purple-600 dark:hover:text-purple-400 hover:underline flex items-center gap-1 shrink-0"
+                      className="hover:text-blue-600 dark:hover:text-blue-400 hover:underline flex items-center gap-1 shrink-0"
                       title={`Call ${lead.phone}`}
                     >
                       {lead.phone}
@@ -678,7 +678,7 @@ export default function RecordingsSidebar({
               placeholder="Search recordings, transcripts, insights..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-bg-card border border-border-main rounded-lg text-text-primary placeholder:text-text-secondary/60 focus:border-purple-500 focus-visible:ring-1 focus-visible:ring-purple-500 focus-visible:outline-none"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-bg-card border border-border-main rounded-lg text-text-primary placeholder:text-text-secondary/60 focus:border-blue-500 focus-visible:ring-1 focus-visible:ring-blue-500 focus-visible:outline-none"
               aria-label="Search recordings and transcripts"
             />
             {searchQuery && (
@@ -694,8 +694,8 @@ export default function RecordingsSidebar({
           </div>
 
           {activeRecordingId && (
-            <div className="flex items-center justify-between w-full p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/25 text-xs">
-              <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-bold truncate">
+            <div className="flex items-center justify-between w-full p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-xs">
+              <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300 font-bold truncate">
                 <FileAudio size={14} className="shrink-0" />
                 <span className="truncate">
                   Viewing focused call recording
@@ -708,7 +708,7 @@ export default function RecordingsSidebar({
                     setActiveRecordingId(null);
                     if (onClearSelectedRecording) onClearSelectedRecording();
                   }}
-                  className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 cursor-pointer shrink-0 ml-2"
+                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer shrink-0 ml-2"
                   title="Show all recordings for this lead"
                 >
                   <span>Show All ({recordings.length})</span>
@@ -719,7 +719,7 @@ export default function RecordingsSidebar({
           )}
 
           {selectedRepFilter && !activeRecordingId && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30 text-xs font-semibold">
               <User size={12} />
               <span>Rep: {selectedRepFilter}</span>
               <button
@@ -738,7 +738,7 @@ export default function RecordingsSidebar({
             <button
               type="button"
               onClick={() => setShowUploadModal(!showUploadModal)}
-              className="px-3 py-1.5 bg-gradient-to-tr from-purple-600 to-indigo-600 hover:opacity-95 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none shrink-0"
+              className="px-3 py-1.5 bg-gradient-to-tr from-blue-600 to-blue-600 hover:opacity-95 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none shrink-0"
               aria-expanded={showUploadModal}
               aria-controls="upload-recording-panel"
             >
@@ -759,10 +759,10 @@ export default function RecordingsSidebar({
         {showUploadModal && (
           <div
             id="upload-recording-panel"
-            className="p-4 border-b border-border-main bg-purple-500/5 dark:bg-purple-950/20 animate-in fade-in slide-in-from-top-2 duration-200"
+            className="p-4 border-b border-border-main bg-blue-500/5 dark:bg-blue-950/20 animate-in fade-in slide-in-from-top-2 duration-200"
           >
             <form onSubmit={handleUploadRecordingSubmit} className="space-y-3.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-purple-700 dark:text-purple-300">
+              <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                 <FileAudio size={16} />
                 Attach Call Recording File
               </div>
@@ -781,7 +781,7 @@ export default function RecordingsSidebar({
                     type="file"
                     accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm,.flac,.awb,.amr"
                     onChange={handleAudioFileChange}
-                    className="w-full text-xs text-text-primary file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700 file:cursor-pointer cursor-pointer border border-border-main rounded-lg p-1 bg-bg-card focus-visible:ring-2 focus-visible:ring-pilot-blue"
+                    className="w-full text-xs text-text-primary file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 file:cursor-pointer cursor-pointer border border-border-main rounded-lg p-1 bg-bg-card focus-visible:ring-2 focus-visible:ring-pilot-blue"
                   />
                   {uploadFile && (
                     <p className="text-[11px] text-text-secondary mt-1 flex items-center gap-1">
@@ -805,7 +805,7 @@ export default function RecordingsSidebar({
                     placeholder="e.g. Discovery Call - Pricing Discussion"
                     value={recordingTitle}
                     onChange={(e) => setRecordingTitle(e.target.value)}
-                    className="w-full bg-bg-card border border-border-main text-text-primary text-xs rounded-lg px-3 py-2 outline-none focus:border-purple-500 focus-visible:ring-1 focus-visible:ring-purple-500"
+                    className="w-full bg-bg-card border border-border-main text-text-primary text-xs rounded-lg px-3 py-2 outline-none focus:border-blue-500 focus-visible:ring-1 focus-visible:ring-blue-500"
                   />
                 </div>
               </div>
@@ -824,7 +824,7 @@ export default function RecordingsSidebar({
                 <button
                   type="submit"
                   disabled={isUploadingRecording || !uploadFile}
-                  className="px-4 py-2 bg-gradient-to-tr from-purple-600 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-sm focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
+                  className="px-4 py-2 bg-gradient-to-tr from-blue-600 to-blue-600 hover:opacity-95 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-sm focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
                 >
                   {isUploadingRecording ? (
                     <>
@@ -854,7 +854,7 @@ export default function RecordingsSidebar({
           {/* Empty State */}
           {recordings.length === 0 && (
             <div className="text-center py-12 px-6 border border-dashed border-border-main rounded-2xl bg-bg-secondary/20">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
                 <Mic size={24} />
               </div>
               <h3 className="text-sm font-bold text-text-primary mb-1">
@@ -867,7 +867,7 @@ export default function RecordingsSidebar({
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(true)}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
                 >
                   <Upload size={14} /> Upload First Recording
                 </button>
@@ -885,7 +885,7 @@ export default function RecordingsSidebar({
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="mt-2 text-xs text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
               >
                 Clear search filter
               </button>
@@ -916,7 +916,7 @@ export default function RecordingsSidebar({
             return (
               <div
                 key={recId}
-                className="bg-bg-card rounded-xl border border-border-main overflow-hidden transition-all shadow-sm hover:border-purple-500/40"
+                className="bg-bg-card rounded-xl border border-border-main overflow-hidden transition-all shadow-sm hover:border-blue-500/40"
               >
                 {/* Card Header (Accordion toggle button) */}
                 <button
@@ -934,7 +934,7 @@ export default function RecordingsSidebar({
                         <ChevronDown size={16} />
                       )}
                     </div>
-                    <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                       <FileAudio size={18} />
                     </div>
                     <div className="min-w-0">
@@ -947,7 +947,7 @@ export default function RecordingsSidebar({
                           {formatDateTime(rec.uploadedAt)}
                         </span>
                         {rec.salespersonName && (
-                          <span className="flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded">
+                          <span className="flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded">
                             <User size={10} />
                             {rec.salespersonName}
                           </span>
@@ -1010,7 +1010,7 @@ export default function RecordingsSidebar({
                               e.stopPropagation();
                               handleTriggerAnalysis(recId);
                             }}
-                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/30 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue"
                             title="Re-run AI audio analysis with SalesBuster AI"
                             aria-label="Re-run AI audio analysis"
                           >
@@ -1083,7 +1083,7 @@ export default function RecordingsSidebar({
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-bold text-text-primary flex items-center gap-1.5 uppercase tracking-wider">
-                              <Mic size={14} className="text-purple-600 dark:text-purple-400" />
+                              <Mic size={14} className="text-blue-600 dark:text-blue-400" />
                               Call Transcript
                             </span>
                             <span className="text-[10px] font-semibold text-text-secondary bg-bg-secondary px-2 py-0.5 rounded-full">
@@ -1150,17 +1150,17 @@ export default function RecordingsSidebar({
 
                     {/* AI Analysis Display */}
                     {rec.analysis && (
-                      <div className="bg-purple-500/5 dark:bg-purple-950/20 rounded-xl p-4 border border-purple-500/20 shadow-xs space-y-3">
+                      <div className="bg-blue-500/5 dark:bg-blue-950/20 rounded-xl p-4 border border-blue-500/20 shadow-xs space-y-3">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5 uppercase tracking-wider">
-                            <Sparkles size={14} className="text-purple-600 dark:text-purple-400" />
+                          <h4 className="text-xs font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5 uppercase tracking-wider">
+                            <Sparkles size={14} className="text-blue-600 dark:text-blue-400" />
                             AI Sales Intelligence & Coaching
                           </h4>
-                          <span className="text-[10px] font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded-full">
                             SalesBuster AI Analysis
                           </span>
                         </div>
-                        <div className="prose prose-sm max-w-none text-text-primary prose-headings:font-bold prose-headings:text-text-primary prose-strong:text-text-primary prose-a:text-purple-600 dark:prose-a:text-purple-400 leading-relaxed text-xs">
+                        <div className="prose prose-sm max-w-none text-text-primary prose-headings:font-bold prose-headings:text-text-primary prose-strong:text-text-primary prose-a:text-blue-600 dark:prose-a:text-blue-400 leading-relaxed text-xs">
                           <div
                             dangerouslySetInnerHTML={{
                               __html: formatMarkdownToHtml(rec.analysis),

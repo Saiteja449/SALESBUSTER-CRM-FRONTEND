@@ -9,7 +9,6 @@ import {
 import {
   Check,
   Shield,
-  CreditCard,
   Zap,
   Sparkles,
   Lock,
@@ -125,8 +124,12 @@ export default function SubscriptionCheckoutFlow({
       : "plans";
   };
 
-  const [editingContact, setEditingContact] = useState(false);
+  const [editingContact, setEditingContact] = useState(true);
   const [activeTab, setActiveTab] = useState(resolveInitialTab);
+  const [planStep, setPlanStep] = useState(() => {
+    const saved = Number(initialDraft?.planStep);
+    return saved >= 1 && saved <= 4 ? saved : 1;
+  });
   const [selectedPlanId, setSelectedPlanId] = useState(() => {
     if (hasExplicitIntent && initialTab === "plans" && initialSelection) {
       return initialSelection;
@@ -222,12 +225,13 @@ export default function SubscriptionCheckoutFlow({
   );
 
   const [pricingConfig, setPricingConfig] = useState({
-    gstRate: 18,
-    extraRepMonthlyPriceYearly: 899,
-    extraRepMonthlyPriceQuarterly: 1199,
+    gstRate: null,
+    extraRepMonthlyPriceYearly: null,
+    extraRepMonthlyPriceQuarterly: null,
     addons: null,
   });
   const [pricingLoading, setPricingLoading] = useState(true);
+  const [pricingError, setPricingError] = useState("");
 
   const [addonQuotes, setAddonQuotes] = useState({});
   const [seatQuote, setSeatQuote] = useState(null);
@@ -258,6 +262,7 @@ export default function SubscriptionCheckoutFlow({
   useEffect(() => {
     if (hasExplicitIntent || lockedTab) {
       setActiveTab(resolveInitialTab());
+      setPlanStep(1);
       setErrorMessage("");
       if (initialTab === "plans" && initialSelection) {
         setSelectedPlanId(initialSelection);
@@ -313,19 +318,22 @@ export default function SubscriptionCheckoutFlow({
             });
           }
           setPricingConfig({
-            gstRate: typeof d.config.gstRate === "number" ? d.config.gstRate : 18,
-            extraRepMonthlyPriceYearly:
-              d.config.extraRepMonthlyPriceYearly || 899,
-            extraRepMonthlyPriceQuarterly:
-              d.config.extraRepMonthlyPriceQuarterly || 1199,
+            gstRate: typeof d.config.gstRate === "number" ? d.config.gstRate : null,
+            extraRepMonthlyPriceYearly: Number.isFinite(Number(d.config.extraRepMonthlyPriceYearly)) ? Number(d.config.extraRepMonthlyPriceYearly) : null,
+            extraRepMonthlyPriceQuarterly: Number.isFinite(Number(d.config.extraRepMonthlyPriceQuarterly)) ? Number(d.config.extraRepMonthlyPriceQuarterly) : null,
             addons: Array.isArray(d.config.addons) ? d.config.addons : null,
             plans: Array.isArray(d.config.planCatalog)
               ? d.config.planCatalog
               : null,
           });
+          setPricingError("");
+        } else if (!cancelled) {
+          setPricingError(d?.message || "Pricing is currently unavailable. Please try again.");
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!cancelled) setPricingError(err?.message || "Pricing is currently unavailable. Please try again.");
+      })
       .finally(() => {
         if (!cancelled) setPricingLoading(false);
       });
@@ -371,11 +379,11 @@ export default function SubscriptionCheckoutFlow({
 
   // Ensure selectedAddonIds only contains valid available add-ons (require explicit user choice)
   useEffect(() => {
-    if (activeTab !== "addons" || !hasActivePlan) return;
+    if (activeTab !== "addons" || !hasActivePlan || pricingLoading) return;
     setSelectedAddonIds((prev) =>
       prev.filter((id) => availableAddons.some((addon) => addon.id === id))
     );
-  }, [activeTab, hasActivePlan, availableAddons]);
+  }, [activeTab, hasActivePlan, availableAddons, pricingLoading]);
 
   // Persist draft in sessionStorage
   useEffect(() => {
@@ -384,6 +392,7 @@ export default function SubscriptionCheckoutFlow({
         draftKey,
         JSON.stringify({
           activeTab,
+          planStep,
           selectedPlanId,
           selectedAddonIds,
           selectedPlanAddonIds,
@@ -404,6 +413,7 @@ export default function SubscriptionCheckoutFlow({
   }, [
     draftKey,
     activeTab,
+    planStep,
     selectedPlanId,
     selectedAddonIds,
     selectedPlanAddonIds,
@@ -559,8 +569,7 @@ export default function SubscriptionCheckoutFlow({
           },
         ];
 
-  const gstRatePercent = pricingConfig.gstRate ?? 18;
-  const GST_RATE = gstRatePercent / 100;
+  const gstRatePercent = pricingConfig.gstRate;
 
   const activePlanMonths = Number(activePlan?.durationMonths) || 3;
   const activePlanIsYearly =
@@ -723,8 +732,12 @@ export default function SubscriptionCheckoutFlow({
         Math.round(
           quoteList.reduce((sum, q) => sum + Number(q.baseAmount || 0), 0) * 100
         ) / 100;
-      gstAmount = Math.round(baseAmount * GST_RATE * 100) / 100;
-      totalPayable = Math.round((baseAmount + gstAmount) * 100) / 100;
+      gstAmount = Math.round(
+        quoteList.reduce((sum, q) => sum + Number(q.gstAmount || 0), 0) * 100
+      ) / 100;
+      totalPayable = Math.round(
+        quoteList.reduce((sum, q) => sum + Number(q.totalAmount || 0), 0) * 100
+      ) / 100;
       addonCoverageInfo = {
         daysCovered: quoteList[0].daysCovered,
         expiresAt: quoteList[0].expiresAt,
@@ -753,24 +766,38 @@ export default function SubscriptionCheckoutFlow({
 
   const canProceedFromStep1 =
     activeTab === "plans"
-      ? Boolean(activePlan) && renewalSeatSelectionValid
+      ? Boolean(activePlan) &&
+        Number.isFinite(Number(activePlan.price)) &&
+        pricingConfig.gstRate != null &&
+        renewalSeatSelectionValid &&
+        !pricingLoading &&
+        !pricingError
       : activeTab === "addons"
       ? hasActivePlan &&
         selectedAddonIds.length > 0 &&
+        !pricingLoading &&
+        !pricingError &&
         !quoteLoading &&
         allAddonsQuoted &&
         !quoteError
       : hasActivePlan &&
         extraRepsToBuy >= 1 &&
+        !pricingLoading &&
+        !pricingError &&
         selectedRestoreSeatUserIds.length <= extraRepsToBuy &&
         !quoteLoading &&
         Boolean(seatQuote) &&
         !quoteError;
 
+  const isNameValid = Boolean(customerName.trim());
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
   const isPhoneValid = /^[6-9]\d{9}$/.test(customerPhone.trim());
 
   const validateBillingDetails = () => {
+    if (!isNameValid) {
+      setErrorMessage("Please provide the billing name.");
+      return false;
+    }
     if (!customerEmail.trim() || !isEmailValid) {
       setErrorMessage("Please provide a valid billing email address.");
       return false;
@@ -785,6 +812,7 @@ export default function SubscriptionCheckoutFlow({
   };
 
   const handleToggleAddon = (addonId) => {
+    if (lockedTab === "addons") return;
     setErrorMessage("");
     setSelectedAddonIds((prev) =>
       prev.includes(addonId)
@@ -800,6 +828,7 @@ export default function SubscriptionCheckoutFlow({
     clearActiveCheckoutOrder();
     setAdditionalReps(0);
     setExtraRepsToBuy(1);
+    setPlanStep(1);
     setHandoffOrderId(null);
     setErrorMessage("");
     setSuccessState(null);
@@ -981,12 +1010,84 @@ export default function SubscriptionCheckoutFlow({
     );
   }
 
-  const showBillingForm = editingContact || !isEmailValid || !isPhoneValid;
+  const showBillingForm = editingContact || !isNameValid || !isEmailValid || !isPhoneValid;
+  const isContactValid = isNameValid && isEmailValid && isPhoneValid;
+  const isPayDisabled = !canProceedFromStep1 || !isContactValid || loading || trialLoading;
+  const planSteps = ["Plan", "Add-ons", "Seats", "Review", "Done"];
+  const activePlanStepIndex = checkoutPhase !== "idle" ? 4 : Math.max(0, Math.min(3, planStep - 1));
+  const shouldShowOrderSummary =
+    flowState.showOrderSummary && (activeTab !== "plans" || planStep === 4);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Ordered Stepper: shown only for Plan / Extend flow */}
+      {activeTab === "plans" && (
+        <section
+          aria-label="Plan checkout steps"
+          className="rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 shadow-sm sm:px-6"
+        >
+          <ol
+            className="grid grid-cols-5 items-start"
+            aria-label={`Step ${activePlanStepIndex + 1} of 5`}
+          >
+            {planSteps.map((step, index) => {
+              const stepNumber = index + 1;
+              const complete = index < activePlanStepIndex;
+              const current = index === activePlanStepIndex;
+              const isClickable = index < 4 && !loading;
+              return (
+                <li
+                  key={step}
+                  className="relative flex flex-col items-center gap-1.5 text-center text-[11px] font-semibold sm:text-xs"
+                >
+                  {index < planSteps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-1/2 top-[14px] h-0.5 w-full ${
+                        index < activePlanStepIndex ? "bg-[#0B7D61]" : "bg-[#D9E2EF]"
+                      }`}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={!isClickable}
+                    onClick={() => isClickable && setPlanStep(stepNumber)}
+                    aria-current={current ? "step" : undefined}
+                    className={`relative z-[1] grid h-7 w-7 place-items-center rounded-full border text-[11px] font-bold transition-colors ${
+                      complete
+                        ? "border-[#0B7D61] bg-[#0B7D61] text-white"
+                        : current
+                        ? "border-[#0B7D61] bg-white text-[#0F9D78] ring-4 ring-[#D9F5F1]"
+                        : "border-[#E2E8F0] bg-white text-slate-500"
+                    } ${isClickable ? "cursor-pointer hover:border-[#0B7D61]" : "cursor-default"}`}
+                  >
+                    {complete ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : stepNumber}
+                  </button>
+                  <span
+                    className={
+                      current
+                        ? "text-[#0F9D78] font-bold"
+                        : complete
+                        ? "text-[#172033]"
+                        : "text-slate-500"
+                    }
+                  >
+                    {step}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+      {loading && (
+        <section role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-[#B8D7F4] bg-[#EEF6FF] px-4 py-3 text-[#183B63]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#168DAD] shadow-sm"><RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" /></span>
+          <span><strong className="block text-sm">Preparing secure checkout</strong><span className="mt-0.5 block text-xs text-slate-600">Your order is being created securely. Keep this page open while we connect to Cashfree.</span></span>
+        </section>
+      )}
       {/* Error Banner */}
-      {(errorMessage || quoteError) && (
+      {(errorMessage || quoteError || pricingError || (activeTab === "plans" && !pricingLoading && pricingConfig.gstRate == null)) && (
         <div
           role="alert"
           aria-live="polite"
@@ -996,7 +1097,7 @@ export default function SubscriptionCheckoutFlow({
           <div className="flex-1 space-y-2">
             <div>
               <p className="font-bold">Action Required</p>
-              <p className="mt-0.5">{errorMessage || quoteError}</p>
+              <p className="mt-0.5">{errorMessage || quoteError || pricingError || "Plan tax details are unavailable. Please refresh pricing before continuing."}</p>
             </div>
             {handoffOrderId && (
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -1019,104 +1120,33 @@ export default function SubscriptionCheckoutFlow({
       )}
 
       {/* Main 2-column Responsive Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 xl:gap-5 items-start">
         {/* Left / Primary Content */}
         <div
           className={`space-y-6 ${
-            flowState.showOrderSummary ? "lg:col-span-2" : "lg:col-span-3"
+            shouldShowOrderSummary ? "lg:col-span-3" : "lg:col-span-5"
           }`}
         >
-          <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
-            {/* Category Switcher (shown only when not locked to a dedicated route) */}
-            {!lockedTab && (
-              <div
-                role="tablist"
-                aria-label="Purchase category"
-                className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-bg-secondary/70 border border-border-main"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "plans"}
-                  onClick={() => {
-                    setActiveTab("plans");
-                    setErrorMessage("");
-                  }}
-                  className={`flex-1 min-w-[140px] py-2.5 px-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    activeTab === "plans"
-                      ? "bg-pilot-blue text-white shadow-xs"
-                      : "text-text-secondary hover:text-text-primary hover:bg-bg-card/60"
-                  }`}
-                >
-                  <Zap className="w-3.5 h-3.5" />
-                  <span>
-                    {hasActivePlan ? "Choose or Renew Plan" : "Subscription Plans"}
-                  </span>
-                </button>
-
-                {allowAddonTab && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === "addons"}
-                    onClick={() => {
-                      setActiveTab("addons");
-                      setErrorMessage("");
-                    }}
-                    className={`flex-1 min-w-[140px] py-2.5 px-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                      activeTab === "addons"
-                        ? "bg-pilot-blue text-white shadow-xs"
-                        : "text-text-secondary hover:text-text-primary hover:bg-bg-card/60"
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Features &amp; Add-ons</span>
-                  </button>
-                )}
-
-                {canBuyExtraReps && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === "extra_reps"}
-                    onClick={() => {
-                      setActiveTab("extra_reps");
-                      setErrorMessage("");
-                    }}
-                    className={`flex-1 min-w-[140px] py-2.5 px-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                      activeTab === "extra_reps"
-                        ? "bg-pilot-blue text-white shadow-xs"
-                        : "text-text-secondary hover:text-text-primary hover:bg-bg-card/60"
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    <span>Add Sales Reps</span>
-                  </button>
-                )}
-              </div>
-            )}
-
-              {/* Tab 1: Plans & Extensions */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+              {/* Tab 1: Plans & Extensions (Ordered Steps 1 → 4) */}
               {activeTab === "plans" && (
                 <div className="space-y-5">
                   {hasActivePlan && (
-                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="p-4 rounded-xl bg-[#ECFDF8] border border-[#B7EBDC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                       <div className="space-y-0.5">
-                        <span className="font-black text-emerald-700 dark:text-emerald-300 uppercase text-[10px] tracking-wider block">
+                        <span className="font-extrabold text-[#066D65] uppercase text-[10px] tracking-wider block">
                           Active Subscription:{" "}
                           {orgCurrentCycle === "yearly"
                             ? "Yearly Plan"
                             : "Quarterly Plan"}
                         </span>
-                        <p className="text-emerald-800 dark:text-emerald-200/90">
-                          Choose a plan below to renew or switch billing cycles —
-                          your new cycle is added to your current end date so no
-                          remaining days are lost.
+                        <p className="text-[#0B4F4A]">
+                          Renewing or switching cycles adds to your current end date so no remaining days are lost.
                         </p>
                       </div>
                       {organization?.subscriptionEndDate && (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bg-card border border-emerald-500/20 text-[11px] font-bold text-text-primary shrink-0">
-                          <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#B7EBDC] text-[11px] font-bold text-[#172033] shrink-0">
+                          <Calendar className="w-3.5 h-3.5 text-[#0F9D78]" />
                           <span>
                             Ends{" "}
                             {new Date(
@@ -1132,153 +1162,312 @@ export default function SubscriptionCheckoutFlow({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {catalogPlans.length === 0 && !pricingLoading && (
-                      <p className="col-span-full py-8 text-center text-sm text-text-secondary">Plans are not available right now. Please check back later.</p>
-                    )}
-                    {catalogPlans.map((plan) => {
-                      const isSelected = selectedPlanId === plan.id;
-                      const isCurrentOrgPlan =
-                        hasActivePlan && orgCurrentCycle === plan.id;
-                      return (
-                        <button
-                          key={plan.id}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => setSelectedPlanId(plan.id)}
-                          className={`relative text-left p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue ${
-                            isSelected
-                              ? "border-pilot-blue ring-2 ring-pilot-blue/20 bg-pilot-blue/5"
-                              : "border-border-main hover:border-pilot-blue/40 bg-bg-card"
-                          }`}
-                        >
-                          <div>
-                            {isCurrentOrgPlan ? (
-                              <span className="absolute -top-2.5 right-4 bg-emerald-600 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-xs">
-                                Current Plan
-                              </span>
-                            ) : plan.popular ? (
-                              <span className="absolute -top-2.5 right-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-xs">
-                                {plan.saveBadge || "Popular"}
-                              </span>
-                            ) : null}
+                  {/* Step 1: Select Plan */}
+                  {planStep === 1 && (
+                    <div className="space-y-4">
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#172033]">
+                          1. Choose your plan
+                        </h2>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Select a quarterly or yearly subscription plan.
+                        </p>
+                      </div>
 
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="font-black text-text-primary text-base">
-                                {isCurrentOrgPlan
-                                  ? `Renew ${plan.title}`
-                                  : plan.title}
-                              </h3>
-                              <div
-                                className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {catalogPlans.length === 0 && !pricingLoading && (
+                          <p className="col-span-full py-8 text-center text-sm text-slate-500">
+                            Plans are not available right now. Please check back later.
+                          </p>
+                        )}
+                        {catalogPlans.map((plan) => {
+                          const isSelected = selectedPlanId === plan.id;
+                          const isCurrentOrgPlan =
+                            hasActivePlan && orgCurrentCycle === plan.id;
+                          return (
+                            <button
+                              key={plan.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setSelectedPlanId(plan.id)}
+                              className={`relative text-left p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D78] ${
+                                isSelected
+                                  ? "border-[#0B7D61] ring-2 ring-[#0F9D78]/20 bg-[#F2FBF9]"
+                                  : "border-[#E2E8F0] hover:border-[#0B7D61]/50 bg-white"
+                              }`}
+                            >
+                              <div>
+                                {isCurrentOrgPlan ? (
+                                  <span className="absolute -top-2.5 right-4 bg-[#0B7D61] text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shadow-xs">
+                                    Current Plan
+                                  </span>
+                                ) : plan.popular ? (
+                                  <span className="absolute -top-2.5 right-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shadow-xs">
+                                    {plan.saveBadge || "Best Value"}
+                                  </span>
+                                ) : null}
+
+                                <div className="flex items-center justify-between gap-2">
+                                  <h3 className="font-extrabold text-[#172033] text-base">
+                                    {isCurrentOrgPlan
+                                      ? `Renew ${plan.title}`
+                                      : plan.title}
+                                  </h3>
+                                  <div
+                                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                                      isSelected
+                                        ? "bg-[#0B7D61] border-[#0B7D61] text-white"
+                                        : "border-[#E2E8F0]"
+                                    }`}
+                                  >
+                                    {isSelected && <Check className="w-3 h-3" />}
+                                  </div>
+                                </div>
+
+                                <div className="mt-2.5 mb-1.5 flex items-baseline gap-1.5">
+                                  <span className="text-2xl font-black text-[#172033]">
+                                    {pricingLoading ? "Loading price…" : formatCurrency(plan.price)}
+                                  </span>
+                                  <span className="text-xs text-slate-500">
+                                    /{plan.period}
+                                  </span>
+                                </div>
+
+                                <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+                                  {plan.description}
+                                </p>
+                              </div>
+
+                              {/* <ul className="space-y-2 text-xs text-slate-700 border-t border-[#E6EDF7] pt-3">
+                                {plan.features.map((f, i) => (
+                                  <li key={i} className="flex items-center gap-2">
+                                    <Check className="w-3.5 h-3.5 text-[#0F9D78] shrink-0" />
+                                    <span>{f}</span>
+                                  </li>
+                                ))}
+                              </ul> */}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          disabled={!activePlan || pricingLoading}
+                          onClick={() => setPlanStep(2)}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B7D61] hover:bg-[#0B7D61] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                        >
+                          <span>Continue to Add-ons</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 2: Optional Add-ons for this Plan Term */}
+                  {planStep === 2 && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-base font-extrabold text-[#172033]">
+                            2. Choose optional add-ons
+                          </h2>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            Add-ons selected here are billed for your {activePlanMonths}-month plan term.
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-[#F2F6FB] border border-[#E2E8F0] px-3 py-1 text-[11px] font-semibold text-slate-600">
+                          {effectivePlanAddons.length} selected
+                        </span>
+                      </div>
+
+                      {planSelectableAddons.length === 0 ? (
+                        <p className="py-6 text-center text-xs text-slate-500 border border-dashed border-[#E2E8F0] rounded-xl">
+                          No optional add-ons are available for this plan.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {planSelectableAddons.map((addon) => {
+                            const isSelected = selectedPlanAddonIds.includes(addon.id);
+                            const IconComp = ADDON_ICONS[addon.id] || Sparkles;
+                            const termAddonPrice =
+                              Math.round(
+                                Number(addon.price || 0) *
+                                  activePlanMonths *
+                                  100
+                              ) / 100;
+                            return (
+                              <button
+                                key={addon.id}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => {
+                                  setSelectedPlanAddonIdsTouched(true);
+                                  setSelectedPlanAddonIds((prev) =>
+                                    prev.includes(addon.id)
+                                      ? prev.filter((id) => id !== addon.id)
+                                      : [...prev, addon.id]
+                                  );
+                                }}
+                                className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
                                   isSelected
-                                    ? "bg-pilot-blue border-pilot-blue text-white"
-                                    : "border-border-main"
+                                    ? "border-[#0B7D61] bg-[#F2FBF9] ring-2 ring-[#0F9D78]/15"
+                                    : "border-[#E2E8F0] bg-white hover:border-[#0B7D61]/40"
                                 }`}
                               >
-                                {isSelected && <Check className="w-3 h-3" />}
-                              </div>
-                            </div>
+                                <div className="flex items-start gap-3 min-w-0">
+                                  <div className="p-2 rounded-lg bg-[#ECFDF5] text-[#0F9D78] shrink-0">
+                                    <IconComp className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-[#172033] truncate">
+                                      {addon.title}
+                                    </div>
+                                    <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                      +{formatCurrency(termAddonPrice)} (₹
+                                      {Number(addon.price || 0).toLocaleString("en-IN")}/mo)
+                                    </div>
+                                    {addon.description && (
+                                      <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                                        {addon.description}
+                                      </p>
+                                    )}
+                                    {isAddonActive(addon.id) && (
+                                      <div className="mt-1.5 inline-block rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#0F9D78]">
+                                        Currently active · included
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                                    isSelected
+                                      ? "bg-[#0B7D61] border-[#0B7D61] text-white"
+                                      : "border-[#E2E8F0] bg-white"
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-3 h-3" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
 
-                            <div className="mt-2.5 mb-1.5 flex items-baseline gap-1.5">
-                              <span className="text-2xl font-black text-text-primary">
-                                ₹{plan.price.toLocaleString("en-IN")}
-                              </span>
-                              <span className="text-xs text-text-secondary">
-                                /{plan.period}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-text-secondary mb-4 leading-relaxed">
-                              {plan.description}
-                            </p>
-                          </div>
-
-                          <ul className="space-y-2 text-xs text-text-primary/85 border-t border-border-main pt-3">
-                            {plan.features.map((f, i) => (
-                              <li key={i} className="flex items-center gap-2">
-                                <Check className="w-3.5 h-3.5 text-pilot-blue shrink-0" />
-                                <span>{f}</span>
-                              </li>
-                            ))}
-                          </ul>
+                      <div className="flex items-center justify-between gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setPlanStep(1)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#172033] transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <span>Back</span>
                         </button>
-                      );
-                    })}
-                  </div>
+                        <button
+                          type="button"
+                          onClick={() => setPlanStep(3)}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B7D61] hover:bg-[#0B7D61] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                        >
+                          <span>Continue to Seats</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
-                  {/* Additional Sales Representatives & Optional Add-ons for Plan Purchase */}
-                  {flowState.canConfigurePlanExtras && (
+                  {/* Step 3: Extra Sales Rep Seats */}
+                  {planStep === 3 && (
                     <div className="space-y-4">
-                      <div className="p-4 sm:p-5 rounded-2xl bg-bg-secondary/50 border border-border-main flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
-                            <Users className="w-5 h-5" />
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#172033]">
+                          3. Sales representative seats
+                        </h2>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Your plan includes 5 seats. Add extra seats if your team needs more capacity.
+                        </p>
+                      </div>
+
+                      <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                          <div className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5">
+                            <span className="block text-[10px] font-medium text-slate-500">Included in plan</span>
+                            <strong className="mt-0.5 block text-sm font-extrabold text-[#172033]">5 seats</strong>
                           </div>
-                          <div>
-                            <div className="text-xs font-bold text-text-primary">
-                              Include Additional Sales Representatives
-                            </div>
-                            <div className="text-[11px] text-text-secondary">
-                              5 seats included · Currently licensed: {previousSeatCount} · Renewing with: {planBundle.totalSeats} seats
-                              <br />+₹
-                              {extraRepMonthlyForPlan.toLocaleString("en-IN")}
-                              /mo per extra rep
-                            </div>
+                          <div className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5">
+                            <span className="block text-[10px] font-medium text-slate-500">Currently licensed</span>
+                            <strong className="mt-0.5 block text-sm font-extrabold text-[#172033]">{previousSeatCount} seats</strong>
+                          </div>
+                          <div className="rounded-xl border border-[#D1FAE5] bg-[#ECFDF5] px-3 py-2.5 col-span-2 sm:col-span-1">
+                            <span className="block text-[10px] font-medium text-[#066D65]">Renewing total</span>
+                            <strong className="mt-0.5 block text-sm font-extrabold text-[#066D65]">{planBundle.totalSeats} seats</strong>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                          <button
-                            type="button"
-                            aria-label="Decrease additional sales reps"
-                            onClick={() => {
-                              setAdditionalRepsTouched(true);
-                              setAdditionalReps((p) => Math.max(0, p - 1));
-                            }}
-                            disabled={additionalReps === 0}
-                            className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary disabled:opacity-40 cursor-pointer"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="min-w-16 text-center text-xs font-black text-pilot-blue">
-                            {additionalReps > 0
-                              ? `+${additionalReps} Extra`
-                              : "0 Extra"}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label="Increase additional sales reps"
-                            onClick={() => {
-                              setAdditionalRepsTouched(true);
-                              setAdditionalReps((p) => p + 1);
-                            }}
-                            className="w-8 h-8 rounded-lg border border-border-main bg-bg-card flex items-center justify-center text-text-primary cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                          <div>
+                            <div className="text-xs font-bold text-[#172033]">
+                              Additional sales rep seats
+                            </div>
+                            <div className="text-[11px] text-slate-600 mt-0.5">
+                              {extraRepMonthlyForPlan != null
+                                ? `${formatCurrency(extraRepMonthlyForPlan)}/mo per extra rep`
+                                : "Pricing synced from catalog"}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                            <button
+                              type="button"
+                              aria-label="Decrease additional sales reps"
+                              onClick={() => {
+                                setAdditionalRepsTouched(true);
+                                setAdditionalReps((p) => Math.max(0, p - 1));
+                              }}
+                              disabled={additionalReps === 0}
+                              className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-[#172033] disabled:opacity-40 cursor-pointer"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="min-w-20 text-center text-xs font-black text-[#0F9D78]">
+                              {additionalReps > 0
+                                ? `+${additionalReps} Extra`
+                                : "0 Extra"}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Increase additional sales reps"
+                              onClick={() => {
+                                setAdditionalRepsTouched(true);
+                                setAdditionalReps((p) => p + 1);
+                              }}
+                              className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-[#172033] cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
 
                       {isSeatRosterLoading && (
-                        <div className="p-4 rounded-2xl border border-border-main bg-bg-secondary/50 text-xs text-text-secondary">
+                        <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-slate-600">
                           Loading your current sales representatives before confirming renewal seats…
                         </div>
                       )}
 
                       {needsRenewalSeatSelection && (
-                        <div className="p-4 sm:p-5 rounded-2xl border border-amber-300 bg-amber-50/70 dark:bg-amber-950/20 space-y-3">
+                        <div className="p-4 sm:p-5 rounded-2xl border border-amber-300 bg-amber-50/70 space-y-3">
                           <div>
-                            <h3 className="text-xs font-black text-text-primary">
+                            <h3 className="text-xs font-extrabold text-[#172033]">
                               Choose who keeps access next term
                             </h3>
-                            <p className="text-[11px] text-text-secondary mt-1">
+                            <p className="text-[11px] text-slate-600 mt-1">
                               Select {planBundle.totalSeats} of {renewalEligibleSeatUsers.length} sales representatives. Anyone left unchecked keeps access through the current plan end date, then access pauses. Their account and data are kept.
                               {organization?.subscriptionEndDate && (
                                 <> Current term ends {new Date(organization.subscriptionEndDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</>
                               )}
                             </p>
                           </div>
-                          <div className="text-[11px] font-bold text-text-primary">
+                          <div className="text-[11px] font-bold text-[#172033]">
                             Selected: {selectedEligibleRenewalUserIds.length} / {planBundle.totalSeats}
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1299,16 +1488,16 @@ export default function SubscriptionCheckoutFlow({
                                         : [...prev, member.id]
                                     );
                                   }}
-                                  className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2 disabled:opacity-50 ${isSelected ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20" : "border-border-main bg-bg-card/70"}`}
+                                  className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2 disabled:opacity-50 cursor-pointer ${isSelected ? "border-[#0B7D61] bg-white ring-2 ring-[#0F9D78]/20" : "border-[#E2E8F0] bg-white/70"}`}
                                 >
                                   <span className="min-w-0">
-                                    <span className="block text-xs font-bold text-text-primary truncate">{member.name}</span>
-                                    <span className="block text-[11px] text-text-secondary truncate">{member.email}</span>
+                                    <span className="block text-xs font-bold text-[#172033] truncate">{member.name}</span>
+                                    <span className="block text-[11px] text-slate-500 truncate">{member.email}</span>
                                     {member.seatAccessPaused && (
                                       <span className="block text-[10px] font-semibold text-amber-700 mt-1">Access currently paused</span>
                                     )}
                                   </span>
-                                  <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? "bg-pilot-blue border-pilot-blue text-white" : "border-border-main"}`}>
+                                  <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? "bg-[#0B7D61] border-[#0B7D61] text-white" : "border-[#E2E8F0]"}`}>
                                     {isSelected && <Check className="w-3 h-3" />}
                                   </span>
                                 </button>
@@ -1318,81 +1507,98 @@ export default function SubscriptionCheckoutFlow({
                         </div>
                       )}
 
-                      {planSelectableAddons.length > 0 && (
-                        <div className="p-4 sm:p-5 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <Sparkles className="w-4 h-4 text-pilot-blue" />
-                              <span className="text-xs font-bold text-text-primary">
-                                Add-ons for this plan term ({activePlanMonths} months)
-                              </span>
-                            </div>
-                            <span className="text-[11px] text-text-secondary">
-                              Billed with your plan
+                      <div className="flex items-center justify-between gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setPlanStep(2)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#172033] transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <span>Back</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!renewalSeatSelectionValid}
+                          onClick={() => setPlanStep(4)}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B7D61] hover:bg-[#0B7D61] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                        >
+                          <span>Continue to Review</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 4: Review Selected Plan Configuration */}
+                  {planStep === 4 && (
+                    <div className="space-y-4">
+                      <div>
+                        <h2 className="text-base font-extrabold text-[#172033]">
+                          4. Review &amp; billing details
+                        </h2>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Confirm your selected plan, add-ons, seats, and invoice contact before paying.
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] text-slate-500 block">Selected Plan</span>
+                            <span className="font-bold text-[#172033]">{activePlan?.title || "—"}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPlanStep(1)}
+                            className="text-[11px] font-bold text-[#0F9D78] hover:underline cursor-pointer"
+                          >
+                            Change
+                          </button>
+                        </div>
+                        <div className="border-t border-[#E2E8F0] pt-2.5 flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] text-slate-500 block">Add-ons</span>
+                            <span className="font-bold text-[#172033]">
+                              {effectivePlanAddons.length > 0
+                                ? effectivePlanAddons.map((a) => a.title).join(", ")
+                                : "None selected"}
                             </span>
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {planSelectableAddons.map((addon) => {
-                              const isSelected = selectedPlanAddonIds.includes(
-                                addon.id
-                              );
-                              const termAddonPrice =
-                                Math.round(
-                                  Number(addon.price || 0) *
-                                    activePlanMonths *
-                                    100
-                                ) / 100;
-                              return (
-                                <button
-                                  key={addon.id}
-                                  type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() => {
-                                    setSelectedPlanAddonIdsTouched(true);
-                                    setSelectedPlanAddonIds((prev) =>
-                                      prev.includes(addon.id)
-                                        ? prev.filter((id) => id !== addon.id)
-                                        : [...prev, addon.id]
-                                    );
-                                  }}
-                                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2 ${
-                                    isSelected
-                                      ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20"
-                                      : "border-border-main bg-bg-card/60 hover:bg-bg-card"
-                                  }`}
-                                >
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-bold text-text-primary truncate">
-                                      {addon.title}
-                                    </div>
-                                    <div className="text-[11px] text-text-secondary">
-                                      +{formatCurrency(termAddonPrice)} (₹
-                                      {Number(addon.price || 0).toLocaleString(
-                                        "en-IN"
-                                      )}
-                                      /mo)
-                                    </div>
-                                    {isAddonActive(addon.id) && (
-                                      <div className="mt-1 text-[10px] font-semibold text-teal-700">
-                                        Currently active · included when selected
-                                      </div>
-                                    )}
-                                  </div>
-                                  <span
-                                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                                      isSelected
-                                        ? "bg-pilot-blue border-pilot-blue text-white"
-                                        : "border-border-main bg-bg-main"
-                                    }`}
-                                  >
-                                    {isSelected && <Check className="w-3 h-3" />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPlanStep(2)}
+                            className="text-[11px] font-bold text-[#0F9D78] hover:underline cursor-pointer"
+                          >
+                            Edit
+                          </button>
                         </div>
-                      )}
+                        <div className="border-t border-[#E2E8F0] pt-2.5 flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] text-slate-500 block">Sales Rep Seats</span>
+                            <span className="font-bold text-[#172033]">
+                              {planBundle.totalSeats} total ({5} included{effectiveAdditionalReps > 0 ? ` + ${effectiveAdditionalReps} extra` : ""})
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPlanStep(3)}
+                            className="text-[11px] font-bold text-[#0F9D78] hover:underline cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setPlanStep(3)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#172033] transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <span>Back</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1518,99 +1724,157 @@ export default function SubscriptionCheckoutFlow({
                         )}
                       </div>
 
-                      <div className={`grid grid-cols-1 ${lockedTab === "addons" ? "" : "md:grid-cols-2"} gap-4`}>
-                        {displayedAddons.map((addon) => {
-                          const alreadyActive = isAddonActive(addon.id);
-                          const isSelected = selectedAddonIds.includes(addon.id);
-                          const IconComp = ADDON_ICONS[addon.id] || Sparkles;
-                          const quote = addonQuotes[addon.id];
-                          const monthlyPrice = Number(addon.price || 0);
-
-                          return (
-                            <button
-                              key={addon.id}
-                              type="button"
-                              disabled={alreadyActive}
-                              aria-pressed={isSelected}
-                              onClick={() => handleToggleAddon(addon.id)}
-                              className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue ${
-                                alreadyActive
-                                  ? "border-emerald-500/30 bg-emerald-500/5 opacity-80 cursor-not-allowed"
-                                  : isSelected
-                                  ? "border-pilot-blue ring-2 ring-pilot-blue/20 bg-pilot-blue/5 cursor-pointer"
-                                  : "border-border-main hover:border-pilot-blue/40 bg-bg-card cursor-pointer"
-                              }`}
-                            >
-                              <div>
-                                <div className="flex items-start justify-between gap-3 mb-2.5">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="p-2 rounded-xl bg-pilot-blue/10 text-pilot-blue shrink-0">
-                                      <IconComp className="w-4 h-4" />
+                      {lockedTab === "addons" && requestedAddon ? (
+                        <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
+                          {(() => {
+                            const IconComp = ADDON_ICONS[requestedAddon.id] || Sparkles;
+                            const quote = addonQuotes[requestedAddon.id];
+                            const monthlyPrice = Number(requestedAddon.price || 0);
+                            return (
+                              <>
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#0F9D78] flex items-center justify-center shrink-0">
+                                      <IconComp className="w-5 h-5" />
                                     </div>
                                     <div>
-                                      <h3 className="font-black text-text-primary text-sm">
-                                        {addon.title}
-                                      </h3>
-                                      <div className="text-[11px] font-bold text-text-secondary">
-                                        ₹
-                                        {Number(monthlyPrice).toLocaleString(
-                                          "en-IN"
-                                        )}{" "}
-                                        / month
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="font-extrabold text-[#172033] text-base">
+                                          {requestedAddon.title}
+                                        </h3>
+                                        <span className="rounded-full border border-[#B9E9E2] bg-[#E9FAF7] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#0F9D78]">
+                                          Add-on
+                                        </span>
                                       </div>
+                                      <p className="text-xs font-semibold text-slate-600 mt-0.5">
+                                        ₹{Number(monthlyPrice).toLocaleString("en-IN")} / month
+                                      </p>
                                     </div>
                                   </div>
+                                </div>
 
-                                  {alreadyActive ? (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-600 shrink-0">
-                                      Active
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                  {requestedAddon.description}
+                                </p>
+
+                                <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <div>
+                                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                      Coverage period / Term
                                     </span>
-                                  ) : (
-                                    <div
-                                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                                        isSelected
-                                          ? "bg-pilot-blue border-pilot-blue text-white"
-                                          : "border-border-main bg-bg-card"
-                                      }`}
-                                    >
-                                      {isSelected && (
-                                        <Check className="w-3.5 h-3.5" />
-                                      )}
+                                    <span className="font-bold text-[#172033] mt-0.5 block">
+                                      {quoteLoading
+                                        ? "Calculating coverage period…"
+                                        : quote
+                                        ? `${quote.daysCovered} days (through ${new Date(quote.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })})`
+                                        : "Prorated to your current plan renewal"}
+                                    </span>
+                                  </div>
+                                  {quote && !quoteLoading && (
+                                    <span className="font-extrabold text-[#0F9D78]">
+                                      {formatCurrency(quote.baseAmount)} + GST
+                                    </span>
+                                  )}
+                                </div>
+
+                                {(requestedAddon.features || []).length > 0 && (
+                                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 border-t border-[#E2E8F0] pt-3">
+                                    {requestedAddon.features.map((f, i) => (
+                                      <li key={i} className="flex items-center gap-2">
+                                        <Check className="w-3.5 h-3.5 text-[#0F9D78] shrink-0" />
+                                        <span>{f}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {displayedAddons.map((addon) => {
+                            const alreadyActive = isAddonActive(addon.id);
+                            const isSelected = selectedAddonIds.includes(addon.id);
+                            const IconComp = ADDON_ICONS[addon.id] || Sparkles;
+                            const quote = addonQuotes[addon.id];
+                            const monthlyPrice = Number(addon.price || 0);
+
+                            return (
+                              <button
+                                key={addon.id}
+                                type="button"
+                                disabled={alreadyActive}
+                                aria-pressed={isSelected}
+                                onClick={() => handleToggleAddon(addon.id)}
+                                className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D78] ${
+                                  alreadyActive
+                                    ? "border-emerald-500/30 bg-emerald-500/5 opacity-80 cursor-not-allowed"
+                                    : isSelected
+                                    ? "border-[#0B7D61] ring-2 ring-[#0F9D78]/15 bg-[#F2FBF9] cursor-pointer"
+                                    : "border-[#E2E8F0] hover:border-[#0B7D61]/50 bg-white cursor-pointer"
+                                }`}
+                              >
+                                <div>
+                                  <div className="flex items-start justify-between gap-3 mb-2.5">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="p-2 rounded-xl bg-[#ECFDF5] text-[#0F9D78] shrink-0">
+                                        <IconComp className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <h3 className="font-extrabold text-[#172033] text-sm">
+                                          {addon.title}
+                                        </h3>
+                                        <div className="text-[11px] font-bold text-slate-600">
+                                          ₹{Number(monthlyPrice).toLocaleString("en-IN")} / month
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {alreadyActive ? (
+                                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-600 shrink-0">
+                                        Active
+                                      </span>
+                                    ) : (
+                                      <div
+                                        className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                                          isSelected
+                                            ? "bg-[#0B7D61] border-[#0B7D61] text-white"
+                                            : "border-[#E2E8F0] bg-white"
+                                        }`}
+                                      >
+                                        {isSelected && <Check className="w-3.5 h-3.5" />}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <p className="text-xs text-slate-600 mb-3 leading-relaxed">
+                                    {addon.description}
+                                  </p>
+
+                                  {isSelected && quote && (
+                                    <div className="mb-3 px-3 py-2 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[11px] text-[#172033] flex items-center justify-between">
+                                      <span>Prorated ({quote.daysCovered} days)</span>
+                                      <span className="font-black">
+                                        {formatCurrency(quote.baseAmount)} + GST
+                                      </span>
                                     </div>
                                   )}
                                 </div>
 
-                                <p className="text-xs text-text-secondary mb-3 leading-relaxed">
-                                  {addon.description}
-                                </p>
-
-                                {isSelected && quote && (
-                                  <div className="mb-3 px-3 py-2 rounded-xl bg-pilot-blue/10 border border-pilot-blue/20 text-[11px] text-text-primary flex items-center justify-between">
-                                    <span>
-                                      Prorated ({quote.daysCovered} days)
-                                    </span>
-                                    <span className="font-black">
-                                      {formatCurrency(quote.baseAmount)} + GST
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-
-                              <ul className="space-y-1.5 text-[11px] text-text-primary/85 border-t border-border-main pt-3">
-                                {(addon.features || []).map((f, i) => (
-                                  <li
-                                    key={i}
-                                    className="flex items-center gap-1.5"
-                                  >
-                                    <Check className="w-3 h-3 text-pilot-blue shrink-0" />
-                                    <span>{f}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </button>
-                          );
-                        })}
-                      </div>
+                                <ul className="space-y-1.5 text-[11px] text-slate-700 border-t border-[#E2E8F0] pt-3">
+                                  {(addon.features || []).map((f, i) => (
+                                    <li key={i} className="flex items-center gap-1.5">
+                                      <Check className="w-3 h-3 text-[#0F9D78] shrink-0" />
+                                      <span>{f}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -1656,26 +1920,30 @@ export default function SubscriptionCheckoutFlow({
                   </div>
                 ) : (
                 <div className="space-y-5">
-                  <div className="p-5 rounded-2xl bg-bg-secondary/50 border border-border-main space-y-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0">
-                          <Users className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-black text-text-primary">
-                            Purchase Additional Sales Rep Seats
-                          </h3>
-                          <p className="text-xs text-text-secondary mt-0.5">
-                            Current Organization Seats:{" "}
-                            <strong className="text-text-primary">
-                              {organization?.seats || 1}
-                            </strong>{" "}
-                            • Seats are added immediately upon payment.
-                          </p>
-                        </div>
+                  <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-5">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
+                        <span className="block text-[11px] text-slate-500">Current seats</span>
+                        <strong className="mt-0.5 block text-lg font-extrabold text-[#172033]">
+                          {organization?.seats ?? organization?.totalSeats ?? "—"}
+                        </strong>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
+                        <span className="block text-[11px] text-slate-500">Included seats (in your plan)</span>
+                        <strong className="mt-0.5 block text-lg font-extrabold text-[#172033]">5</strong>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#E2E8F0] pt-4">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-[#172033]">
+                          Additional seats to add
+                        </h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Seats are added immediately upon payment.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
                         <button
                           type="button"
                           aria-label="Decrease seats"
@@ -1683,32 +1951,42 @@ export default function SubscriptionCheckoutFlow({
                             setExtraRepsToBuy((p) => Math.max(1, p - 1))
                           }
                           disabled={extraRepsToBuy <= 1}
-                          className="w-9 h-9 rounded-xl border border-border-main bg-bg-card flex items-center justify-center text-text-primary disabled:opacity-40 cursor-pointer"
+                          className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-[#172033] disabled:opacity-40 cursor-pointer"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
-                        <span className="min-w-20 text-center text-sm font-black text-pilot-blue">
+                        <span className="min-w-20 text-center text-sm font-black text-[#0F9D78]">
                           +{extraRepsToBuy} Rep{extraRepsToBuy > 1 ? "s" : ""}
                         </span>
                         <button
                           type="button"
                           aria-label="Increase seats"
                           onClick={() => setExtraRepsToBuy((p) => p + 1)}
-                          className="w-9 h-9 rounded-xl border border-border-main bg-bg-card flex items-center justify-center text-text-primary cursor-pointer"
+                          className="w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-[#172033] cursor-pointer"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
+                    <div className="rounded-xl border border-[#D1FAE5] bg-[#E9FAF7] px-3.5 py-2 text-xs font-semibold text-[#066D65] inline-flex items-center gap-2">
+                      <Users className="w-4 h-4" />
+                      <span>
+                        Total seats after purchase:{" "}
+                        <strong>
+                          {(Number(organization?.seats ?? organization?.totalSeats) || 5) + extraRepsToBuy}
+                        </strong>
+                      </span>
+                    </div>
+
                     {pausedRenewalSeatUsers.length > 0 && (
-                      <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50/70 dark:bg-amber-950/20 space-y-3">
+                      <div className="p-4 rounded-xl border border-amber-300 bg-amber-50/70 space-y-3">
                         <div>
-                          <h3 className="text-xs font-black text-text-primary">
-                            Restore access for a paused member
+                          <h3 className="text-xs font-extrabold text-[#172033]">
+                            Restore seats (optional)
                           </h3>
-                          <p className="text-[11px] text-text-secondary mt-1">
-                            You can choose up to {extraRepsToBuy} paused member{extraRepsToBuy === 1 ? "" : "s"} to restore with the seat purchase. Their existing account and data are kept.
+                          <p className="text-[11px] text-slate-600 mt-0.5">
+                            Re-activate up to {extraRepsToBuy} paused sales rep{extraRepsToBuy === 1 ? "" : "s"} with this purchase. Their existing account and data are kept.
                           </p>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1728,13 +2006,13 @@ export default function SubscriptionCheckoutFlow({
                                       : [...prev, member.id]
                                   )
                                 }
-                                className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2 disabled:opacity-50 ${isSelected ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20" : "border-border-main bg-bg-card/70"}`}
+                                className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2 disabled:opacity-50 cursor-pointer ${isSelected ? "border-[#0B7D61] bg-white ring-2 ring-[#0F9D78]/20" : "border-[#E2E8F0] bg-white/70"}`}
                               >
                                 <span className="min-w-0">
-                                  <span className="block text-xs font-bold text-text-primary truncate">{member.name}</span>
-                                  <span className="block text-[11px] text-text-secondary truncate">{member.email}</span>
+                                  <span className="block text-xs font-bold text-[#172033] truncate">{member.name}</span>
+                                  <span className="block text-[11px] text-slate-500 truncate">{member.email}</span>
                                 </span>
-                                <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? "bg-pilot-blue border-pilot-blue text-white" : "border-border-main"}`}>
+                                <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? "bg-[#0B7D61] border-[#0B7D61] text-white" : "border-[#E2E8F0]"}`}>
                                   {isSelected && <Check className="w-3 h-3" />}
                                 </span>
                               </button>
@@ -1744,36 +2022,41 @@ export default function SubscriptionCheckoutFlow({
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {extraRepCycleOptions.map((cycle) => (
-                        <button
-                          key={cycle.id}
-                          type="button"
-                          aria-pressed={extraRepCycle === cycle.id}
-                          onClick={() => setExtraRepCycle(cycle.id)}
-                          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-                            extraRepCycle === cycle.id
-                              ? "border-pilot-blue bg-bg-card ring-2 ring-pilot-blue/20"
-                              : "border-border-main bg-bg-card/60"
-                          }`}
-                        >
-                          <div className="text-xs font-bold text-text-primary">
-                            {cycle.label}
-                          </div>
-                          <div className="text-base font-black text-pilot-blue mt-1">
-                            {quoteLoading
-                              ? "Calculating…"
-                              : seatQuote
-                              ? `${formatCurrency(seatQuote.unitBaseAmount)} / rep`
-                              : `₹${cycle.price.toLocaleString("en-IN")} / rep`}
-                          </div>
-                          <div className="text-[11px] text-text-secondary">
-                            {seatQuote
-                              ? `Prorated for ${seatQuote.daysCovered} days (full term ₹${cycle.price.toLocaleString("en-IN")})`
-                              : cycle.sub}
-                          </div>
-                        </button>
-                      ))}
+                    <div className="space-y-2">
+                      <span className="block text-xs font-bold text-[#172033]">Term</span>
+                      <div className="grid grid-cols-1 gap-3">
+                        {extraRepCycleOptions.map((cycle) => (
+                          <button
+                            key={cycle.id}
+                            type="button"
+                            aria-pressed={extraRepCycle === cycle.id}
+                            onClick={() => setExtraRepCycle(cycle.id)}
+                            className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                              extraRepCycle === cycle.id
+                                ? "border-[#0B7D61] bg-white ring-2 ring-[#0F9D78]/20"
+                                : "border-[#E2E8F0] bg-white/70"
+                            }`}
+                          >
+                            <div>
+                              <div className="text-xs font-bold text-[#172033]">
+                                {cycle.label}
+                              </div>
+                              <div className="text-[11px] text-slate-500 mt-0.5">
+                                {seatQuote
+                                  ? `Prorated for ${seatQuote.daysCovered} days`
+                                  : cycle.sub}
+                              </div>
+                            </div>
+                            <div className="text-sm font-black text-[#0F9D78] shrink-0">
+                              {quoteLoading
+                                ? "Calculating…"
+                                : seatQuote
+                                ? `${formatCurrency(seatQuote.unitBaseAmount)} / rep`
+                                : "Quote unavailable"}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1782,117 +2065,117 @@ export default function SubscriptionCheckoutFlow({
 
           </div>
 
-          {/* Compact Billing Contact Card (hidden when purchase is unavailable) */}
-          {flowState.showPaymentControls && (
-            <div className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-pilot-blue shrink-0" />
-                <div>
-                  <h3 className="text-xs font-black uppercase tracking-wider text-text-primary">
-                    Billing &amp; Invoice Contact
-                  </h3>
-                  {!showBillingForm && (
-                    <p className="text-xs text-text-secondary mt-0.5">
-                      {customerName || "SalesBuster Org"} • {customerEmail} •{" "}
-                      {customerPhone}
-                    </p>
-                  )}
+          {/* Customer & Invoice Contact Card */}
+          {flowState.showPaymentControls && (activeTab !== "plans" || planStep === 4) && (
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Shield className="w-4 h-4 text-[#0F9D78] shrink-0" />
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#172033]">
+                      Customer details (edit if needed)
+                    </h3>
+                    {!showBillingForm && (
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        {customerName || "SalesBuster Org"} • {customerEmail} • {customerPhone}
+                      </p>
+                    )}
+                  </div>
                 </div>
+                {isEmailValid && isPhoneValid && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingContact((prev) => !prev)}
+                    className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] text-[11px] font-bold text-slate-600 hover:text-[#172033] hover:bg-[#F8FAFC] transition-colors cursor-pointer shrink-0"
+                  >
+                    {showBillingForm ? "Done" : "Edit"}
+                  </button>
+                )}
               </div>
-              {isEmailValid && isPhoneValid && (
-                <button
-                  type="button"
-                  onClick={() => setEditingContact((prev) => !prev)}
-                  className="px-3 py-1.5 rounded-xl border border-border-main text-[11px] font-bold text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer shrink-0"
-                >
-                  {showBillingForm ? "Done" : "Edit"}
-                </button>
-              )}
-            </div>
 
-            {showBillingForm && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                <div>
-                  <label
-                    htmlFor="checkout-customer-name"
-                    className="block text-[11px] font-semibold text-text-secondary mb-1.5"
-                  >
-                    Full Name / Organization
-                  </label>
-                  <input
-                    id="checkout-customer-name"
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="SalesBuster Org"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-border-main bg-bg-main text-text-primary focus:outline-none focus:ring-2 focus:ring-pilot-blue"
-                  />
+              {showBillingForm && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                  <div>
+                    <label
+                      htmlFor="checkout-customer-name"
+                      className="block text-[11px] font-semibold text-slate-600 mb-1.5"
+                    >
+                      Customer name *
+                    </label>
+                    <input
+                      id="checkout-customer-name"
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="SalesBuster Org"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#172033] focus:outline-none focus:ring-2 focus:ring-[#0F9D78]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="checkout-customer-email"
+                      className="block text-[11px] font-semibold text-slate-600 mb-1.5"
+                    >
+                      Email *
+                    </label>
+                    <input
+                      id="checkout-customer-email"
+                      type="email"
+                      required
+                      value={customerEmail}
+                      onChange={(e) => setCustomerEmail(e.target.value)}
+                      placeholder="billing@example.com"
+                      className={`w-full px-3.5 py-2.5 text-xs rounded-xl border bg-[#F8FAFC] text-[#172033] focus:outline-none focus:ring-2 ${
+                        customerEmail && !isEmailValid
+                          ? "border-rose-400 focus:ring-rose-500"
+                          : "border-[#E2E8F0] focus:ring-[#0F9D78]"
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="checkout-customer-phone"
+                      className="block text-[11px] font-semibold text-slate-600 mb-1.5"
+                    >
+                      Phone *
+                    </label>
+                    <input
+                      id="checkout-customer-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      required
+                      value={customerPhone}
+                      onChange={(e) =>
+                        setCustomerPhone(
+                          e.target.value.replace(/\D/g, "").slice(0, 10)
+                        )
+                      }
+                      placeholder="9876543210"
+                      className={`w-full px-3.5 py-2.5 text-xs rounded-xl border bg-[#F8FAFC] text-[#172033] focus:outline-none focus:ring-2 ${
+                        customerPhone && !isPhoneValid
+                          ? "border-rose-400 focus:ring-rose-500"
+                          : "border-[#E2E8F0] focus:ring-[#0F9D78]"
+                      }`}
+                    />
+                    {customerPhone && !isPhoneValid && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-600">
+                        Enter a valid 10-digit mobile number starting with 6-9.
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <label
-                    htmlFor="checkout-customer-email"
-                    className="block text-[11px] font-semibold text-text-secondary mb-1.5"
-                  >
-                    Billing Email *
-                  </label>
-                  <input
-                    id="checkout-customer-email"
-                    type="email"
-                    required
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder="billing@example.com"
-                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border bg-bg-main text-text-primary focus:outline-none focus:ring-2 ${
-                      customerEmail && !isEmailValid
-                        ? "border-rose-400 focus:ring-rose-500"
-                        : "border-border-main focus:ring-pilot-blue"
-                    }`}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="checkout-customer-phone"
-                    className="block text-[11px] font-semibold text-text-secondary mb-1.5"
-                  >
-                    Billing Phone Number *
-                  </label>
-                  <input
-                    id="checkout-customer-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    required
-                    value={customerPhone}
-                    onChange={(e) =>
-                      setCustomerPhone(
-                        e.target.value.replace(/\D/g, "").slice(0, 10)
-                      )
-                    }
-                    placeholder="9876543210"
-                    className={`w-full px-3.5 py-2.5 text-xs rounded-xl border bg-bg-main text-text-primary focus:outline-none focus:ring-2 ${
-                      customerPhone && !isPhoneValid
-                        ? "border-rose-400 focus:ring-rose-500"
-                        : "border-border-main focus:ring-pilot-blue"
-                    }`}
-                  />
-                  {customerPhone && !isPhoneValid && (
-                    <p className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                      Enter a valid 10-digit mobile number starting with 6-9.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
+              )}
             </div>
           )}
         </div>
 
         {/* Right / Sticky Order Summary (hidden when requested purchase is unavailable) */}
-        {flowState.showOrderSummary && (
+        {shouldShowOrderSummary && (
         <aside
           aria-label="Order summary"
-          className="bg-bg-card border border-border-main rounded-3xl p-5 sm:p-6 shadow-xs space-y-4 lg:sticky lg:top-6"
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 lg:sticky lg:top-5 lg:col-span-2"
         >
           <div className="flex items-center justify-between pb-3 border-b border-border-main">
             <h3 className="text-sm font-black text-text-primary">
@@ -1918,7 +2201,7 @@ export default function SubscriptionCheckoutFlow({
               <div className="flex items-start justify-between gap-2">
                 <span className="text-text-secondary">
                   {activeTab === "plans" && activePlan
-                    ? `${activePlan.title} (5 seats)`
+                    ? `${activePlan.title} (5 included seats)`
                     : currentTitle}
                 </span>
                 <span className="font-bold text-text-primary shrink-0">
@@ -1990,7 +2273,7 @@ export default function SubscriptionCheckoutFlow({
               </div>
               <div className="flex justify-between">
                 <span className="text-text-secondary">
-                  GST ({gstRatePercent}%)
+                  GST {gstRatePercent == null ? "" : `(${gstRatePercent}%)`}
                 </span>
                 <span className="font-semibold text-pilot-blue">
                   {(activeTab === "addons" || activeTab === "extra_reps") && quoteLoading
@@ -2011,30 +2294,41 @@ export default function SubscriptionCheckoutFlow({
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-1">
-            <button
-              type="button"
-              onClick={handlePayNow}
-              disabled={!canProceedFromStep1 || loading || trialLoading}
-              className="w-full px-5 py-3 text-xs font-bold rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white shadow-md flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
-            >
-              {loading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>
-                    {checkoutPhase === "opening_checkout"
-                      ? "Opening secure payment…"
-                      : "Preparing secure checkout…"}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <CreditCard className="w-4 h-4" />
-                  <span>{`Pay ${formatCurrency(totalPayable)}`}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
+            <div className="space-y-2.5 pt-1">
+              {!isContactValid && (
+                <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  {activeTab === "plans" && planStep !== 4
+                    ? "Complete customer details in Step 4 (Review) before paying."
+                    : "Please enter a valid customer name, email, and 10-digit phone number."}
+                </p>
               )}
-            </button>
+              <button
+                type="button"
+                onClick={handlePayNow}
+                disabled={isPayDisabled}
+                className="w-full px-5 py-3 text-xs font-bold rounded-xl bg-[#0B7D61] hover:bg-[#0B7D61] text-white shadow-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {loading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>
+                      {checkoutPhase === "opening_checkout"
+                        ? "Opening secure payment…"
+                        : "Preparing secure checkout…"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>
+                      {(activeTab === "addons" || activeTab === "extra_reps") && quoteLoading
+                        ? "Calculating total…"
+                        : `Pay ${formatCurrency(totalPayable)}`}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
 
             {activeTab === "plans" &&
               !organization?.trialStartDate &&
@@ -2043,7 +2337,7 @@ export default function SubscriptionCheckoutFlow({
                   type="button"
                   disabled={loading || trialLoading}
                   onClick={handleStartTrial}
-                  className="w-full px-4 py-2.5 text-xs font-bold rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="w-full px-4 py-2.5 text-xs font-bold rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-700/20 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {trialLoading
                     ? "Starting Trial..."

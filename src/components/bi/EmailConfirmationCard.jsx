@@ -157,9 +157,9 @@ export default function EmailConfirmationCard({
             )}
           </div>
 
-          <div className="flex items-center gap-2 p-2 rounded-xl bg-purple-500/5 border border-purple-500/10">
+          <div className="flex items-center gap-2 p-2 rounded-xl bg-blue-500/5 border border-blue-500/10">
             <span className="font-semibold opacity-70">Report Period:</span>
-            <span className="font-bold text-purple-600 dark:text-purple-400">
+            <span className="font-bold text-blue-600 dark:text-blue-400">
               {periodLabel}
             </span>
           </div>
@@ -210,12 +210,12 @@ export default function EmailConfirmationCard({
           </div>
 
           {/* 4. Calls & Talk Time */}
-          <div className="p-2.5 rounded-xl border bg-purple-500/5 border-purple-500/20 text-center">
-            <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-0.5">
+          <div className="p-2.5 rounded-xl border bg-blue-500/5 border-blue-500/20 text-center">
+            <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-0.5">
               <PhoneCall className="w-3 h-3" />
               <span>Calls</span>
             </div>
-            <div className="text-lg font-extrabold font-mono text-purple-600 dark:text-purple-400">
+            <div className="text-lg font-extrabold font-mono text-blue-600 dark:text-blue-400">
               {totalCalls}
             </div>
             <div className="text-[10px] opacity-60 mt-0.5">Talk: {talkTime}</div>

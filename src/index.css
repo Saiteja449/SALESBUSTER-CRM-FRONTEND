@@ -4,75 +4,92 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-main: #f4f8fa;
-  --bg-card: #ffffff;
-  --bg-secondary: #eaf2f6;
-  --text-primary: #132a3c;
-  --text-secondary: #52738c;
-  --border: #d8e5ed;
+  --bg-main: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-secondary: #F1F5F9;
+  --text-primary: #172033;
+  --text-secondary: #64748B;
+  --border: #E2E8F0;
 
-  --color-pilot-blue: #28a0a4;
-  --color-pilot-blue-hover: #1e8b90;
-  --color-pilot-green: #11a139;
-  --color-pilot-green-hover: #0e8830;
-  --color-pilot-navy: #132a3c;
-  --color-pilot-teal: #28a0a4;
+  --color-pilot-blue: #2563EB;
+  --color-pilot-blue-hover: #1D4ED8;
+  --color-pilot-green: #0F9D78;
+  --color-pilot-green-hover: #0B7D61;
+  --color-pilot-navy: #1E3A8A;
+  --color-pilot-teal: #2563EB;
 
-  --color-purple-50: #f2f6f9;
-  --color-purple-100: #e1ecf2;
-  --color-purple-200: #c6dce6;
-  --color-purple-300: #9ec3d4;
-  --color-purple-400: #5c9ab9;
-  --color-purple-500: #28a0a4;
-  --color-purple-600: #245070;
-  --color-purple-700: #1e405b;
-  --color-purple-800: #173248;
-  --color-purple-900: #132a3c;
-  --color-purple-950: #0a1622;
+  --color-purple-50: #EFF6FF;
+  --color-purple-100: #DBEAFE;
+  --color-purple-200: #BFDBFE;
+  --color-purple-300: #93C5FD;
+  --color-purple-400: #60A5FA;
+  --color-purple-500: #2563EB;
+  --color-purple-600: #1D4ED8;
+  --color-purple-700: #1E40AF;
+  --color-purple-800: #1E3A8A;
+  --color-purple-900: #172554;
+  --color-purple-950: #0F172A;
 
-  --color-accent-purple: #245070;
-  --color-primary-indigo: #28a0a4;
+  --color-accent-purple: #1E3A8A;
+  --color-primary-indigo: #2563EB;
 
   color-scheme: light;
   transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
 
 .dark {
-  /* Ultra-Premium Obsidian Slate Executive Dark Theme */
-  --bg-main: #0b0f17;
+  --bg-main: #0B1220;
   --bg-card: #111827;
-  --bg-secondary: #1a2234;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --border: #1e293b;
+  --bg-secondary: #1E293B;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --border: #334155;
 
-  --color-pilot-blue: #06b6d4;
-  --color-pilot-blue-hover: #22d3ee;
-  --color-pilot-green: #10b981;
-  --color-pilot-green-hover: #059669;
-  --color-pilot-navy: #0b0f17;
-  --color-pilot-teal: #14b8a6;
+  --color-pilot-blue: #60A5FA;
+  --color-pilot-blue-hover: #93C5FD;
+  --color-pilot-green: #34D399;
+  --color-pilot-green-hover: #6EE7B7;
+  --color-pilot-navy: #BFDBFE;
+  --color-pilot-teal: #60A5FA;
 
-  /* Polished Luminous Tech Palette for Dark Mode */
-  --color-purple-50: #0f172a;
-  --color-purple-100: #1e293b;
-  --color-purple-200: #334155;
-  --color-purple-300: #67e8f9;
-  --color-purple-400: #22d3ee;
-  --color-purple-500: #06b6d4;
-  --color-purple-600: #0891b2;
-  --color-purple-700: #0e7490;
-  --color-purple-800: #155e75;
-  --color-purple-900: #164e63;
-  --color-purple-950: #083344;
+  --color-purple-50: #0F172A;
+  --color-purple-100: #172554;
+  --color-purple-200: #1E3A8A;
+  --color-purple-300: #1E40AF;
+  --color-purple-400: #3B82F6;
+  --color-purple-500: #60A5FA;
+  --color-purple-600: #93C5FD;
+  --color-purple-700: #BFDBFE;
+  --color-purple-800: #DBEAFE;
+  --color-purple-900: #EFF6FF;
+  --color-purple-950: #F8FAFC;
 
-  --color-accent-purple: #38bdf8;
-  --color-primary-indigo: #06b6d4;
+  --color-accent-purple: #60A5FA;
+  --color-primary-indigo: #60A5FA;
 
   color-scheme: dark;
 }
 
 @theme {
+  --color-blue-50: #EFF6FF;
+  --color-blue-100: #DBEAFE;
+  --color-blue-200: #BFDBFE;
+  --color-blue-300: #93C5FD;
+  --color-blue-400: #60A5FA;
+  --color-blue-500: #2563EB;
+  --color-blue-600: #1D4ED8;
+  --color-blue-700: #1E40AF;
+  --color-blue-800: #1E3A8A;
+  --color-blue-900: #172554;
+  --color-blue-950: #0F172A;
+  --color-emerald-50: #ECFDF5;
+  --color-emerald-100: #D1FAE5;
+  --color-emerald-500: #0F9D78;
+  --color-emerald-600: #0B7D61;
+  --color-green-50: #ECFDF5;
+  --color-green-100: #D1FAE5;
+  --color-green-500: #0F9D78;
+  --color-green-600: #0B7D61;
   /* Font Family override (Inter is loaded from Google Fonts above, weights 300, 400, 500, 600, 700) */
   --font-sans: "Inter", "Roboto", sans-serif;
 
@@ -106,18 +123,18 @@
   --color-danger: #ef4444;
   --color-cyan: var(--color-pilot-blue);
 
-  /* Remap teal palette to Logo Teal */
-  --color-teal-50: #f0fafa;
-  --color-teal-100: #dcf4f5;
-  --color-teal-200: #b8e8ea;
-  --color-teal-300: #87d5d9;
-  --color-teal-400: #4dbec3;
-  --color-teal-500: var(--color-pilot-teal);
-  --color-teal-600: var(--color-pilot-blue-hover);
-  --color-teal-700: #1b6c70;
-  --color-teal-800: #175659;
-  --color-teal-900: #15474a;
-  --color-teal-950: #09282a;
+  /* Brand aliases */
+  --color-teal-50: #EFF6FF;
+  --color-teal-100: #DBEAFE;
+  --color-teal-200: #BFDBFE;
+  --color-teal-300: #93C5FD;
+  --color-teal-400: #60A5FA;
+  --color-teal-500: #2563EB;
+  --color-teal-600: #1D4ED8;
+  --color-teal-700: #1E40AF;
+  --color-teal-800: #1E3A8A;
+  --color-teal-900: #172554;
+  --color-teal-950: #0F172A;
 
   /* Purple palette mapped to theme-adaptive variables */
   --color-purple-50: var(--color-purple-50);
