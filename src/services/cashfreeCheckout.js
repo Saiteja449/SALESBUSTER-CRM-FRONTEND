@@ -104,7 +104,7 @@ export const CASHFREE_ADDONS = [
   },
   {
     id: "cloud_telephony",
-    title: "Cloud Telephony (Exotel)",
+    title: "Cloud Telephony (CallerDesk)",
     quarterlyPrice: 2997,
     yearlyPrice: 11988,
     period: "quarterly / yearly",

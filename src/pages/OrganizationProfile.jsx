@@ -2961,7 +2961,7 @@ export default function OrganizationProfile() {
               <div className="space-y-0.5">
                 <div className="font-bold text-text-primary flex items-center gap-1.5">
                   <Phone className="w-3.5 h-3.5 text-emerald-500" />
-                  Cloud Telephony (Exotel)
+                  Cloud Telephony (CallerDesk)
                 </div>
                 <div className="text-[11px] text-text-secondary">
                   Virtual number, masked click-to-call, call logs &amp; recordings

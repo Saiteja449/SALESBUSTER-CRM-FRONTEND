@@ -792,7 +792,7 @@ export default function LeadDetails() {
                     }
                   }}
                   className="font-bold text-brand-primary hover:text-emerald-600 truncate"
-                  title={hasCloudTelephonyAddon ? "Click-to-Call via Exotel (Masked)" : "Click to dial"}
+                  title={hasCloudTelephonyAddon ? "Click-to-Call via CallerDesk (Masked)" : "Click to dial"}
                 >
                   {currentLead.phone || "No phone"}
                 </a>
@@ -836,7 +836,7 @@ export default function LeadDetails() {
                         }
                       }}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[10px] font-bold transition-colors cursor-pointer"
-                      title="Click-to-Call via Exotel (Number Masked)"
+                      title="Click-to-Call via CallerDesk (Number Masked)"
                     >
                       <PhoneCall className="w-3 h-3" />
                       Call

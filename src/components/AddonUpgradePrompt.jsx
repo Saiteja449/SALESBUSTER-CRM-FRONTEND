@@ -131,7 +131,7 @@ const ADDON_CONFIGS = {
     ],
   },
   cloudTelephony: {
-    title: "Cloud Telephony (Exotel)",
+    title: "Cloud Telephony (CallerDesk)",
     subtitle:
       "Make and receive masked business calls directly from SalesBuster using a dedicated virtual number with automatic call logging & recordings.",
     badge: "Core Calling Module",
@@ -142,7 +142,7 @@ const ADDON_CONFIGS = {
     buttonClass:
       "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-400",
     meetingContext:
-      "Upgrade Request: Activate Cloud Telephony Add-on (Exotel Virtual Number, Masked Click-to-Call & Recordings).",
+      "Upgrade Request: Activate Cloud Telephony Add-on (CallerDesk Virtual Number, Masked Click-to-Call & Recordings).",
     features: [
       {
         icon: <PhoneCall className="w-5 h-5 text-emerald-500" />,
