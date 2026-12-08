@@ -5,6 +5,7 @@ export const ADDON_KEY_TO_ID = {
   instagramAutomation: "instagram_automation",
   marketingRoi: "marketing_roi",
   extraAppConnections: "extra_app_connections",
+  callRecordingAnalysis: "call_recording_analysis",
 };
 
 export const ADDON_ID_TO_KEY = Object.fromEntries(

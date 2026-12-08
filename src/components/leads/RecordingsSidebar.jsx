@@ -29,7 +29,8 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { socket } from "../../utils/socket.js";
-import { API_BASE_URL } from "../../utils/constants.js";
+import { API_BASE_URL, API_ENDPOINTS } from "../../utils/constants.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { useLeads } from "../../context/LeadsContext.jsx";
 
 const ENABLE_AI_AUDIO_ANALYSIS =
@@ -338,6 +339,17 @@ export default function RecordingsSidebar({
   onClearSelectedRecording = null,
 }) {
   const { setLeads } = useLeads();
+  const { isManager, currentUser } = useAuth();
+  const [hasRecordingSeat, setHasRecordingSeat] = useState(false);
+  useEffect(() => {
+    setHasRecordingSeat(false);
+    if (!isOpen) return;
+    const request = new AbortController();
+    axios.get(API_ENDPOINTS.PAYMENT.RECORDING_ACCESS, { signal: request.signal })
+      .then(({ data }) => { if (!request.signal.aborted) setHasRecordingSeat(data.enabled === true); })
+      .catch(() => {});
+    return () => request.abort();
+  }, [isOpen, currentUser?.id]);
   const id = lead?._id || lead?.id;
 
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -477,6 +489,7 @@ export default function RecordingsSidebar({
 
   const handleUploadRecordingSubmit = async (e) => {
     e.preventDefault();
+    if (!hasRecordingSeat) return;
     if (!uploadFile) {
       setUploadError("Please select an audio file to upload.");
       return;
@@ -521,6 +534,10 @@ export default function RecordingsSidebar({
   };
 
   const handleTriggerAnalysis = async (recordingId) => {
+    if (!hasRecordingSeat && !isManager && !currentUser?.isOrgOwner) {
+      alert("Ask your manager for a call recording seat.");
+      return;
+    }
     setAnalyzingRecordingIds((prev) => ({ ...prev, [recordingId]: true }));
     try {
       await axios.post(
@@ -529,7 +546,7 @@ export default function RecordingsSidebar({
     } catch (err) {
       console.error("Error triggering analysis:", err);
       setAnalyzingRecordingIds((prev) => ({ ...prev, [recordingId]: false }));
-      alert("Failed to start analysis. Please check network connection and try again.");
+      alert(err.response?.data?.message || "Failed to start analysis. Please try again.");
     }
   };
 
@@ -734,7 +751,7 @@ export default function RecordingsSidebar({
             </div>
           )}
 
-          {ENABLE_AI_AUDIO_ANALYSIS && (
+          {ENABLE_AI_AUDIO_ANALYSIS && hasRecordingSeat && (
             <button
               type="button"
               onClick={() => setShowUploadModal(!showUploadModal)}
@@ -756,7 +773,7 @@ export default function RecordingsSidebar({
         </div>
 
         {/* Upload Drawer Panel */}
-        {showUploadModal && (
+        {showUploadModal && hasRecordingSeat && (
           <div
             id="upload-recording-panel"
             className="p-4 border-b border-border-main bg-blue-500/5 dark:bg-blue-950/20 animate-in fade-in slide-in-from-top-2 duration-200"
@@ -861,9 +878,9 @@ export default function RecordingsSidebar({
                 No Call Recordings Yet
               </h3>
               <p className="text-xs text-text-secondary max-w-sm mx-auto mb-4 leading-relaxed">
-                Upload recorded sales conversations to generate automatic speech-to-text transcripts, buyer intent signals, and AI coaching insights.
+                {hasRecordingSeat ? "Upload a call recording to generate a transcript and summary." : "Recordings uploaded by salespeople with a recording seat appear here."}
               </p>
-              {ENABLE_AI_AUDIO_ANALYSIS && (
+              {ENABLE_AI_AUDIO_ANALYSIS && hasRecordingSeat && (
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(true)}

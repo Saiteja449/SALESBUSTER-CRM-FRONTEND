@@ -118,7 +118,6 @@ export default function Dashboard() {
   // ── AI Auto-Reply & Welcome Settings ──────────────────────────────────
   const [globalSettings, setGlobalSettings] = useState({
     globalAIEnabled: true,
-    repAIEnabled: true,
     welcomeMessageEnabled: false,
     welcomeTemplateName: "",
   });
@@ -144,23 +143,6 @@ export default function Dashboard() {
         setGlobalSettings((prev) => ({
           ...prev,
           ...data,
-          effectiveAIEnabled: Boolean(
-            (data.globalAIEnabled !== undefined
-              ? data.globalAIEnabled
-              : prev.globalAIEnabled) && prev.repAIEnabled !== false,
-          ),
-        }));
-      }
-    };
-
-    const handleRepAISettingsUpdate = (data) => {
-      if (data && (!data.userId || data.userId === currentUser?._id)) {
-        setGlobalSettings((prev) => ({
-          ...prev,
-          repAIEnabled: data.aiAutoReplyEnabled,
-          effectiveAIEnabled: Boolean(
-            prev.globalAIEnabled && data.aiAutoReplyEnabled,
-          ),
         }));
       }
     };
@@ -182,12 +164,10 @@ export default function Dashboard() {
     };
 
     socket.on("global_settings_updated", handleSettingsUpdate);
-    socket.on("rep_ai_settings_updated", handleRepAISettingsUpdate);
     socket.on("whatsapp_status", handleWaStatusUpdate);
 
     return () => {
       socket.off("global_settings_updated", handleSettingsUpdate);
-      socket.off("rep_ai_settings_updated", handleRepAISettingsUpdate);
       socket.off("whatsapp_status", handleWaStatusUpdate);
     };
   }, [currentUser]);
@@ -197,7 +177,6 @@ export default function Dashboard() {
     setGlobalSettings((prev) => ({
       ...prev,
       globalAIEnabled: newVal,
-      effectiveAIEnabled: Boolean(newVal && prev.repAIEnabled !== false),
     }));
     try {
       await axios.post(API_ENDPOINTS.WHATSAPP.SETTINGS, {
@@ -208,31 +187,6 @@ export default function Dashboard() {
       setGlobalSettings((prev) => ({
         ...prev,
         globalAIEnabled: !newVal,
-        effectiveAIEnabled: Boolean(!newVal && prev.repAIEnabled !== false),
-      }));
-    }
-  };
-
-  const handleToggleRepAI = async () => {
-    if (!globalSettings.globalAIEnabled) return;
-
-    const currentRepVal = globalSettings.repAIEnabled !== false;
-    const newVal = !currentRepVal;
-    setGlobalSettings((prev) => ({
-      ...prev,
-      repAIEnabled: newVal,
-      effectiveAIEnabled: Boolean(prev.globalAIEnabled && newVal),
-    }));
-    try {
-      await axios.post(API_ENDPOINTS.WHATSAPP.MY_AI_TOGGLE, {
-        enabled: newVal,
-      });
-    } catch (err) {
-      console.error("Failed to update rep AI setting:", err);
-      setGlobalSettings((prev) => ({
-        ...prev,
-        repAIEnabled: currentRepVal,
-        effectiveAIEnabled: Boolean(prev.globalAIEnabled && currentRepVal),
       }));
     }
   };
@@ -340,7 +294,6 @@ export default function Dashboard() {
             waError={waWidgetError}
             onRefreshWa={fetchWaWidget}
             globalSettings={globalSettings}
-            onToggleRepAI={handleToggleRepAI}
             onNavigate={navigate}
           />
         ) : (

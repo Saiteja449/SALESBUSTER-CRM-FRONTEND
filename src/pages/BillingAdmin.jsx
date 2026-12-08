@@ -38,6 +38,7 @@ const SUPPORTED_ADDONS = [
   { key: "instagramAutomation", title: "Instagram Automation", icon: FaInstagram, tone: "pink", path: "/channels" },
   { key: "marketingRoi", title: "Marketing ROI", icon: TrendingUp, tone: "indigo", path: "/marketing-roi" },
   { key: "extraAppConnections", title: "Extra App Connections", icon: Layers, tone: "violet", path: "/channels" },
+  { key: "callRecordingAnalysis", icon: UsersRound, tone: "blue", path: "/billing/addons?addon=call_recording_analysis" },
 ];
 
 const ADDON_TONE = {
@@ -539,7 +540,7 @@ export default function BillingAdmin() {
                       }
                       className="min-h-9 shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#1D4ED8] transition hover:bg-[#EFF6FF] hover:border-[#BFDBFE] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
                     >
-                      {active
+                      {addon.key === "callRecordingAnalysis" ? "Manage seats" : active
                         ? addon.key === "extraAppConnections"
                           ? "Manage"
                           : "Open"

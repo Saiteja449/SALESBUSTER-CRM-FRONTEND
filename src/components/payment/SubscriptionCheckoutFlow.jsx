@@ -53,6 +53,8 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 2,
   })}`;
 
+import CallRecordingSeats, { CALL_RECORDING_ADDON } from "./CallRecordingSeats";
+
 export default function SubscriptionCheckoutFlow({
   initialTab = "plans",
   lockedTab = null,
@@ -234,6 +236,7 @@ export default function SubscriptionCheckoutFlow({
   const [pricingError, setPricingError] = useState("");
 
   const [addonQuotes, setAddonQuotes] = useState({});
+  const [recordingUserIds, setRecordingUserIds] = useState([]);
   const [seatQuote, setSeatQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -373,7 +376,7 @@ export default function SubscriptionCheckoutFlow({
 
   const availableAddons = useMemo(
     () =>
-      catalogAddons.filter((a) => hasActivePlan && !isAddonActive(a.id)),
+      catalogAddons.filter((a) => hasActivePlan && (a.id === CALL_RECORDING_ADDON || !isAddonActive(a.id))),
     [catalogAddons, hasActivePlan, isAddonActive]
   );
 
@@ -446,14 +449,18 @@ export default function SubscriptionCheckoutFlow({
     let cancelled = false;
     setQuoteLoading(true);
     setQuoteError("");
+    setAddonQuotes({});
 
     const token = getAuthToken();
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
     Promise.all(
-      selectedAddonIds.map((addonId) =>
+      selectedAddonIds.filter((id) => id !== CALL_RECORDING_ADDON || recordingUserIds.length).map((addonId) =>
         axios
-          .post(API_ENDPOINTS.PAYMENT.ADDON_QUOTE, { addonId }, { headers })
+          .post(API_ENDPOINTS.PAYMENT.ADDON_QUOTE, {
+            addonId,
+            ...(addonId === CALL_RECORDING_ADDON && { recordingUserIds }),
+          }, { headers })
           .then(({ data }) => ({ addonId, data }))
       )
     )
@@ -488,7 +495,7 @@ export default function SubscriptionCheckoutFlow({
     return () => {
       cancelled = true;
     };
-  }, [activeTab, hasActivePlan, selectedAddonIds]);
+  }, [activeTab, hasActivePlan, selectedAddonIds, recordingUserIds]);
 
   // Fetch authoritative prorated extra-seat quote for the remaining paid plan period.
   useEffect(() => {
@@ -594,7 +601,7 @@ export default function SubscriptionCheckoutFlow({
   const missingOrInvalidAddon =
     lockedTab === "addons" && (!initialSelection || !requestedAddon);
   const requestedAddonAlreadyActive =
-    Boolean(requestedAddon) && hasActivePlan && isAddonActive(requestedAddon.id);
+    Boolean(requestedAddon) && requestedAddon.id !== CALL_RECORDING_ADDON && hasActivePlan && isAddonActive(requestedAddon.id);
 
   const flowState = getCheckoutFlowState({
     organization,
@@ -608,7 +615,10 @@ export default function SubscriptionCheckoutFlow({
 
   // Keep active add-ons visible during renewal so customers can review their
   // renewal price and remove any they do not want to renew.
-  const planSelectableAddons = catalogAddons;
+  const planSelectableAddons = useMemo(
+    () => catalogAddons.filter((addon) => addon.id !== CALL_RECORDING_ADDON),
+    [catalogAddons]
+  );
 
   // Include active entitlements in the renewal by default, while preserving
   // explicit choices when checkout is reopened from its saved draft.
@@ -906,6 +916,7 @@ export default function SubscriptionCheckoutFlow({
             ? selectedAddonIds
             : [],
         addonTerm: activeTab === "addons" ? orgCurrentCycle : undefined,
+        recordingUserIds: selectedAddonIds.includes(CALL_RECORDING_ADDON) ? recordingUserIds : [],
         additionalReps:
           activeTab === "plans"
             ? effectiveAdditionalReps
@@ -1615,6 +1626,14 @@ export default function SubscriptionCheckoutFlow({
 
                 return (
                 <div className="space-y-4">
+                  {hasActivePlan && (
+                    <CallRecordingSeats
+                      headers={{ Authorization: `Bearer ${getAuthToken()}` }}
+                      purchase={selectedAddonIds.includes(CALL_RECORDING_ADDON)}
+                      selected={recordingUserIds}
+                      onSelect={setRecordingUserIds}
+                    />
+                  )}
                   {displayedAddons.length === 0 && !missingOrInvalidAddon && !pricingLoading && (
                     <p className="py-8 text-center text-sm text-text-secondary">No add-ons are available right now. Please check back later.</p>
                   )}
@@ -1747,7 +1766,7 @@ export default function SubscriptionCheckoutFlow({
                                         </span>
                                       </div>
                                       <p className="text-xs font-semibold text-slate-600 mt-0.5">
-                                        ₹{Number(monthlyPrice).toLocaleString("en-IN")} / month
+                                        ₹{Number(monthlyPrice).toLocaleString("en-IN")} / {requestedAddon.id === CALL_RECORDING_ADDON ? "user / " : ""}month
                                       </p>
                                     </div>
                                   </div>
@@ -1794,7 +1813,7 @@ export default function SubscriptionCheckoutFlow({
                       ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {displayedAddons.map((addon) => {
-                            const alreadyActive = isAddonActive(addon.id);
+                            const alreadyActive = addon.id !== CALL_RECORDING_ADDON && isAddonActive(addon.id);
                             const isSelected = selectedAddonIds.includes(addon.id);
                             const IconComp = ADDON_ICONS[addon.id] || Sparkles;
                             const quote = addonQuotes[addon.id];
@@ -1826,7 +1845,7 @@ export default function SubscriptionCheckoutFlow({
                                           {addon.title}
                                         </h3>
                                         <div className="text-[11px] font-bold text-slate-600">
-                                          ₹{Number(monthlyPrice).toLocaleString("en-IN")} / month
+                                          ₹{Number(monthlyPrice).toLocaleString("en-IN")} / {addon.id === CALL_RECORDING_ADDON ? "user / " : ""}month
                                         </div>
                                       </div>
                                     </div>

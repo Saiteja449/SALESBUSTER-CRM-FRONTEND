@@ -35,7 +35,6 @@ export const API_ENDPOINTS = {
     SEND_MESSAGE: `${API_BASE_URL}/whatsapp/message/send`,
     AI_TOGGLE: `${API_BASE_URL}/whatsapp/ai/toggle`,
     SETTINGS: `${API_BASE_URL}/whatsapp/settings`,
-    MY_AI_TOGGLE: `${API_BASE_URL}/whatsapp/my-ai-toggle`,
     // AI Chat Summarization — POST with optional { forceRefresh: true } body
     SUMMARIZE_CONVERSATION: (leadId) =>
       `${API_BASE_URL}/whatsapp/conversation/${leadId}/summarize`,
@@ -135,6 +134,8 @@ export const API_ENDPOINTS = {
     ADMIN_ORDERS: `${API_BASE_URL}/payment/cashfree/admin/orders`,
     PRICING_CONFIG: `${API_BASE_URL}/payment/cashfree/public/pricing-config`,
     ADDON_QUOTE: `${API_BASE_URL}/payment/cashfree/addon-quote`,
+    RECORDING_SEATS: `${API_BASE_URL}/payment/cashfree/recording-seats`,
+    RECORDING_ACCESS: `${API_BASE_URL}/payment/cashfree/recording-access`,
     SEAT_QUOTE: `${API_BASE_URL}/payment/cashfree/seat-quote`,
     ADMIN_PRICING_SETTINGS: `${API_BASE_URL}/payment/cashfree/admin/pricing-settings`,
   },
