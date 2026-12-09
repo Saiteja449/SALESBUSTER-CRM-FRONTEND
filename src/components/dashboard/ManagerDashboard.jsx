@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_ENDPOINTS } from "../../utils/constants.js";
+import { getAuthToken } from "../../services/cashfreeCheckout.js";
+import CallRecordingSeats from "../payment/CallRecordingSeats.jsx";
 import {
   ChannelActivityCard,
   GreetingBanner,
@@ -428,7 +430,13 @@ export default function ManagerDashboard({
         </div>
       </section>
 
-      {/* 5. Bottom 4 Utility Cards */}
+      {/* 5. Call Recording Access Per Salesperson */}
+      <CallRecordingSeats
+        headers={{ Authorization: `Bearer ${getAuthToken()}` }}
+        onBuySeats={() => onNavigate("/billing/addons?addon=call_recording_analysis")}
+      />
+
+      {/* 6. Bottom 4 Utility Cards */}
     
     </div>
   );
