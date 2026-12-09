@@ -193,7 +193,7 @@ export default function LeadDetails() {
           const exists = recs.some(
             (r) =>
               (ch.recordingId && String(r._id || r.id) === String(ch.recordingId)) ||
-              (ch.recordingUrl && (r.url === ch.recordingUrl || r.url.includes(ch.recordingUrl)))
+              (ch.recordingUrl && r.url && (r.url === ch.recordingUrl || r.url.includes(ch.recordingUrl)))
           );
           if (!exists) {
             recs.push({
@@ -295,7 +295,7 @@ export default function LeadDetails() {
         matchedRec = recordings.find(
           (r) =>
             (item.recordingId && String(r._id || r.id) === String(item.recordingId)) ||
-            (item.recordingUrl && (r.url === item.recordingUrl || item.recordingUrl.includes(r.url) || r.url.includes(item.recordingUrl)))
+            (item.recordingUrl && r.url && (r.url === item.recordingUrl || item.recordingUrl.includes(r.url) || r.url.includes(item.recordingUrl)))
         );
       }
       if (!matchedRec && item.recordingUrl) {

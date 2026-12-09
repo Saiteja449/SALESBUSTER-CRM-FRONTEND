@@ -915,8 +915,8 @@ export default function RecordingsSidebar({
             const isExpanded = activeRecordingId ? true : !!expandedRecordings[recId];
             const isTranscriptExpanded = !!expandedTranscripts[recId];
             const isAnalyzing = analyzingRecordingIds[recId];
-            const isPending =
-              rec.analysisStatus === "pending" || isAnalyzing;
+            const hasAudio = Boolean(rec.url) && !rec.audioDeletedAt;
+            const isPending = hasAudio && (rec.analysisStatus === "pending" || isAnalyzing);
             const isFailed = rec.analysisStatus === "failed";
             const isCompleted = rec.analysisStatus === "completed";
 
@@ -1012,7 +1012,7 @@ export default function RecordingsSidebar({
                     className="p-4 pt-2 border-t border-border-main space-y-4 bg-bg-secondary/20"
                   >
                     {/* Audio Player */}
-                    <div>
+                    {hasAudio ? <div>
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-text-secondary flex items-center gap-1">
                           <Volume2 size={13} />
@@ -1050,7 +1050,12 @@ export default function RecordingsSidebar({
                         src={getAudioUrl(rec.url)}
                         recordingName={rec.name}
                       />
-                    </div>
+                    </div> : (
+                      <p className="text-xs text-text-secondary">
+                        {rec.audioDeletedAt ? "Audio expired after 30 days." : "Audio is unavailable."}
+                        {transcriptText ? " The saved transcript is available below." : ""}
+                      </p>
+                    )}
 
                     {/* Pending State Banner */}
                     {isPending && (
@@ -1079,18 +1084,17 @@ export default function RecordingsSidebar({
                           <div>
                             <span className="font-bold block">Audio Analysis Failed</span>
                             <span className="text-[11px] opacity-90">
-                              {rec.analysisError ||
-                                "Could not complete speech recognition or AI extraction. Click Retry to re-run the job."}
+                              {rec.analysisError || "Could not complete speech recognition or AI extraction."}
                             </span>
                           </div>
                         </div>
-                        <button
+                        {hasAudio && <button
                           type="button"
                           onClick={() => handleTriggerAnalysis(recId)}
                           className="px-2.5 py-1 text-xs font-bold rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors shrink-0 cursor-pointer"
                         >
                           Retry
-                        </button>
+                        </button>}
                       </div>
                     )}
 
