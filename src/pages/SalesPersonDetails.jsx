@@ -129,18 +129,32 @@ export default function SalesPersonDetails() {
     };
   }, [repId]);
 
-  // Call analytics aggregates
+  // Call analytics aggregates (sum across any duplicate-date rows defensively)
   const todayStrDate = getLocalTodayDateString();
-  const todayAnalytics = analytics.find((a) => a.date === todayStrDate) || {
-    totalCalls: 0,
-    talkTime: 0,
-    incoming: 0,
-    outgoing: 0,
-    missed: 0,
-    connected: 0,
-    rejected: 0,
-    notConnected: 0,
-  };
+  const todayAnalytics = analytics
+    .filter((a) => a.date === todayStrDate)
+    .reduce(
+      (acc, curr) => ({
+        totalCalls: acc.totalCalls + (curr.totalCalls || 0),
+        talkTime: acc.talkTime + (curr.talkTime || 0),
+        incoming: acc.incoming + (curr.incoming || 0),
+        outgoing: acc.outgoing + (curr.outgoing || 0),
+        missed: acc.missed + (curr.missed || 0),
+        connected: acc.connected + (curr.connected || 0),
+        rejected: acc.rejected + (curr.rejected || 0),
+        notConnected: acc.notConnected + (curr.notConnected || 0),
+      }),
+      {
+        totalCalls: 0,
+        talkTime: 0,
+        incoming: 0,
+        outgoing: 0,
+        missed: 0,
+        connected: 0,
+        rejected: 0,
+        notConnected: 0,
+      },
+    );
 
   const weeklyAnalytics = analytics.reduce(
     (acc, curr) => ({

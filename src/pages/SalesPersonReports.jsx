@@ -61,12 +61,37 @@ export default function SalesPersonReports() {
     }
   }, [repId]);
 
+  // Merge any duplicate-date rows defensively so Today and Daily Reports always match
+  const mergedAnalytics = React.useMemo(() => {
+    const byDate = new Map();
+    for (const row of analytics) {
+      const key = row.date || String(row._id || Math.random());
+      if (!byDate.has(key)) {
+        byDate.set(key, { ...row });
+      } else {
+        const acc = byDate.get(key);
+        acc.totalCalls = (acc.totalCalls || 0) + (row.totalCalls || 0);
+        acc.talkTime = (acc.talkTime || 0) + (row.talkTime || 0);
+        acc.incoming = (acc.incoming || 0) + (row.incoming || 0);
+        acc.outgoing = (acc.outgoing || 0) + (row.outgoing || 0);
+        acc.missed = (acc.missed || 0) + (row.missed || 0);
+        acc.connected = (acc.connected || 0) + (row.connected || 0);
+        acc.rejected = (acc.rejected || 0) + (row.rejected || 0);
+        acc.notConnected = (acc.notConnected || 0) + (row.notConnected || 0);
+        acc.longestCall = Math.max(acc.longestCall || 0, row.longestCall || 0);
+      }
+    }
+    return Array.from(byDate.values()).sort((a, b) =>
+      String(b.date || "").localeCompare(String(a.date || ""))
+    );
+  }, [analytics]);
+
   const todayStrDate = getLocalTodayDateString();
-  const todayAnalytics = analytics.find(a => a.date === todayStrDate) || {
+  const todayAnalytics = mergedAnalytics.find(a => a.date === todayStrDate) || {
     totalCalls: 0, talkTime: 0, incoming: 0, outgoing: 0, missed: 0, connected: 0, rejected: 0, notConnected: 0
   };
   
-  const weeklyAnalytics = analytics.reduce((acc, curr) => ({
+  const weeklyAnalytics = mergedAnalytics.reduce((acc, curr) => ({
     totalCalls: acc.totalCalls + (curr.totalCalls || 0),
     talkTime: acc.talkTime + (curr.talkTime || 0),
     incoming: acc.incoming + (curr.incoming || 0),
@@ -190,7 +215,7 @@ export default function SalesPersonReports() {
               </h2>
             </div>
             
-            {analytics.length === 0 ? (
+            {mergedAnalytics.length === 0 ? (
               <div className="p-8 text-center">
                 <p className="text-brand-primary/70">No daily reports available for this period.</p>
               </div>
@@ -207,7 +232,7 @@ export default function SalesPersonReports() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-brand-secondary">
-                    {analytics.map((day, idx) => (
+                    {mergedAnalytics.map((day, idx) => (
                       <tr key={idx} className="hover:bg-brand-secondary/30 transition-colors">
                         <td className="px-4 py-3 font-medium text-brand-primary">
                           {formatDate(day.date)}

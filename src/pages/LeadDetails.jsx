@@ -271,24 +271,43 @@ export default function LeadDetails() {
   const callTimeline = useMemo(() => {
     let history = Array.isArray(currentLead?.callHistory) ? [...currentLead.callHistory] : [];
 
+    const recordings = allLeadRecordings;
+
     // Fallback: if callHistory is empty but repCallCounts exist (e.g. earlier calls synced before callHistory array)
     if (history.length === 0 && Array.isArray(currentLead?.repCallCounts)) {
+      const usedRecKeys = new Set();
       currentLead.repCallCounts.forEach((rep) => {
         const count = rep.count || 0;
+        const repIdStr = rep.salespersonId ? String(rep.salespersonId) : null;
+        const repNameLower = (rep.salespersonName || "").trim().toLowerCase();
+        const matchingRecs = recordings.filter((r) => {
+          const rKey = String(r._id || r.id || r.url);
+          if (usedRecKeys.has(rKey)) return false;
+          if (repIdStr && r.salespersonId && String(r.salespersonId) === repIdStr) return true;
+          if (repNameLower && r.salespersonName && r.salespersonName.trim().toLowerCase() === repNameLower) return true;
+          return false;
+        });
+
         for (let i = 0; i < count; i++) {
+          const pairedRec = matchingRecs[i] || null;
+          if (pairedRec) {
+            usedRecKeys.add(String(pairedRec._id || pairedRec.id || pairedRec.url));
+          }
           history.push({
             salespersonId: rep.salespersonId,
             salespersonName: rep.salespersonName || "Sales Representative",
-            calledAt: i === 0 ? (rep.lastCalledAt || currentLead.lastCallAt || null) : null,
+            calledAt: pairedRec?.uploadedAt || (i === 0 ? (rep.lastCalledAt || currentLead.lastCallAt || null) : null),
             callType: "outgoing",
             status: "connected",
-            duration: 0,
+            duration: pairedRec?.duration || 0,
+            recordingId: pairedRec?._id || pairedRec?.id || null,
+            recordingUrl: pairedRec?.url || null,
+            recordingName: pairedRec?.name || null,
           });
         }
       });
     }
 
-    const recordings = allLeadRecordings;
     const enriched = history.map((item) => {
       let matchedRec = null;
       if (item.recordingUrl || item.recordingId) {
