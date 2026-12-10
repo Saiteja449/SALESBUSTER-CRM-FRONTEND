@@ -75,6 +75,7 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
     if (path.startsWith("/ai-followups")) return "AI Follow-ups";
     if (path.startsWith("/followups")) return "Follow-Up Agenda";
     if (path.startsWith("/performance")) return "Sales Leaderboard";
+    if (path.startsWith("/call-recordings")) return "Call Recording Management";
     if (path.startsWith("/bi-analyst")) return "BI Analyst";
     if (path.startsWith("/organization")) return "Organization Setup";
     if (path.startsWith("/billing")) return "Billing & Payments";

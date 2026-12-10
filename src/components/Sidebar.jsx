@@ -19,13 +19,14 @@ import {
   MessageCircle,
   Link2,
   Lock,
+  Mic,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
 import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
-import { FaWhatsapp } from "react-icons/fa";
 import brandLogo from "../assets/images/Logo.png";
+import { FaWhatsapp } from "react-icons/fa";
 
 const sidebarDrawerWidth = 245;
 
@@ -87,6 +88,11 @@ export default function Sidebar({
         },
         ...(!isSalesPerson && isOrgOwner
           ? [
+              {
+                text: "Call Recordings",
+                icon: <Mic className="w-5 h-5 text-blue-500" />,
+                path: "/call-recordings",
+              },
               {
                 text: "Target Intelligence",
                 icon: <Target className="w-5 h-5 text-emerald-500" />,

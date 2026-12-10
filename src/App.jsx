@@ -42,6 +42,7 @@ import MarketingROI from "./pages/MarketingROI.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
 import BillingCheckout from "./pages/BillingCheckout.jsx";
+import CallRecordingManagement from "./pages/CallRecordingManagement.jsx";
 import WalletHistory from "./pages/WalletHistory.jsx";
 import TrialSignup from "./pages/TrialSignup.jsx";
 
@@ -311,6 +312,14 @@ export default function App() {
               element={
                 <ManagerRoute>
                   <TeamPerformance />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/call-recordings"
+              element={
+                <ManagerRoute>
+                  <CallRecordingManagement />
                 </ManagerRoute>
               }
             />

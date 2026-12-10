@@ -1579,7 +1579,6 @@ export default function WhatsAppChat() {
     (channelFilter === "whatsapp" && !isWhatsAppChannelActive) ||
     ((channelFilter === "instagram" || channelFilter === "instagram_comments") &&
       !isInstagramConnected);
-
   return (
     <div className="flex flex-col h-[calc(100dvh-65px)] -mb-6 relative overflow-hidden bg-bg-main text-text-primary font-sans select-none p-3 sm:p-5 gap-3.5">
       {/* Top Header: Conversations Title + Connected Channel Pills */}
