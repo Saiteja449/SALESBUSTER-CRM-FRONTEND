@@ -11,6 +11,8 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  FileText,
   Send,
   X,
   LifeBuoy,
@@ -36,6 +38,7 @@ export default function Sidebar({
   const {
     logout,
     currentUser,
+    allUsers,
     organization,
     isManager,
     isSalesPerson,
@@ -46,6 +49,19 @@ export default function Sidebar({
   const { unreadCount } = useNotifications();
   const { openInstantAiSupport, openMyTickets } = useSupportModal();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isDailyReportsOpen, setIsDailyReportsOpen] = useState(() =>
+    location.pathname.includes("/reports")
+  );
+
+  const salesReps = React.useMemo(
+    () =>
+      (allUsers || []).filter(
+        (u) =>
+          u.role === "Sales Representative" ||
+          u.role?.toLowerCase() === "sales person"
+      ),
+    [allUsers]
+  );
 
   const isOrgOwner =
     isManager || currentUser?.role === "Sales Manager" || currentUser?.role === "Super Admin" || currentUser?.isOrgOwner;
@@ -97,6 +113,27 @@ export default function Sidebar({
                 text: "Team Performance",
                 icon: <BarChart2 className="w-5 h-5" />,
                 path: "/performance",
+              },
+              {
+                text: "Daily Reports",
+                icon: <FileText className="w-5 h-5 text-indigo-500" />,
+                isDailyReportsMenu: true,
+                onClick: () => {
+                  if (isCollapsed && handleToggleCollapse) {
+                    handleToggleCollapse();
+                    setIsDailyReportsOpen(true);
+                  } else {
+                    setIsDailyReportsOpen((prev) => !prev);
+                  }
+                },
+              },
+            ]
+          : isSalesPerson && (currentUser?.id || currentUser?._id)
+          ? [
+              {
+                text: "Daily Reports",
+                icon: <FileText className="w-5 h-5 text-indigo-500" />,
+                path: `/salesperson/${currentUser.id || currentUser._id}/reports`,
               },
             ]
           : []),
@@ -167,6 +204,7 @@ export default function Sidebar({
   const handleNav = (item) => {
     if (typeof item === "object" && item.onClick) {
       item.onClick();
+      return;
     } else {
       const path = typeof item === "string" ? item : item?.path;
       if (path === "/leads") {
@@ -183,6 +221,9 @@ export default function Sidebar({
   };
 
   const isItemActive = (item) => {
+    if (item?.isDailyReportsMenu) {
+      return /^\/salesperson\/[^/]+\/reports/.test(location.pathname);
+    }
     if (!item?.path) return false;
     if (location.pathname === item.path) return true;
     if (
@@ -359,6 +400,16 @@ export default function Sidebar({
                           </span>
                         )}
 
+                        {!isCollapsed && item.isDailyReportsMenu && (
+                          <span className="text-brand-primary/50 shrink-0">
+                            {isDailyReportsOpen ? (
+                              <ChevronDown className="w-4 h-4" />
+                            ) : (
+                              <ChevronRight className="w-4 h-4" />
+                            )}
+                          </span>
+                        )}
+
                         {/* Upgrade to use Tab Badge */}
                         {!isCollapsed && item.isUpgradeTab && (
                           <span
@@ -414,6 +465,41 @@ export default function Sidebar({
                             </span>
                           )}
                         </div>
+                      )}
+
+                      {/* Daily Reports Salespersons Dropdown */}
+                      {!isCollapsed && item.isDailyReportsMenu && isDailyReportsOpen && (
+                        <ul className="mt-1 ml-4 pl-3 border-l border-brand-secondary/70 space-y-1">
+                          {salesReps.length === 0 ? (
+                            <li className="px-2.5 py-1.5 text-xs text-brand-primary/50">
+                              No salespersons found
+                            </li>
+                          ) : (
+                            salesReps.map((rep) => {
+                              const repReportPath = `/salesperson/${rep.id}/reports`;
+                              const isRepActive = location.pathname === repReportPath;
+
+                              return (
+                                <li key={rep.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleNav(repReportPath)}
+                                    className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                                      isRepActive
+                                        ? "bg-purple-500/15 text-purple-600 dark:text-purple-300 font-bold"
+                                        : "text-brand-primary/70 hover:bg-brand-secondary/40 hover:text-brand-primary font-medium"
+                                    }`}
+                                  >
+                                    <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                      {rep.avatar || rep.name?.slice(0, 2).toUpperCase() || "SR"}
+                                    </span>
+                                    <span className="truncate text-left">{rep.name}</span>
+                                  </button>
+                                </li>
+                              );
+                            })
+                          )}
+                        </ul>
                       )}
                     </li>
                   );

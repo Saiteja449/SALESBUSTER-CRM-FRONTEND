@@ -185,16 +185,41 @@ export default function LeadDetails() {
   const [selectedRecordingId, setSelectedRecordingId] = useState(null);
   const [isSubmittingUpdate, setIsSubmittingUpdate] = useState(false);
 
+  const isMatchingRecording = (rec, target) => {
+    if (!rec || !target) return false;
+    const recId = rec._id || rec.id;
+    const targetRecId = target.recordingId || target._id || target.id;
+    if (recId && targetRecId && String(recId) === String(targetRecId)) return true;
+
+    if (rec.callEventId && target.callEventId && String(rec.callEventId) === String(target.callEventId)) {
+      return true;
+    }
+
+    const targetUrl = target.recordingUrl || target.url;
+    if (
+      rec.url &&
+      targetUrl &&
+      (rec.url === targetUrl || rec.url.includes(targetUrl) || targetUrl.includes(rec.url))
+    ) {
+      return true;
+    }
+
+    const targetName = target.recordingName || target.name;
+    if (rec.name && targetName && rec.name === targetName) {
+      if (!rec.salespersonId || !target.salespersonId || String(rec.salespersonId) === String(target.salespersonId)) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
   const allLeadRecordings = useMemo(() => {
     const recs = Array.isArray(currentLead?.recordings) ? [...currentLead.recordings] : [];
     if (Array.isArray(currentLead?.callHistory)) {
       currentLead.callHistory.forEach((ch, idx) => {
         if (ch.recordingUrl || ch.recordingId) {
-          const exists = recs.some(
-            (r) =>
-              (ch.recordingId && String(r._id || r.id) === String(ch.recordingId)) ||
-              (ch.recordingUrl && (r.url === ch.recordingUrl || r.url.includes(ch.recordingUrl)))
-          );
+          const exists = recs.some((r) => isMatchingRecording(r, ch));
           if (!exists) {
             recs.push({
               _id: ch.recordingId || `ch-rec-${ch.calledAt || idx}`,
@@ -310,12 +335,8 @@ export default function LeadDetails() {
 
     const enriched = history.map((item) => {
       let matchedRec = null;
-      if (item.recordingUrl || item.recordingId) {
-        matchedRec = recordings.find(
-          (r) =>
-            (item.recordingId && String(r._id || r.id) === String(item.recordingId)) ||
-            (item.recordingUrl && (r.url === item.recordingUrl || item.recordingUrl.includes(r.url) || r.url.includes(item.recordingUrl)))
-        );
+      if (item.recordingUrl || item.recordingId || item.recordingName) {
+        matchedRec = recordings.find((r) => isMatchingRecording(r, item));
       }
       if (!matchedRec && item.recordingUrl) {
         matchedRec = {
@@ -338,10 +359,7 @@ export default function LeadDetails() {
     // Also include any standalone recordings from allLeadRecordings that weren't in callHistory
     recordings.forEach((rec) => {
       const alreadyLinked = enriched.some(
-        (c) =>
-          c.recording &&
-          (String(c.recording._id || c.recording.id) === String(rec._id || rec.id) ||
-            c.recording.url === rec.url)
+        (c) => c.recording && isMatchingRecording(rec, c.recording)
       );
       if (!alreadyLinked) {
         enriched.push({
