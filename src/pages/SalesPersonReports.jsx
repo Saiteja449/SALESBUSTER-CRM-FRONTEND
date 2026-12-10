@@ -52,6 +52,11 @@ export default function SalesPersonReports() {
   const [isLoading, setIsLoading] = useState(true);
   const [expandedDates, setExpandedDates] = useState({});
   const [dailyLeadsByDate, setDailyLeadsByDate] = useState({});
+  const [expandedTranscriptions, setExpandedTranscriptions] = useState({});
+
+  const toggleTranscription = (recKey) => {
+    setExpandedTranscriptions((prev) => ({ ...prev, [recKey]: !prev[recKey] }));
+  };
 
   const formatCallTime = (dt) => {
     if (!dt) return "";
@@ -109,19 +114,35 @@ export default function SalesPersonReports() {
   };
 
   useEffect(() => {
+    let isActive = true;
+    setIsLoading(true);
+    setAnalytics([]);
+    setExpandedDates({});
+    setDailyLeadsByDate({});
+    setExpandedTranscriptions({});
+
     const fetchAnalytics = async () => {
       try {
         const res = await axios.get(`${API_ENDPOINTS.ANALYTICS.BASE}/${repId}`);
-        setAnalytics(res.data.data || []);
+        if (isActive) {
+          setAnalytics(res.data.data || []);
+        }
       } catch (error) {
         console.error("Failed to fetch analytics:", error);
       } finally {
-        setIsLoading(false);
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
     };
     if (repId) {
       fetchAnalytics();
+    } else {
+      setIsLoading(false);
     }
+    return () => {
+      isActive = false;
+    };
   }, [repId]);
 
   // Merge any duplicate-date rows defensively so Today and Daily Reports always match
@@ -459,35 +480,66 @@ export default function SalesPersonReports() {
                                                 </span>
                                               </div>
                                               <div className="space-y-2">
-                                                {leadItem.recordings.map((rec, rIdx) => (
-                                                  <div
-                                                    key={rec._id || rec.url || rIdx}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-lg bg-bg-main border border-brand-secondary/50"
-                                                  >
-                                                    <div className="min-w-0">
-                                                      <p className="text-xs font-medium text-brand-primary truncate">
-                                                        {rec.name || `Recording #${rIdx + 1}`}
-                                                      </p>
-                                                      <p className="text-[10px] text-brand-primary/60">
-                                                        {rec.uploadedAt ? formatCallTime(rec.uploadedAt) : ""}
-                                                        {rec.duration > 0 ? ` • ${formatTalkTime(rec.duration)}` : ""}
-                                                      </p>
+                                                {leadItem.recordings.map((rec, rIdx) => {
+                                                  const recKey = rec._id || rec.url || `${leadItem.leadId || lIdx}-${rIdx}`;
+                                                  const isTranscriptOpen = !!expandedTranscriptions[recKey];
+
+                                                  return (
+                                                    <div
+                                                      key={recKey}
+                                                      onClick={(e) => e.stopPropagation()}
+                                                      className="p-2.5 rounded-lg bg-bg-main border border-brand-secondary/50 space-y-2"
+                                                    >
+                                                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                        <div className="min-w-0">
+                                                          <p className="text-xs font-medium text-brand-primary truncate">
+                                                            {rec.name || `Recording #${rIdx + 1}`}
+                                                          </p>
+                                                          <p className="text-[10px] text-brand-primary/60">
+                                                            {rec.uploadedAt ? formatCallTime(rec.uploadedAt) : ""}
+                                                            {rec.duration > 0 ? ` • ${formatTalkTime(rec.duration)}` : ""}
+                                                          </p>
+                                                        </div>
+                                                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                                          {rec.transcription && (
+                                                            <button
+                                                              type="button"
+                                                              onClick={() => toggleTranscription(recKey)}
+                                                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 border border-indigo-500/20 transition-colors cursor-pointer"
+                                                            >
+                                                              <FileText className="w-3 h-3" />
+                                                              <span>{isTranscriptOpen ? "Hide Transcription" : "Transcription"}</span>
+                                                            </button>
+                                                          )}
+                                                          {rec.url ? (
+                                                            <audio
+                                                              controls
+                                                              preload="none"
+                                                              src={rec.url}
+                                                              className="h-8 w-full sm:w-64 shrink-0"
+                                                            />
+                                                          ) : (
+                                                            <span className="text-[11px] text-brand-primary/50">
+                                                              Audio unavailable
+                                                            </span>
+                                                          )}
+                                                        </div>
+                                                      </div>
+
+                                                      {rec.transcription ? (
+                                                        isTranscriptOpen && (
+                                                          <div className="p-2.5 rounded-md bg-brand-secondary/20 border border-brand-secondary/50 text-xs text-brand-primary/85 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
+                                                            {rec.transcription}
+                                                          </div>
+                                                        )
+                                                      ) : rec.analysisStatus === "pending" || rec.analysisStatus === "processing" ? (
+                                                        <p className="text-[11px] text-brand-primary/50 italic">
+                                                          Transcription in progress...
+                                                        </p>
+                                                      ) : null}
                                                     </div>
-                                                    {rec.url ? (
-                                                      <audio
-                                                        controls
-                                                        preload="none"
-                                                        src={rec.url}
-                                                        className="h-8 w-full sm:w-64 shrink-0"
-                                                      />
-                                                    ) : (
-                                                      <span className="text-[11px] text-brand-primary/50">
-                                                        Audio unavailable
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                ))}
+                                                  );
+                                                })}
                                               </div>
                                             </div>
                                           )}
