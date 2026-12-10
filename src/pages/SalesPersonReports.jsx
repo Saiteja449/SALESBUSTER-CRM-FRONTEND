@@ -16,7 +16,8 @@ import {
   ChevronRight,
   Mic,
   ExternalLink,
-  User
+  User,
+  UserPlus
 } from "lucide-react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
@@ -52,10 +53,33 @@ export default function SalesPersonReports() {
   const [isLoading, setIsLoading] = useState(true);
   const [expandedDates, setExpandedDates] = useState({});
   const [dailyLeadsByDate, setDailyLeadsByDate] = useState({});
-  const [expandedTranscriptions, setExpandedTranscriptions] = useState({});
+  const [addingLeadKey, setAddingLeadKey] = useState(null);
 
-  const toggleTranscription = (recKey) => {
-    setExpandedTranscriptions((prev) => ({ ...prev, [recKey]: !prev[recKey] }));
+  const handleAddAsLead = async (leadItem, dateStr) => {
+    const phone = String(leadItem?.leadPhone || "").trim();
+    if (!phone) return;
+    const key = `${dateStr}-${phone}`;
+    setAddingLeadKey(key);
+    try {
+      const digits = phone.replace(/\D/g, "");
+      const fallbackName = digits.length >= 4 ? `Caller ${digits.slice(-4)}` : "New Call Lead";
+      const name =
+        leadItem.leadName && leadItem.leadName !== phone && leadItem.leadName !== "Unknown Caller"
+          ? leadItem.leadName
+          : fallbackName;
+      await axios.post(API_ENDPOINTS.LEADS.BASE, {
+        name,
+        phone,
+        source: "Call",
+        status: "New",
+        assignedTo: repId || undefined,
+      });
+      await fetchDailyLeadsForDate(dateStr);
+    } catch (err) {
+      console.error("Failed to create lead from call:", err);
+    } finally {
+      setAddingLeadKey(null);
+    }
   };
 
   const formatCallTime = (dt) => {
@@ -119,7 +143,6 @@ export default function SalesPersonReports() {
     setAnalytics([]);
     setExpandedDates({});
     setDailyLeadsByDate({});
-    setExpandedTranscriptions({});
 
     const fetchAnalytics = async () => {
       try {
@@ -424,7 +447,7 @@ export default function SalesPersonReports() {
                                                       type="button"
                                                       onClick={(e) => {
                                                         e.stopPropagation();
-                                                        navigate(`/leads/${leadItem.leadId}`);
+                                                        navigate(`/lead-details/${leadItem.leadId}`);
                                                       }}
                                                       className="font-bold text-xs text-brand-primary hover:text-indigo-600 inline-flex items-center gap-1 cursor-pointer"
                                                     >
@@ -437,9 +460,33 @@ export default function SalesPersonReports() {
                                                     </span>
                                                   )}
                                                   {leadItem.leadStatus && (
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-secondary/30 text-brand-primary/80">
+                                                    <span
+                                                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                                        leadItem.leadId
+                                                          ? "bg-brand-secondary/30 text-brand-primary/80"
+                                                          : "bg-amber-500/15 text-amber-700 border border-amber-500/25"
+                                                      }`}
+                                                    >
                                                       {leadItem.leadStatus}
                                                     </span>
+                                                  )}
+                                                  {!leadItem.leadId && leadItem.leadPhone && (
+                                                    <button
+                                                      type="button"
+                                                      disabled={addingLeadKey === `${day.date}-${leadItem.leadPhone}`}
+                                                      onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleAddAsLead(leadItem, day.date);
+                                                      }}
+                                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 border border-indigo-500/25 transition-colors cursor-pointer disabled:opacity-50"
+                                                    >
+                                                      <UserPlus className="w-3 h-3" />
+                                                      <span>
+                                                        {addingLeadKey === `${day.date}-${leadItem.leadPhone}`
+                                                          ? "Adding..."
+                                                          : "Add as Lead"}
+                                                      </span>
+                                                    </button>
                                                   )}
                                                 </div>
                                                 <div className="flex items-center gap-3 text-[11px] text-brand-primary/60 mt-0.5">
@@ -482,61 +529,34 @@ export default function SalesPersonReports() {
                                               <div className="space-y-2">
                                                 {leadItem.recordings.map((rec, rIdx) => {
                                                   const recKey = rec._id || rec.url || `${leadItem.leadId || lIdx}-${rIdx}`;
-                                                  const isTranscriptOpen = !!expandedTranscriptions[recKey];
 
                                                   return (
                                                     <div
                                                       key={recKey}
                                                       onClick={(e) => e.stopPropagation()}
-                                                      className="p-2.5 rounded-lg bg-bg-main border border-brand-secondary/50 space-y-2"
+                                                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-bg-main border border-brand-secondary/50"
                                                     >
-                                                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                                        <div className="min-w-0">
-                                                          <p className="text-xs font-medium text-brand-primary truncate">
-                                                            {rec.name || `Recording #${rIdx + 1}`}
-                                                          </p>
-                                                          <p className="text-[10px] text-brand-primary/60">
-                                                            {rec.uploadedAt ? formatCallTime(rec.uploadedAt) : ""}
-                                                            {rec.duration > 0 ? ` • ${formatTalkTime(rec.duration)}` : ""}
-                                                          </p>
-                                                        </div>
-                                                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                                                          {rec.transcription && (
-                                                            <button
-                                                              type="button"
-                                                              onClick={() => toggleTranscription(recKey)}
-                                                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 border border-indigo-500/20 transition-colors cursor-pointer"
-                                                            >
-                                                              <FileText className="w-3 h-3" />
-                                                              <span>{isTranscriptOpen ? "Hide Transcription" : "Transcription"}</span>
-                                                            </button>
-                                                          )}
-                                                          {rec.url ? (
-                                                            <audio
-                                                              controls
-                                                              preload="none"
-                                                              src={rec.url}
-                                                              className="h-8 w-full sm:w-64 shrink-0"
-                                                            />
-                                                          ) : (
-                                                            <span className="text-[11px] text-brand-primary/50">
-                                                              Audio unavailable
-                                                            </span>
-                                                          )}
-                                                        </div>
-                                                      </div>
-
-                                                      {rec.transcription ? (
-                                                        isTranscriptOpen && (
-                                                          <div className="p-2.5 rounded-md bg-brand-secondary/20 border border-brand-secondary/50 text-xs text-brand-primary/85 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
-                                                            {rec.transcription}
-                                                          </div>
-                                                        )
-                                                      ) : rec.analysisStatus === "pending" || rec.analysisStatus === "processing" ? (
-                                                        <p className="text-[11px] text-brand-primary/50 italic">
-                                                          Transcription in progress...
+                                                      <div className="min-w-0">
+                                                        <p className="text-xs font-medium text-brand-primary truncate">
+                                                          {rec.name || `Recording #${rIdx + 1}`}
                                                         </p>
-                                                      ) : null}
+                                                        <p className="text-[10px] text-brand-primary/60">
+                                                          {rec.uploadedAt ? formatCallTime(rec.uploadedAt) : ""}
+                                                          {rec.duration > 0 ? ` • ${formatTalkTime(rec.duration)}` : ""}
+                                                        </p>
+                                                      </div>
+                                                      {rec.url ? (
+                                                        <audio
+                                                          controls
+                                                          preload="none"
+                                                          src={rec.url}
+                                                          className="h-8 w-full sm:w-64 shrink-0"
+                                                        />
+                                                      ) : (
+                                                        <span className="text-[11px] text-brand-primary/50">
+                                                          Audio unavailable
+                                                        </span>
+                                                      )}
                                                     </div>
                                                   );
                                                 })}
