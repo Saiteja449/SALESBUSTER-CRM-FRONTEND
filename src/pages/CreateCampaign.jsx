@@ -670,6 +670,8 @@ export default function CreateCampaign() {
                     "Price Issue",
                     "Not Attended",
                     "Not Responding",
+                    "Future Leads",
+                    "DND",
                   ].map((status) => {
                     const active = audienceCriteria.leadStatus.includes(status);
                     return (

@@ -173,7 +173,8 @@ export function getStatusColor(status) {
     return "primary";
   if (st === "not interested" || st === "not intersted") return "error";
   if (st === "not attended" || st === "not responding") return "warning";
-  if (st === "price issue") return "error";
+  if (st === "price issue" || st === "dnd") return "error";
+  if (st === "future leads") return "info";
   return "default";
 }
 

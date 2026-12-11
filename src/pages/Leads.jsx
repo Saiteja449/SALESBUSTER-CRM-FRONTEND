@@ -105,6 +105,11 @@ export default function Leads() {
     notresponding: "NotResponding",
     converted: "Converted",
     lost: "Lost",
+    priceissue: "PriceIssue",
+    notinterested: "NotInterested",
+    futureleads: "FutureLeads",
+    dnd: "DND",
+    others: "Others",
     oldleads: "OldLeads",
   };
 
@@ -117,6 +122,11 @@ export default function Leads() {
     NotResponding: "notresponding",
     Converted: "converted",
     Lost: "lost",
+    PriceIssue: "priceissue",
+    NotInterested: "notinterested",
+    FutureLeads: "futureleads",
+    DND: "dnd",
+    Others: "others",
     OldLeads: "oldleads",
   };
 
@@ -162,6 +172,18 @@ export default function Leads() {
   const [formFields, setFormFields] = useState(defaultFormFields);
   const [formError, setFormError] = useState("");
   const [deleteId, setDeleteId] = useState(null);
+  const [othersDropdownOpen, setOthersDropdownOpen] = useState(false);
+  const othersDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (othersDropdownRef.current && !othersDropdownRef.current.contains(e.target)) {
+        setOthersDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const tabsData = [
     { name: "OldLeads", label: "Old Leads", count: tabCounts.OldLeads || 0 },
@@ -170,6 +192,11 @@ export default function Leads() {
       name: "MissedCalls",
       label: "Missed Calls",
       count: tabCounts.MissedCalls || 0,
+    },
+    {
+      name: "NotAttended",
+      label: "Not Attended",
+      count: tabCounts.NotAttended || 0,
     },
     {
       name: "TodayFollowup",
@@ -182,11 +209,6 @@ export default function Leads() {
       count: tabCounts.UpcomingFollowup || 0,
     },
     {
-      name: "NotAttended",
-      label: "Not Attended",
-      count: tabCounts.NotAttended || 0,
-    },
-    {
       name: "NotResponding",
       label: "Not Responding",
       count: tabCounts.NotResponding || 0,
@@ -196,8 +218,16 @@ export default function Leads() {
       label: "Converted",
       count: tabCounts.Converted || 0,
     },
-    { name: "Lost", label: "Lost/Dropped", count: tabCounts.Lost || 0 },
   ];
+
+  const othersTabs = [
+    { name: "PriceIssue", label: "Price Issue", count: tabCounts.PriceIssue || 0 },
+    { name: "NotInterested", label: "Not Interested", count: tabCounts.NotInterested || 0 },
+    { name: "FutureLeads", label: "Future Leads", count: tabCounts.FutureLeads || 0 },
+    { name: "DND", label: "DND", count: tabCounts.DND || 0 },
+  ];
+  const activeOtherTab = othersTabs.find((t) => t.name === leadTypeTab);
+  const isOthersActive = Boolean(activeOtherTab) || leadTypeTab === "Others" || leadTypeTab === "Lost";
 
   const sources = [
     "Email",
@@ -483,6 +513,20 @@ export default function Leads() {
             <span>Price Issue</span>
           </span>
         );
+      case "future leads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+            <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Future Leads</span>
+          </span>
+        );
+      case "dnd":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border border-zinc-500/30">
+            <Ban className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>DND</span>
+          </span>
+        );
       case "not interested":
       case "lost":
         return (
@@ -679,6 +723,7 @@ export default function Leads() {
                 aria-selected={isActive}
                 onClick={() => {
                   setPage(0);
+                  setOthersDropdownOpen(false);
                   navigate(`/leads/${tabToParam[tab.name]}`);
                 }}
                 className={`flex-shrink-0 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 whitespace-nowrap transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
@@ -700,6 +745,69 @@ export default function Leads() {
               </button>
             );
           })}
+        </div>
+
+        {/* Others Dropdown Tab at the End */}
+        <div className="relative shrink-0 ml-1" ref={othersDropdownRef}>
+          <button
+            type="button"
+            onClick={() => setOthersDropdownOpen((prev) => !prev)}
+            aria-haspopup="menu"
+            aria-expanded={othersDropdownOpen}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 whitespace-nowrap transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none ${
+              isOthersActive
+                ? "border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-500/5 rounded-t-lg"
+                : "border-transparent text-brand-primary/70 hover:text-brand-primary hover:border-brand-secondary"
+            }`}
+          >
+            <span>{activeOtherTab ? `Others: ${activeOtherTab.label}` : "Others"}</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                isOthersActive
+                  ? "bg-purple-600 text-white"
+                  : "bg-brand-secondary/50 text-brand-primary/70"
+              }`}
+            >
+              {activeOtherTab ? activeOtherTab.count : tabCounts.Others || 0}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${othersDropdownOpen ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {othersDropdownOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 mt-1.5 w-52 bg-brand-light border border-brand-secondary rounded-xl shadow-xl py-1.5 z-50"
+            >
+              {othersTabs.map((item) => {
+                const selected = leadTypeTab === item.name;
+                return (
+                  <button
+                    key={item.name}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setPage(0);
+                      setOthersDropdownOpen(false);
+                      navigate(`/leads/${tabToParam[item.name]}`);
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2 text-xs md:text-sm font-semibold transition-colors cursor-pointer ${
+                      selected
+                        ? "bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                        : "text-brand-primary hover:bg-brand-secondary/40"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-secondary/50 text-brand-primary/80">
+                      {item.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Scroll Right Button */}
@@ -823,6 +931,8 @@ export default function Leads() {
               <option value="Not Attended">Not Attended</option>
               <option value="Not Responding">Not Responding</option>
               <option value="Price Issue">Price Issue</option>
+              <option value="Future Leads">Future Leads</option>
+              <option value="DND">DND</option>
               <option value="Converted">Converted</option>
             </select>
             <ChevronDown
@@ -1747,6 +1857,8 @@ export default function Leads() {
                     <option value="Not Attended">Not Attended</option>
                     <option value="Not Responding">Not Responding</option>
                     <option value="Price Issue">Price Issue</option>
+                    <option value="Future Leads">Future Leads</option>
+                    <option value="DND">DND</option>
                     <option value="Converted">Converted</option>
                   </select>
                 </div>

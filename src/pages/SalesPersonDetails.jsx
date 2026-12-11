@@ -62,6 +62,9 @@ function getStatusBadgeStyle(statusName) {
     case "not attended":
     case "not responding":
       return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-bold";
+    case "future leads":
+      return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 font-bold";
+    case "dnd":
     case "price issue":
     case "not interested":
       return "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-bold";
@@ -231,7 +234,7 @@ export default function SalesPersonDetails() {
   const lostLeads = useMemo(() => {
     return repLeads.filter((l) => {
       const s = l.status?.toLowerCase();
-      return s === "price issue" || s === "not interested";
+      return s === "price issue" || s === "not interested" || s === "future leads" || s === "dnd";
     });
   }, [repLeads]);
 

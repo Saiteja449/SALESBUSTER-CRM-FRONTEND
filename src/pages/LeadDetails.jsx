@@ -435,6 +435,20 @@ export default function LeadDetails() {
             <span>Price Issue</span>
           </span>
         );
+      case "future leads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+            <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Future Leads</span>
+          </span>
+        );
+      case "dnd":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border border-zinc-500/30">
+            <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>DND</span>
+          </span>
+        );
       case "not interested":
       case "lost":
         return (
@@ -1697,6 +1711,8 @@ export default function LeadDetails() {
                   <option value="Not Attended">Not Attended</option>
                   <option value="Not Responding">Not Responding</option>
                   <option value="Price Issue">Price Issue</option>
+                  <option value="Future Leads">Future Leads</option>
+                  <option value="DND">DND</option>
                   <option value="Converted">Converted</option>
                 </select>
               </div>

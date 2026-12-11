@@ -33,6 +33,8 @@ const VALID_STATUSES = [
   "Not Attended",
   "Not Responding",
   "Price Issue",
+  "Future Leads",
+  "DND",
   "Missed Call",
 ];
 
