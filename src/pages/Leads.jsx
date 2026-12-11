@@ -110,8 +110,14 @@ export default function Leads() {
     todayfollowups: "TodayFollowup",
     upcomingfollowups: "UpcomingFollowup",
     notattended: "NotAttended",
+    notresponding: "NotResponding",
     converted: "Converted",
     lost: "Lost",
+    priceissue: "PriceIssue",
+    notinterested: "NotInterested",
+    futureleads: "FutureLeads",
+    dnd: "DND",
+    others: "Others",
     oldleads: "OldLeads",
   };
 
@@ -121,8 +127,14 @@ export default function Leads() {
     TodayFollowup: "todayfollowups",
     UpcomingFollowup: "upcomingfollowups",
     NotAttended: "notattended",
+    NotResponding: "notresponding",
     Converted: "converted",
     Lost: "lost",
+    PriceIssue: "priceissue",
+    NotInterested: "notinterested",
+    FutureLeads: "futureleads",
+    DND: "dnd",
+    Others: "others",
     OldLeads: "oldleads",
   };
 
@@ -168,6 +180,18 @@ export default function Leads() {
   const [formFields, setFormFields] = useState(defaultFormFields);
   const [formError, setFormError] = useState("");
   const [deleteId, setDeleteId] = useState(null);
+  const [othersDropdownOpen, setOthersDropdownOpen] = useState(false);
+  const othersDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (othersDropdownRef.current && !othersDropdownRef.current.contains(e.target)) {
+        setOthersDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const tabsData = [
     { name: "OldLeads", label: "Old Leads", count: tabCounts.OldLeads || 0 },
@@ -176,6 +200,11 @@ export default function Leads() {
       name: "MissedCalls",
       label: "Missed Calls",
       count: tabCounts.MissedCalls || 0,
+    },
+    {
+      name: "NotAttended",
+      label: "Not Attended",
+      count: tabCounts.NotAttended || 0,
     },
     {
       name: "TodayFollowup",
@@ -188,17 +217,22 @@ export default function Leads() {
       count: tabCounts.UpcomingFollowup || 0,
     },
     {
-      name: "NotAttended",
-      label: "Not Attended",
-      count: tabCounts.NotAttended || 0,
+      name: "NotResponding",
+      label: "Not Responding",
+      count: tabCounts.NotResponding || 0,
     },
-    {
-      name: "Converted",
-      label: "Converted",
-      count: tabCounts.Converted || 0,
-    },
-    { name: "Lost", label: "Lost/Dropped", count: tabCounts.Lost || 0 },
   ];
+
+  const othersTabs = [
+    { name: "Converted", label: "Converted", count: tabCounts.Converted || 0 },
+    { name: "PriceIssue", label: "Price Issue", count: tabCounts.PriceIssue || 0 },
+    { name: "NotInterested", label: "Not Interested", count: tabCounts.NotInterested || 0 },
+    { name: "FutureLeads", label: "Future Leads", count: tabCounts.FutureLeads || 0 },
+    { name: "DND", label: "DND", count: tabCounts.DND || 0 },
+  ];
+  const othersTotalCount = othersTabs.reduce((sum, t) => sum + (t.count || 0), 0);
+  const activeOtherTab = othersTabs.find((t) => t.name === leadTypeTab);
+  const isOthersActive = Boolean(activeOtherTab) || leadTypeTab === "Others" || leadTypeTab === "Lost";
 
   const sources = [
     "Email",
@@ -468,11 +502,32 @@ export default function Leads() {
             <span>Not Attended</span>
           </span>
         );
+      case "not responding":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Not Responding</span>
+          </span>
+        );
       case "price issue":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FFEDD5] text-[#C2410C] dark:bg-orange-500/15 dark:text-orange-300 whitespace-nowrap">
             <DollarSign className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Price Issue</span>
+          </span>
+        );
+      case "future leads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+            <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Future Leads</span>
+          </span>
+        );
+      case "dnd":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border border-zinc-500/30">
+            <Ban className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>DND</span>
           </span>
         );
       case "not interested":
@@ -733,59 +788,135 @@ export default function Leads() {
 
         {/* ── 2. Pipeline Category Tabs Strip ────────────────────────────── */}
         <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.04)] overflow-hidden">
-          <div
-            ref={scrollContainerRef}
-            role="tablist"
-            aria-label="Lead status pipeline tabs"
-            className="flex items-stretch overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
-          >
-            {tabsData.map((tab) => {
-              const isActive = leadTypeTab === tab.name;
-              const { Icon: TabIcon, bg, text } = getTabMeta(tab.name);
-              return (
-                <button
-                  key={tab.name}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    setPage(0);
-                    navigate(`/leads/${tabToParam[tab.name]}`);
-                  }}
-                  className={`flex-1 min-w-[138px] flex items-center gap-2.5 px-3.5 py-3 text-left border-b-[2.5px] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
-                    isActive
-                      ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10"
-                      : "border-transparent hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/40"
-                  }`}
-                >
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${bg} ${text}`}
+          <div className="flex items-stretch">
+            <div
+              ref={scrollContainerRef}
+              role="tablist"
+              aria-label="Lead status pipeline tabs"
+              className="flex-1 flex items-stretch overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
+            >
+              {tabsData.map((tab) => {
+                const isActive = leadTypeTab === tab.name;
+                const { Icon: TabIcon, bg, text } = getTabMeta(tab.name);
+                return (
+                  <button
+                    key={tab.name}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setPage(0);
+                      setOthersDropdownOpen(false);
+                      navigate(`/leads/${tabToParam[tab.name]}`);
+                    }}
+                    className={`flex-1 min-w-[138px] flex items-center gap-2.5 px-3.5 py-3 text-left border-b-[2.5px] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                      isActive
+                        ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10"
+                        : "border-transparent hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/40"
+                    }`}
                   >
-                    <TabIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
                     <div
-                      className={`text-[11px] truncate leading-tight ${
-                        isActive
-                          ? "font-semibold text-[#1D4ED8] dark:text-blue-400"
-                          : "font-medium text-[#64748B] dark:text-text-secondary"
-                      }`}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${bg} ${text}`}
                     >
-                      {tab.label}
+                      <TabIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     </div>
-                    <div
-                      className={`text-[14px] font-bold tabular-nums leading-tight mt-0.5 ${
-                        isActive
-                          ? "text-[#1D4ED8] dark:text-blue-300"
-                          : "text-[#111827] dark:text-text-primary"
-                      }`}
-                    >
-                      {formatCompactCount(tab.count)}
+                    <div className="min-w-0">
+                      <div
+                        className={`text-[11px] truncate leading-tight ${
+                          isActive
+                            ? "font-semibold text-[#1D4ED8] dark:text-blue-400"
+                            : "font-medium text-[#64748B] dark:text-text-secondary"
+                        }`}
+                      >
+                        {tab.label}
+                      </div>
+                      <div
+                        className={`text-[14px] font-bold tabular-nums leading-tight mt-0.5 ${
+                          isActive
+                            ? "text-[#1D4ED8] dark:text-blue-300"
+                            : "text-[#111827] dark:text-text-primary"
+                        }`}
+                      >
+                        {formatCompactCount(tab.count)}
+                      </div>
                     </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Others Dropdown Tab */}
+            <div className="relative shrink-0 border-l border-[#F1F5F9] dark:border-border-main/50 flex items-stretch" ref={othersDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setOthersDropdownOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={othersDropdownOpen}
+                className={`flex items-center gap-2 px-4 py-3 text-left border-b-[2.5px] whitespace-nowrap transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                  isOthersActive
+                    ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10"
+                    : "border-transparent hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/40"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div
+                    className={`text-[11px] truncate leading-tight ${
+                      isOthersActive
+                        ? "font-semibold text-[#1D4ED8] dark:text-blue-400"
+                        : "font-medium text-[#64748B] dark:text-text-secondary"
+                    }`}
+                  >
+                    {activeOtherTab ? `Others: ${activeOtherTab.label}` : "Others"}
                   </div>
-                </button>
-              );
-            })}
+                  <div
+                    className={`text-[14px] font-bold tabular-nums leading-tight mt-0.5 ${
+                      isOthersActive
+                        ? "text-[#1D4ED8] dark:text-blue-300"
+                        : "text-[#111827] dark:text-text-primary"
+                    }`}
+                  >
+                    {formatCompactCount(activeOtherTab ? activeOtherTab.count : othersTotalCount)}
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#64748B] transition-transform ${othersDropdownOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {othersDropdownOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-1.5 w-52 bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-xl shadow-xl py-1.5 z-50"
+                >
+                  {othersTabs.map((item) => {
+                    const selected = leadTypeTab === item.name;
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setPage(0);
+                          setOthersDropdownOpen(false);
+                          navigate(`/leads/${tabToParam[item.name]}`);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          selected
+                            ? "bg-blue-50 dark:bg-blue-500/10 text-[#1D4ED8] dark:text-blue-400"
+                            : "text-[#1E293B] dark:text-text-primary hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary/40"
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F1F5F9] dark:bg-bg-secondary text-[#475569] dark:text-text-secondary">
+                          {item.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -915,7 +1046,10 @@ export default function Leads() {
                     <option value="Follow Up">Follow Up</option>
                     <option value="Not Interested">Not Interested</option>
                     <option value="Not Attended">Not Attended</option>
+                    <option value="Not Responding">Not Responding</option>
                     <option value="Price Issue">Price Issue</option>
+                    <option value="Future Leads">Future Leads</option>
+                    <option value="DND">DND</option>
                     <option value="Converted">Converted</option>
                   </select>
                   <ChevronDown
@@ -1709,7 +1843,10 @@ export default function Leads() {
                     <option value="Follow Up">Follow Up</option>
                     <option value="Not Interested">Not Interested</option>
                     <option value="Not Attended">Not Attended</option>
+                    <option value="Not Responding">Not Responding</option>
                     <option value="Price Issue">Price Issue</option>
+                    <option value="Future Leads">Future Leads</option>
+                    <option value="DND">DND</option>
                     <option value="Converted">Converted</option>
                   </select>
                 </div>

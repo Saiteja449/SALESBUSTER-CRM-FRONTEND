@@ -12,6 +12,7 @@ dist
 dist-ssr
 .agents
 *.local
+.agents
 
 # Editor directories and files
 .vscode/*

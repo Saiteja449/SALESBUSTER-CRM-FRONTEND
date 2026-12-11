@@ -185,16 +185,41 @@ export default function LeadDetails() {
   const [selectedRecordingId, setSelectedRecordingId] = useState(null);
   const [isSubmittingUpdate, setIsSubmittingUpdate] = useState(false);
 
+  const isMatchingRecording = (rec, target) => {
+    if (!rec || !target) return false;
+    const recId = rec._id || rec.id;
+    const targetRecId = target.recordingId || target._id || target.id;
+    if (recId && targetRecId && String(recId) === String(targetRecId)) return true;
+
+    if (rec.callEventId && target.callEventId && String(rec.callEventId) === String(target.callEventId)) {
+      return true;
+    }
+
+    const targetUrl = target.recordingUrl || target.url;
+    if (
+      rec.url &&
+      targetUrl &&
+      (rec.url === targetUrl || rec.url.includes(targetUrl) || targetUrl.includes(rec.url))
+    ) {
+      return true;
+    }
+
+    const targetName = target.recordingName || target.name;
+    if (rec.name && targetName && rec.name === targetName) {
+      if (!rec.salespersonId || !target.salespersonId || String(rec.salespersonId) === String(target.salespersonId)) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
   const allLeadRecordings = useMemo(() => {
     const recs = Array.isArray(currentLead?.recordings) ? [...currentLead.recordings] : [];
     if (Array.isArray(currentLead?.callHistory)) {
       currentLead.callHistory.forEach((ch, idx) => {
         if (ch.recordingUrl || ch.recordingId) {
-          const exists = recs.some(
-            (r) =>
-              (ch.recordingId && String(r._id || r.id) === String(ch.recordingId)) ||
-              (ch.recordingUrl && r.url && (r.url === ch.recordingUrl || r.url.includes(ch.recordingUrl)))
-          );
+          const exists = recs.some((r) => isMatchingRecording(r, ch));
           if (!exists) {
             recs.push({
               _id: ch.recordingId || `ch-rec-${ch.calledAt || idx}`,
@@ -271,32 +296,47 @@ export default function LeadDetails() {
   const callTimeline = useMemo(() => {
     let history = Array.isArray(currentLead?.callHistory) ? [...currentLead.callHistory] : [];
 
+    const recordings = allLeadRecordings;
+
     // Fallback: if callHistory is empty but repCallCounts exist (e.g. earlier calls synced before callHistory array)
     if (history.length === 0 && Array.isArray(currentLead?.repCallCounts)) {
+      const usedRecKeys = new Set();
       currentLead.repCallCounts.forEach((rep) => {
         const count = rep.count || 0;
+        const repIdStr = rep.salespersonId ? String(rep.salespersonId) : null;
+        const repNameLower = (rep.salespersonName || "").trim().toLowerCase();
+        const matchingRecs = recordings.filter((r) => {
+          const rKey = String(r._id || r.id || r.url);
+          if (usedRecKeys.has(rKey)) return false;
+          if (repIdStr && r.salespersonId && String(r.salespersonId) === repIdStr) return true;
+          if (repNameLower && r.salespersonName && r.salespersonName.trim().toLowerCase() === repNameLower) return true;
+          return false;
+        });
+
         for (let i = 0; i < count; i++) {
+          const pairedRec = matchingRecs[i] || null;
+          if (pairedRec) {
+            usedRecKeys.add(String(pairedRec._id || pairedRec.id || pairedRec.url));
+          }
           history.push({
             salespersonId: rep.salespersonId,
             salespersonName: rep.salespersonName || "Sales Representative",
-            calledAt: i === 0 ? (rep.lastCalledAt || currentLead.lastCallAt || null) : null,
+            calledAt: pairedRec?.uploadedAt || (i === 0 ? (rep.lastCalledAt || currentLead.lastCallAt || null) : null),
             callType: "outgoing",
             status: "connected",
-            duration: 0,
+            duration: pairedRec?.duration || 0,
+            recordingId: pairedRec?._id || pairedRec?.id || null,
+            recordingUrl: pairedRec?.url || null,
+            recordingName: pairedRec?.name || null,
           });
         }
       });
     }
 
-    const recordings = allLeadRecordings;
     const enriched = history.map((item) => {
       let matchedRec = null;
-      if (item.recordingUrl || item.recordingId) {
-        matchedRec = recordings.find(
-          (r) =>
-            (item.recordingId && String(r._id || r.id) === String(item.recordingId)) ||
-            (item.recordingUrl && r.url && (r.url === item.recordingUrl || item.recordingUrl.includes(r.url) || r.url.includes(item.recordingUrl)))
-        );
+      if (item.recordingUrl || item.recordingId || item.recordingName) {
+        matchedRec = recordings.find((r) => isMatchingRecording(r, item));
       }
       if (!matchedRec && item.recordingUrl) {
         matchedRec = {
@@ -319,10 +359,7 @@ export default function LeadDetails() {
     // Also include any standalone recordings from allLeadRecordings that weren't in callHistory
     recordings.forEach((rec) => {
       const alreadyLinked = enriched.some(
-        (c) =>
-          c.recording &&
-          (String(c.recording._id || c.recording.id) === String(rec._id || rec.id) ||
-            c.recording.url === rec.url)
+        (c) => c.recording && isMatchingRecording(rec, c.recording)
       );
       if (!alreadyLinked) {
         enriched.push({
@@ -384,11 +421,32 @@ export default function LeadDetails() {
             <span>Not Attended</span>
           </span>
         );
+      case "not responding":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Not Responding</span>
+          </span>
+        );
       case "price issue":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/25">
             <DollarSign className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Price Issue</span>
+          </span>
+        );
+      case "future leads":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+            <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Future Leads</span>
+          </span>
+        );
+      case "dnd":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border border-zinc-500/30">
+            <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>DND</span>
           </span>
         );
       case "not interested":
@@ -1651,7 +1709,10 @@ export default function LeadDetails() {
                   <option value="Follow Up">Follow Up</option>
                   <option value="Not Interested">Not Interested</option>
                   <option value="Not Attended">Not Attended</option>
+                  <option value="Not Responding">Not Responding</option>
                   <option value="Price Issue">Price Issue</option>
+                  <option value="Future Leads">Future Leads</option>
+                  <option value="DND">DND</option>
                   <option value="Converted">Converted</option>
                 </select>
               </div>

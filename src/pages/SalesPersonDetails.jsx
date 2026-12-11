@@ -57,7 +57,11 @@ function getStatusBadgeStyle(statusName) {
     case "converted":
       return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-extrabold";
     case "not attended":
+    case "not responding":
       return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-bold";
+    case "future leads":
+      return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 font-bold";
+    case "dnd":
     case "price issue":
     case "not interested":
       return "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-bold";
@@ -126,7 +130,7 @@ export default function SalesPersonDetails() {
     };
   }, [repId]);
 
-  // Call analytics aggregates
+  // Call analytics aggregates (sum across any duplicate-date rows defensively)
   const todayStrDate = getLocalTodayDateString();
   const weeklyCallActivity = useMemo(() => {
     const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -135,31 +139,60 @@ export default function SalesPersonDetails() {
       const date = new Date(today);
       date.setDate(today.getDate() - 6 + index);
       const dateString = dateKey(date);
-      const dayAnalytics = analytics.find((entry) => entry.date === dateString);
+      const dayRows = analytics.filter((entry) => entry.date === dateString);
+      const dayAnalytics = dayRows.reduce(
+        (acc, curr) => ({
+          totalCalls: acc.totalCalls + (curr.totalCalls || 0),
+          talkTime: acc.talkTime + (curr.talkTime || 0),
+          incoming: acc.incoming + (curr.incoming || 0),
+          outgoing: acc.outgoing + (curr.outgoing || 0),
+          missed: acc.missed + (curr.missed || 0),
+          connected: acc.connected + (curr.connected || 0),
+          rejected: acc.rejected + (curr.rejected || 0),
+          notConnected: acc.notConnected + (curr.notConnected || 0),
+        }),
+        {
+          totalCalls: 0,
+          talkTime: 0,
+          incoming: 0,
+          outgoing: 0,
+          missed: 0,
+          connected: 0,
+          rejected: 0,
+          notConnected: 0,
+        },
+      );
       return {
         date: dateString,
         label: date.toLocaleDateString(undefined, { weekday: "short" }),
-        totalCalls: dayAnalytics?.totalCalls || 0,
-        talkTime: dayAnalytics?.talkTime || 0,
-        incoming: dayAnalytics?.incoming || 0,
-        outgoing: dayAnalytics?.outgoing || 0,
-        missed: dayAnalytics?.missed || 0,
-        connected: dayAnalytics?.connected || 0,
-        rejected: dayAnalytics?.rejected || 0,
-        notConnected: dayAnalytics?.notConnected || 0,
+        ...dayAnalytics,
       };
     });
   }, [analytics]);
-  const todayAnalytics = analytics.find((a) => a.date === todayStrDate) || {
-    totalCalls: 0,
-    talkTime: 0,
-    incoming: 0,
-    outgoing: 0,
-    missed: 0,
-    connected: 0,
-    rejected: 0,
-    notConnected: 0,
-  };
+  const todayAnalytics = analytics
+    .filter((a) => a.date === todayStrDate)
+    .reduce(
+      (acc, curr) => ({
+        totalCalls: acc.totalCalls + (curr.totalCalls || 0),
+        talkTime: acc.talkTime + (curr.talkTime || 0),
+        incoming: acc.incoming + (curr.incoming || 0),
+        outgoing: acc.outgoing + (curr.outgoing || 0),
+        missed: acc.missed + (curr.missed || 0),
+        connected: acc.connected + (curr.connected || 0),
+        rejected: acc.rejected + (curr.rejected || 0),
+        notConnected: acc.notConnected + (curr.notConnected || 0),
+      }),
+      {
+        totalCalls: 0,
+        talkTime: 0,
+        incoming: 0,
+        outgoing: 0,
+        missed: 0,
+        connected: 0,
+        rejected: 0,
+        notConnected: 0,
+      },
+    );
 
   const weeklyAnalytics = weeklyCallActivity.reduce(
     (acc, curr) => ({
@@ -227,10 +260,15 @@ export default function SalesPersonDetails() {
     [repLeads],
   );
 
+  const notRespondingLeads = useMemo(
+    () => repLeads.filter((l) => l.status?.toLowerCase() === "not responding"),
+    [repLeads],
+  );
+
   const lostLeads = useMemo(() => {
     return repLeads.filter((l) => {
       const s = l.status?.toLowerCase();
-      return s === "price issue" || s === "not interested";
+      return s === "price issue" || s === "not interested" || s === "future leads" || s === "dnd";
     });
   }, [repLeads]);
 
@@ -264,6 +302,8 @@ export default function SalesPersonDetails() {
         return convertedLeads;
       case "Not Attended":
         return notAttendedLeads;
+      case "Not Responding":
+        return notRespondingLeads;
       case "Lost / Dropped":
         return lostLeads;
       default:
@@ -276,6 +316,7 @@ export default function SalesPersonDetails() {
     upcomingFollowups,
     convertedLeads,
     notAttendedLeads,
+    notRespondingLeads,
     lostLeads,
     repLeads,
   ]);
@@ -546,6 +587,7 @@ export default function SalesPersonDetails() {
             { name: "Upcoming Followups", count: upcomingFollowups.length },
             { name: "Converted Leads", count: convertedLeads.length },
             { name: "Not Attended", count: notAttendedLeads.length },
+            { name: "Not Responding", count: notRespondingLeads.length },
             { name: "Lost / Dropped", count: lostLeads.length },
           ].map((tab) => {
             const isActive = activeTab === tab.name;

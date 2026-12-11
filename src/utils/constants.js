@@ -87,6 +87,8 @@ export const API_ENDPOINTS = {
     TODAY: `${API_BASE_URL}/analytics/today`,
     AI_LIMITS: `${API_BASE_URL}/analytics/ai-limits`,
     AI_LIMITS_REFRESH: `${API_BASE_URL}/analytics/ai-limits/refresh`,
+    DAILY_LEADS: (salesperson) =>
+      `${API_BASE_URL}/analytics/${encodeURIComponent(salesperson)}/daily-leads`,
   },
   ORGANIZATIONS: {
     MY_ORG: `${API_BASE_URL}/organizations/my-org`,
