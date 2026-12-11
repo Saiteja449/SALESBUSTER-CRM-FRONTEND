@@ -213,19 +213,16 @@ export default function Leads() {
       label: "Not Responding",
       count: tabCounts.NotResponding || 0,
     },
-    {
-      name: "Converted",
-      label: "Converted",
-      count: tabCounts.Converted || 0,
-    },
   ];
 
   const othersTabs = [
+    { name: "Converted", label: "Converted", count: tabCounts.Converted || 0 },
     { name: "PriceIssue", label: "Price Issue", count: tabCounts.PriceIssue || 0 },
     { name: "NotInterested", label: "Not Interested", count: tabCounts.NotInterested || 0 },
     { name: "FutureLeads", label: "Future Leads", count: tabCounts.FutureLeads || 0 },
     { name: "DND", label: "DND", count: tabCounts.DND || 0 },
   ];
+  const othersTotalCount = othersTabs.reduce((sum, t) => sum + (t.count || 0), 0);
   const activeOtherTab = othersTabs.find((t) => t.name === leadTypeTab);
   const isOthersActive = Boolean(activeOtherTab) || leadTypeTab === "Others" || leadTypeTab === "Lost";
 
@@ -768,7 +765,7 @@ export default function Leads() {
                   : "bg-brand-secondary/50 text-brand-primary/70"
               }`}
             >
-              {activeOtherTab ? activeOtherTab.count : tabCounts.Others || 0}
+              {activeOtherTab ? activeOtherTab.count : othersTotalCount}
             </span>
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform ${othersDropdownOpen ? "rotate-180" : ""}`}
