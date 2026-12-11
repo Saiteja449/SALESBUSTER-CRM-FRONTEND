@@ -40,6 +40,7 @@ const Instagram = ({ className = "w-4 h-4" }) => (
 );
 
 export default function InstagramAutomationModal({ isOpen, onClose, account }) {
+  const [activeTab, setActiveTab] = useState("rules");
   const [rules, setRules] = useState(() => {
     try {
       const cached = localStorage.getItem("salesbuster_instagram_rules");
@@ -51,6 +52,15 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
   const [loading, setLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isResubscribing, setIsResubscribing] = useState(false);
+  const [webhookStatus, setWebhookStatus] = useState(null);
+  const [selectedPageFields, setSelectedPageFields] = useState(
+    account?.subscribedFields?.length
+      ? account.subscribedFields
+      : ["feed", "messages", "messaging_postbacks", "conversations"]
+  );
+  const [pageData, setPageData] = useState(null);
+  const [loadingPageData, setLoadingPageData] = useState(false);
+  const [pageDataError, setPageDataError] = useState("");
 
   // New Rule Form
   const [formData, setFormData] = useState({
@@ -58,10 +68,10 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
     triggerType: "comment_to_dm",
     postScope: "all_posts",
     targetPostId: "",
-    keywordsInput: "price, details, demo",
-    publicRepliesInput: "Sent to your DM! 🚀\nCheck your messages! ✨\nDetails sent! 📥",
-    dmMessageTemplate: "Hey there! Thanks for your interest. Here are the details you requested:",
-    buttonTitle: "View Details",
+    keywordsInput: "pricing, support, info",
+    publicRepliesInput: "Thanks for reaching out! We have sent you the details in DM.",
+    dmMessageTemplate: "Hi! Thanks for your inquiry. Here is the information you requested:",
+    buttonTitle: "Learn More",
     buttonUrl: "https://salesbuster.ai",
   });
 
@@ -82,41 +92,62 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
     }
   }, []);
 
+  const fetchPagePosts = useCallback(async () => {
+    setLoadingPageData(true);
+    setPageDataError("");
+    try {
+      const token = getAuthToken();
+      const res = await axios.get(`${BACKEND_URL}/api/instagram/page-posts`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.data?.success) {
+        setPageData(res.data);
+      } else {
+        setPageDataError(res.data?.message || "Failed to load Page content.");
+      }
+    } catch (err) {
+      setPageDataError(err.response?.data?.message || err.message || "Failed to load Page content.");
+    } finally {
+      setLoadingPageData(false);
+    }
+  }, []);
+
   const handleResubscribeWebhooks = async () => {
     setIsResubscribing(true);
+    setWebhookStatus(null);
     try {
       const token = getAuthToken();
       const res = await axios.post(
         `${BACKEND_URL}/api/instagram/subscribe-webhooks`,
-        {},
+        { subscribedFields: selectedPageFields },
         { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
       if (res.data?.success) {
         const isIgOk = Boolean(res.data.igResult?.success);
         const isPageOk = Boolean(res.data.pageResult?.success);
-        const pageErr = res.data.pageResult?.error?.message || "";
-
-        if (isIgOk && isPageOk) {
-          alert("✅ Meta Webhooks Synced Successfully!\n\nBoth Instagram and Facebook Page are active and listening for comments and messages.");
-        } else if (isIgOk && pageErr.includes("pages_messaging")) {
-          alert(
-            "✅ Instagram Webhooks Synced Successfully!\n\n" +
-              "⚠️ Attention for Auto-DMs:\n" +
-              "Your current session is missing 'pages_messaging' permission.\n\n" +
-              "👉 Simply click 'Disconnect' and then 'Connect Instagram' to grant messaging permissions so Auto-DMs can be dispatched."
-          );
-        } else {
-          alert(
-            "Meta Webhook Subscription Status:\n\n" +
-              "• Instagram Account: " + (isIgOk ? "Subscribed ✅" : JSON.stringify(res.data.igResult)) + "\n" +
-              "• Facebook Page: " + (isPageOk ? "Subscribed ✅" : JSON.stringify(res.data.pageResult))
-          );
-        }
+        setWebhookStatus({
+          ok: isIgOk || isPageOk,
+          pageOk: isPageOk,
+          igOk: isIgOk,
+          pageName: res.data.facebookPageName || account?.facebookPageName || "",
+          pageId: res.data.facebookPageId || account?.facebookPageId || "",
+          subscribedFields: res.data.subscribedFields || selectedPageFields,
+          message:
+            isPageOk && isIgOk
+              ? "Page & Instagram webhooks subscribed successfully."
+              : "Webhook subscription updated. Check individual channel statuses below.",
+        });
       } else {
-        alert("Subscription failed: " + (res.data?.message || "Unknown error"));
+        setWebhookStatus({
+          ok: false,
+          message: res.data?.message || "Subscription failed.",
+        });
       }
     } catch (err) {
-      alert("Error syncing webhooks: " + (err.response?.data?.message || err.message));
+      setWebhookStatus({
+        ok: false,
+        message: err.response?.data?.message || err.message,
+      });
     } finally {
       setIsResubscribing(false);
     }
@@ -125,8 +156,9 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
   useEffect(() => {
     if (isOpen) {
       fetchRules();
+      fetchPagePosts();
     }
-  }, [isOpen, fetchRules]);
+  }, [isOpen, fetchRules, fetchPagePosts]);
 
   const handleCreateRule = async (e) => {
     e.preventDefault();
@@ -209,16 +241,24 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
               <Instagram className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-slate-100 flex items-center gap-2">
-                Instagram Auto DM & Lead Rules
+              <h3 className="text-base font-semibold text-slate-100 flex items-center gap-2 flex-wrap">
+                Facebook Page & Instagram Settings
                 {account?.username && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-normal">
                     @{account.username}
                   </span>
                 )}
+                {(account?.facebookPageName || pageData?.page?.name) && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-normal">
+                    Page: {account?.facebookPageName || pageData?.page?.name}
+                    {(account?.facebookPageId || pageData?.page?.id)
+                      ? ` (${account?.facebookPageId || pageData?.page?.id})`
+                      : ""}
+                  </span>
+                )}
               </h3>
               <p className="text-xs text-slate-400">
-                Automate Reel comment-to-DM triggers and capture phone leads automatically.
+                Manage Page webhook subscriptions, view Page posts & engagement, and configure customer inquiry responses.
               </p>
             </div>
           </div>
@@ -230,9 +270,208 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
           </button>
         </div>
 
+        {/* Modal Tabs */}
+        <div className="flex items-center gap-2 pt-3 border-b border-slate-800 shrink-0">
+          {[
+            { id: "rules", label: `Inquiry Rules (${rules.length})` },
+            { id: "page_content", label: "Page Content & Engagement" },
+            { id: "webhooks", label: "Page & Webhooks" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
+                activeTab === tab.id
+                  ? "border-blue-500 text-blue-400"
+                  : "border-transparent text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         {/* Content */}
         <div className="py-4 space-y-4 overflow-y-auto flex-1">
-          {!isCreating && (
+          {activeTab === "page_content" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between bg-slate-800/60 border border-slate-700 rounded-xl p-3">
+                <div>
+                  <div className="text-xs font-semibold text-slate-100">
+                    Connected Page: {pageData?.page?.name || account?.facebookPageName || "Facebook Page"}
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Page ID: {pageData?.page?.id || account?.facebookPageId || "N/A"}
+                    {pageData?.page?.followersCount != null && ` • Followers: ${pageData.page.followersCount}`}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchPagePosts}
+                  disabled={loadingPageData}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingPageData ? "animate-spin" : ""}`} />
+                  Refresh Page Content
+                </button>
+              </div>
+
+              {pageDataError && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+                  {pageDataError}
+                </div>
+              )}
+
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  Facebook Page Posts & Engagement ({pageData?.pagePosts?.length || 0})
+                </h4>
+                {loadingPageData ? (
+                  <p className="text-xs text-slate-400">Loading Page posts...</p>
+                ) : (pageData?.pagePosts?.length || 0) === 0 ? (
+                  <p className="text-xs text-slate-500 bg-slate-800/30 p-3 rounded-xl border border-slate-800">
+                    No Facebook Page posts found for this Page.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {pageData.pagePosts.map((post) => (
+                      <div key={post.id} className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs text-slate-200 line-clamp-2">{post.message}</p>
+                          <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
+                            <span>Likes: <strong className="text-slate-200">{post.likesCount}</strong></span>
+                            <span>Comments: <strong className="text-slate-200">{post.commentsCount}</strong></span>
+                            <span>Shares: <strong className="text-slate-200">{post.sharesCount}</strong></span>
+                          </div>
+                        </div>
+                        {post.pictureUrl && (
+                          <img src={post.pictureUrl} alt="Page post" className="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-700" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  Linked Instagram Media ({pageData?.igMedia?.length || 0})
+                </h4>
+                {(pageData?.igMedia?.length || 0) === 0 ? (
+                  <p className="text-xs text-slate-500 bg-slate-800/30 p-3 rounded-xl border border-slate-800">
+                    No Instagram media found.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {pageData.igMedia.map((media) => (
+                      <div key={media.id} className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/70 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {media.mediaUrl && (
+                            <img src={media.mediaUrl} alt="IG media" className="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-700" />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs text-slate-200 truncate">{media.caption}</p>
+                            <p className="text-[11px] text-slate-400">
+                              Likes: {media.likesCount} • Comments: {media.commentsCount} • ID: {media.id}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormData((prev) => ({ ...prev, postScope: "specific_post", targetPostId: media.id }));
+                            setIsCreating(true);
+                            setActiveTab("rules");
+                          }}
+                          className="px-2.5 py-1 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 rounded-lg text-[11px] shrink-0 cursor-pointer"
+                        >
+                          Use in Rule
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "webhooks" && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-100">
+                    Page Webhook Subscription Settings
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Connected Page: <strong className="text-slate-200">{account?.facebookPageName || pageData?.page?.name || "Facebook Page"}</strong>{" "}
+                    (ID: <code className="text-blue-300">{account?.facebookPageId || pageData?.page?.id || "N/A"}</code>)
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-slate-300 block mb-2">
+                    Subscribed Page Event Fields
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {["feed", "messages", "messaging_postbacks", "conversations"].map((field) => {
+                      const checked = selectedPageFields.includes(field);
+                      return (
+                        <label
+                          key={field}
+                          className="flex items-center gap-2 p-2.5 rounded-lg bg-slate-900/70 border border-slate-700/80 text-xs text-slate-200 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              setSelectedPageFields((prev) =>
+                                e.target.checked ? [...prev, field] : prev.filter((f) => f !== field)
+                              );
+                            }}
+                            className="rounded border-slate-600"
+                          />
+                          <span>{field}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={handleResubscribeWebhooks}
+                    disabled={isResubscribing}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isResubscribing ? "animate-spin" : ""}`} />
+                    {isResubscribing ? "Subscribing..." : "Subscribe / Update Page Webhooks"}
+                  </button>
+                </div>
+
+                {webhookStatus && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs ${
+                      webhookStatus.ok
+                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                        : "bg-red-500/10 border-red-500/30 text-red-300"
+                    }`}
+                  >
+                    <div className="font-semibold">{webhookStatus.message}</div>
+                    {webhookStatus.pageId && (
+                      <div className="mt-1 text-[11px] opacity-90">
+                        Page: {webhookStatus.pageName} ({webhookStatus.pageId}) • Fields:{" "}
+                        {(webhookStatus.subscribedFields || []).join(", ")}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "rules" && !isCreating && (
             <div className="flex justify-between items-center">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Active Rules ({rules.length})
@@ -258,7 +497,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
             </div>
           )}
 
-          {isCreating ? (
+          {activeTab === "rules" && (isCreating ? (
             <form onSubmit={handleCreateRule} className="space-y-4 bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
               <div className="flex justify-between items-center pb-2 border-b border-slate-700">
                 <span className="text-sm font-semibold text-slate-200">Create Automation Rule</span>
@@ -298,11 +537,11 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
 
                 <div>
                   <label className="text-xs font-medium text-slate-300 block mb-1">
-                    Trigger Keywords <span className="text-[10px] text-slate-400 font-normal">(or * for all comments)</span>
+                    Customer Inquiry Keywords <span className="text-[10px] text-slate-400 font-normal">(comma-separated)</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="price, details, demo (or blank for all)"
+                    placeholder="pricing, support, info"
                     value={formData.keywordsInput}
                     onChange={(e) => setFormData({ ...formData, keywordsInput: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
@@ -481,7 +720,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                 </div>
               ))}
             </div>
-          )}
+          ))}
         </div>
 
         {/* Footer */}

@@ -304,10 +304,19 @@ export default function InstagramConnectButton({
           <button
             onClick={() => setIsRulesModalOpen(true)}
             className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-500/10 to-blue-500/10 hover:from-blue-500/20 hover:to-blue-500/20 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
-            title="Configure Instagram Auto DM & Comment Rules"
+            title={
+              account.facebookPageName
+                ? `Connected Page: ${account.facebookPageName} (${account.facebookPageId || ""})`
+                : "Configure Page Webhooks, Content & Inquiry Rules"
+            }
           >
             <Instagram className="w-3.5 h-3.5 text-blue-400" />
             <span>@{account.username}</span>
+            {account.facebookPageName && (
+              <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25">
+                Page: {account.facebookPageName}
+              </span>
+            )}
             <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
           </button>
 

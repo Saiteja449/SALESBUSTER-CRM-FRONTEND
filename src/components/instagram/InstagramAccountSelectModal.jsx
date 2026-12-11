@@ -43,10 +43,10 @@ export default function InstagramAccountSelectModal({
             </div>
             <div>
               <h3 className="font-bold text-sm text-text-primary">
-                Select Instagram Account
+                Select Facebook Page & Instagram Account
               </h3>
               <p className="text-[11px] text-text-secondary">
-                Multiple Instagram accounts detected on your Meta profile
+                Choose the Facebook Page and linked Instagram account to connect
               </p>
             </div>
           </div>
@@ -64,7 +64,7 @@ export default function InstagramAccountSelectModal({
         {/* Account List */}
         <div className="p-5 space-y-2.5 max-h-[380px] overflow-y-auto">
           <p className="text-xs text-text-secondary mb-2">
-            Choose which Instagram Professional account you want to connect to SalesBuster:
+            Confirm the Facebook Page and linked Instagram Professional account you want to connect to SalesBuster:
           </p>
 
           {accounts.map((acc) => (
@@ -89,8 +89,8 @@ export default function InstagramAccountSelectModal({
                     @{acc.username}
                   </h4>
                   <p className="text-[11px] text-text-secondary truncate">
-                    {acc.name && acc.name !== acc.username ? acc.name : ""}
-                    {acc.pageName ? ` • Page: ${acc.pageName}` : ""}
+                    {acc.pageName ? `Page: ${acc.pageName}` : ""}
+                    {acc.pageId ? ` (ID: ${acc.pageId})` : ""}
                   </p>
                 </div>
               </div>

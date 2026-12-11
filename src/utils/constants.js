@@ -53,6 +53,8 @@ export const API_ENDPOINTS = {
     MARK_READ: (contactId) =>
       `${API_BASE_URL}/instagram/conversation/${contactId}/read`,
     SEND_MESSAGE: `${API_BASE_URL}/instagram/message/send`,
+    REPLY_COMMENT: `${API_BASE_URL}/instagram/comment/reply`,
+    PAGE_POSTS: `${API_BASE_URL}/instagram/page-posts`,
   },
   WHATSAPP_CLOUD: {
     STATUS: `${API_BASE_URL}/whatsapp/cloud/status`,

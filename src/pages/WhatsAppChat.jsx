@@ -659,9 +659,20 @@ export default function WhatsAppChat() {
 
   const fetchSessionStatus = async () => {
     try {
-      const res = await axios.get(API_ENDPOINTS.WHATSAPP.STATUS);
-      if (res.data && res.data.sessions) {
-        const nextSessions = Array.isArray(res.data.sessions) ? res.data.sessions : [];
+      const [res, igStatusRes] = await Promise.allSettled([
+        axios.get(API_ENDPOINTS.WHATSAPP.STATUS),
+        axios.get(API_ENDPOINTS.INSTAGRAM.STATUS),
+      ]);
+
+      if (igStatusRes.status === "fulfilled" && igStatusRes.value.data?.success) {
+        setIsInstagramConnected(Boolean(igStatusRes.value.data.isConnected));
+        setInstagramAccount(igStatusRes.value.data.account || null);
+      }
+
+      if (res.status !== "fulfilled") throw res.reason;
+      const waData = res.value.data;
+      if (waData && waData.sessions) {
+        const nextSessions = Array.isArray(waData.sessions) ? waData.sessions : [];
         setSessions(nextSessions);
         if (isSalesRep) {
           const repSession = nextSessions.find((session) => session.isRepSession);
@@ -677,11 +688,11 @@ export default function WhatsAppChat() {
             setRepSessionError("");
           }
         }
-        if (res.data.whatsappLineLimit) {
-          setWhatsappLineLimit(res.data.whatsappLineLimit);
+        if (waData.whatsappLineLimit) {
+          setWhatsappLineLimit(waData.whatsappLineLimit);
         }
       } else {
-        const nextSessions = Array.isArray(res.data) ? res.data : [];
+        const nextSessions = Array.isArray(waData) ? waData : [];
         setSessions(nextSessions);
         if (isSalesRep) {
           const repSession = nextSessions.find((session) => session.isRepSession);
@@ -1573,6 +1584,31 @@ export default function WhatsAppChat() {
 
   // Channel Connection status helpers (Strictly 1 line per manager/rep)
   const [isInstagramConnected, setIsInstagramConnected] = useState(false);
+  const [instagramAccount, setInstagramAccount] = useState(null);
+  const [replyingCommentId, setReplyingCommentId] = useState(null);
+  const [commentReplyText, setCommentReplyText] = useState("");
+  const [sendingCommentReply, setSendingCommentReply] = useState(false);
+
+  const handleSendPublicCommentReply = async (commentId) => {
+    if (!commentReplyText.trim() || sendingCommentReply) return;
+    setSendingCommentReply(true);
+    try {
+      const contactId = selectedConv?.instagramContactId || selectedConv?.id || selectedConv?._id;
+      const leadId = selectedConv?.leadId?._id || selectedConv?.leadId?.id;
+      await axios.post(API_ENDPOINTS.INSTAGRAM.REPLY_COMMENT, {
+        commentId,
+        text: commentReplyText.trim(),
+        contactId,
+        leadId,
+      });
+      setCommentReplyText("");
+      setReplyingCommentId(null);
+    } catch (err) {
+      setSendError(err.response?.data?.message || "Failed to reply to comment.");
+    } finally {
+      setSendingCommentReply(false);
+    }
+  };
   const isWhatsAppChannelActive =
     primarySession.status === "connected" || primarySession.status === "syncing";
   const selectedChannelDisconnected =
@@ -1612,7 +1648,12 @@ export default function WhatsAppChat() {
             }`}
           >
             <InstagramBadgeIcon className="w-4 h-4 shrink-0 rounded" />
-            <span>Instagram {isInstagramConnected ? "Connected" : "Offline"}</span>
+            <span>
+              Instagram {isInstagramConnected ? "Connected" : "Offline"}
+              {isInstagramConnected && instagramAccount?.facebookPageName
+                ? ` • Page: ${instagramAccount.facebookPageName}`
+                : ""}
+            </span>
           </span>
 
           <button
@@ -2121,6 +2162,18 @@ export default function WhatsAppChat() {
                           <span>WhatsApp</span>
                         </span>
                       )}
+                      {(selectedConv.channel === "instagram_comment" ||
+                        selectedConv.subChannel === "comment" ||
+                        selectedConv.channel === "instagram" ||
+                        selectedConv.channel === "instagram_dm") &&
+                        (instagramAccount?.facebookPageName || instagramAccount?.facebookPageId) && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
+                            <span>
+                              Page: {instagramAccount.facebookPageName || "Facebook Page"}
+                              {instagramAccount.facebookPageId ? ` (${instagramAccount.facebookPageId})` : ""}
+                            </span>
+                          </span>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-1.5 text-[11.5px] text-[#64748B] dark:text-text-secondary">
@@ -2475,6 +2528,55 @@ export default function WhatsAppChat() {
                                   <span>Sent from WhatsApp Business App</span>
                                 </div>
                               )}
+
+                              {/* Manual Public Comment Reply Action for Instagram Comments */}
+                              {isIncoming &&
+                                (selectedConv?.channel === "instagram_comment" ||
+                                  selectedConv?.subChannel === "comment") &&
+                                msg.messageId && (
+                                  <div className="mt-1.5 pt-1.5 border-t border-black/10 dark:border-white/10">
+                                    {replyingCommentId === msg.messageId ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <input
+                                          type="text"
+                                          value={commentReplyText}
+                                          onChange={(e) => setCommentReplyText(e.target.value)}
+                                          placeholder="Write public comment reply..."
+                                          className="flex-1 text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 focus:outline-none"
+                                        />
+                                        <button
+                                          type="button"
+                                          disabled={sendingCommentReply || !commentReplyText.trim()}
+                                          onClick={() => handleSendPublicCommentReply(msg.messageId)}
+                                          className="px-2 py-1 text-[10px] font-semibold rounded bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-50 cursor-pointer"
+                                        >
+                                          {sendingCommentReply ? "Sending..." : "Post Reply"}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setReplyingCommentId(null);
+                                            setCommentReplyText("");
+                                          }}
+                                          className="px-1.5 py-1 text-[10px] text-slate-500 hover:text-slate-700 cursor-pointer"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setReplyingCommentId(msg.messageId);
+                                          setCommentReplyText("");
+                                        }}
+                                        className="text-[10.5px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                      >
+                                        Reply to Comment
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                               {msg.source === "cloud_api" && (
                                 <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                                   Sent from CRM
