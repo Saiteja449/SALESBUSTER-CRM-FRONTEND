@@ -345,6 +345,7 @@ Example:
   - Follow Up: Showed interest, needs nurturing
   - Not Interested: Explicitly declined
   - Not Attended: Did not attend scheduled meeting/call
+  - Not Responding: Lead is not responding to outreach
   - Price Issue: Interested but budget concerns
   - Converted: Booked/purchased/signed up
 

@@ -60,6 +60,7 @@ function getStatusBadgeStyle(statusName) {
     case "converted":
       return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-extrabold";
     case "not attended":
+    case "not responding":
       return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-bold";
     case "price issue":
     case "not interested":
@@ -222,6 +223,11 @@ export default function SalesPersonDetails() {
     [repLeads],
   );
 
+  const notRespondingLeads = useMemo(
+    () => repLeads.filter((l) => l.status?.toLowerCase() === "not responding"),
+    [repLeads],
+  );
+
   const lostLeads = useMemo(() => {
     return repLeads.filter((l) => {
       const s = l.status?.toLowerCase();
@@ -248,6 +254,8 @@ export default function SalesPersonDetails() {
         return convertedLeads;
       case "Not Attended":
         return notAttendedLeads;
+      case "Not Responding":
+        return notRespondingLeads;
       case "Lost / Dropped":
         return lostLeads;
       default:
@@ -260,6 +268,7 @@ export default function SalesPersonDetails() {
     upcomingFollowups,
     convertedLeads,
     notAttendedLeads,
+    notRespondingLeads,
     lostLeads,
     repLeads,
   ]);
@@ -582,6 +591,7 @@ export default function SalesPersonDetails() {
             { name: "Upcoming Followups", count: upcomingFollowups.length },
             { name: "Converted Leads", count: convertedLeads.length },
             { name: "Not Attended", count: notAttendedLeads.length },
+            { name: "Not Responding", count: notRespondingLeads.length },
             { name: "Lost / Dropped", count: lostLeads.length },
           ].map((tab) => {
             const isActive = activeTab === tab.name;

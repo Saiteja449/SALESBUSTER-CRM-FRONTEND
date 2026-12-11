@@ -421,6 +421,13 @@ export default function LeadDetails() {
             <span>Not Attended</span>
           </span>
         );
+      case "not responding":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Not Responding</span>
+          </span>
+        );
       case "price issue":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/25">
@@ -1688,6 +1695,7 @@ export default function LeadDetails() {
                   <option value="Follow Up">Follow Up</option>
                   <option value="Not Interested">Not Interested</option>
                   <option value="Not Attended">Not Attended</option>
+                  <option value="Not Responding">Not Responding</option>
                   <option value="Price Issue">Price Issue</option>
                   <option value="Converted">Converted</option>
                 </select>

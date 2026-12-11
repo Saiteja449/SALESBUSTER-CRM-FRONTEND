@@ -31,6 +31,7 @@ const VALID_STATUSES = [
   "Converted",
   "Not Interested",
   "Not Attended",
+  "Not Responding",
   "Price Issue",
   "Missed Call",
 ];

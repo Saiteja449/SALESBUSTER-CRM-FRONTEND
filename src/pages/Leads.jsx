@@ -102,6 +102,7 @@ export default function Leads() {
     todayfollowups: "TodayFollowup",
     upcomingfollowups: "UpcomingFollowup",
     notattended: "NotAttended",
+    notresponding: "NotResponding",
     converted: "Converted",
     lost: "Lost",
     oldleads: "OldLeads",
@@ -113,6 +114,7 @@ export default function Leads() {
     TodayFollowup: "todayfollowups",
     UpcomingFollowup: "upcomingfollowups",
     NotAttended: "notattended",
+    NotResponding: "notresponding",
     Converted: "converted",
     Lost: "lost",
     OldLeads: "oldleads",
@@ -183,6 +185,11 @@ export default function Leads() {
       name: "NotAttended",
       label: "Not Attended",
       count: tabCounts.NotAttended || 0,
+    },
+    {
+      name: "NotResponding",
+      label: "Not Responding",
+      count: tabCounts.NotResponding || 0,
     },
     {
       name: "Converted",
@@ -460,6 +467,13 @@ export default function Leads() {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Not Attended</span>
+          </span>
+        );
+      case "not responding":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Not Responding</span>
           </span>
         );
       case "price issue":
@@ -807,6 +821,7 @@ export default function Leads() {
               <option value="Follow Up">Follow Up</option>
               <option value="Not Interested">Not Interested</option>
               <option value="Not Attended">Not Attended</option>
+              <option value="Not Responding">Not Responding</option>
               <option value="Price Issue">Price Issue</option>
               <option value="Converted">Converted</option>
             </select>
@@ -1730,6 +1745,7 @@ export default function Leads() {
                     <option value="Follow Up">Follow Up</option>
                     <option value="Not Interested">Not Interested</option>
                     <option value="Not Attended">Not Attended</option>
+                    <option value="Not Responding">Not Responding</option>
                     <option value="Price Issue">Price Issue</option>
                     <option value="Converted">Converted</option>
                   </select>
