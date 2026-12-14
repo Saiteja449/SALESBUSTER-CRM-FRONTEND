@@ -27,7 +27,7 @@ export default function WhatsAppConnectionGate({
       ]);
 
       let connected = false;
-      if (waRes.status === "fulfilled" && waRes.value.data?.success) {
+      if (waRes.status === "fulfilled" && waRes.value.data?.success !== false) {
         const sessions = Array.isArray(waRes.value.data.sessions)
           ? waRes.value.data.sessions
           : [];

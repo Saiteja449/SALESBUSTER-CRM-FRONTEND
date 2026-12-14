@@ -130,7 +130,9 @@ function TargetIntelligenceRoute({ children }) {
 }
 
 function MarketingRoiRoute({ children }) {
-  const { hasMarketingRoiAddon } = useAuth();
+  const { hasMarketingRoiAddon, isSalesPerson } = useAuth();
+
+  if (isSalesPerson) return <Navigate to="/dashboard" replace />;
 
   if (!hasMarketingRoiAddon) {
     return <AddonUpgradePrompt addon="marketingRoi" />;
@@ -290,7 +292,7 @@ export default function App() {
               }
             />
             <Route path="/payment/status" element={<PaymentStatus />} />
-            <Route path="/events" element={<EventDashboard />} />
+            <Route path="/events" element={<ManagerRoute><EventDashboard /></ManagerRoute>} />
 
             <Route
               path="/leads"
@@ -382,7 +384,7 @@ export default function App() {
             <Route path="/salesperson/:id" element={<SalesPersonDetails />} />
             <Route
               path="/salesperson/:id/reports"
-              element={<SalesPersonReports />}
+              element={<ManagerRoute><SalesPersonReports /></ManagerRoute>}
             />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/ai-followups" element={<AIFollowUps />} />
@@ -464,7 +466,7 @@ export default function App() {
                 </TargetIntelligenceRoute>
               }
             />
-            <Route path="/support" element={<SupportCenter />} />
+            <Route path="/support" element={<ManagerRoute><SupportCenter /></ManagerRoute>} />
             <Route path="/test-ai" element={<TestAI />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>

@@ -97,11 +97,11 @@ export default function Sidebar({
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
         },
-        {
+        ...(!isSalesPerson ? [{
           text: "Events & Networking",
           icon: <CalendarDays className="w-5 h-5 text-blue-500" />,
           path: "/events",
-        },
+        }] : []),
         ...(!isSalesPerson && isOrgOwner
           ? [
               {
@@ -131,14 +131,6 @@ export default function Sidebar({
                     setIsDailyReportsOpen((prev) => !prev);
                   }
                 },
-              },
-            ]
-          : isSalesPerson && (currentUser?.id || currentUser?._id)
-          ? [
-              {
-                text: "Daily Reports",
-                icon: <FileText className="w-5 h-5 text-indigo-500" />,
-                path: `/salesperson/${currentUser.id || currentUser._id}/reports`,
               },
             ]
           : []),
@@ -177,12 +169,12 @@ export default function Sidebar({
     {
       title: "Insights",
       items: [
-        {
+        ...(!isSalesPerson ? [{
           text: "Marketing ROI",
           icon: <TrendingUp className="w-5 h-5 text-blue-500" />,
           path: "/marketing-roi",
           isUpgradeTab: !hasMarketingRoiAddon,
-        },
+        }] : []),
         ...(isOrgOwner
           ? [
               {
@@ -222,13 +214,13 @@ export default function Sidebar({
     },
     {
       title: "Help",
-      items: [
+      items: !isSalesPerson ? [
         {
           text: "Support & Help",
           icon: <LifeBuoy className="w-5 h-5 text-blue-500" />,
           path: "/support",
         },
-      ],
+      ] : [],
     },
   ];
 

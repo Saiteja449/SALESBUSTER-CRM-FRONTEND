@@ -60,6 +60,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [allUsers, setAllUsers] = useState([]);
+  const [usersFetchStatus, setUsersFetchStatus] = useState("idle");
 
   const [currentUser, setCurrentUser] = useState(() => {
     const token = getStoredToken();
@@ -138,11 +139,18 @@ export function AuthProvider({ children }) {
   // Fetch users from backend (Managers & Admins only)
   const fetchUsers = useCallback(async () => {
     const token = getStoredToken();
-    if (!token || !isTokenValid(token)) return;
+    if (!token || !isTokenValid(token)) {
+      setUsersFetchStatus("error");
+      return;
+    }
 
     // Sales representatives do NOT manage users or seats - skip API call entirely
-    if (isSalesPerson && !isManager) return;
+    if (isSalesPerson && !isManager) {
+      setUsersFetchStatus("success");
+      return;
+    }
 
+    setUsersFetchStatus("loading");
     try {
       const response = await axios.get(API_ENDPOINTS.USERS.BASE, {
         headers: { Authorization: `Bearer ${token}` },
@@ -168,6 +176,7 @@ export function AuthProvider({ children }) {
       }));
 
       setAllUsers(formattedUsers);
+      setUsersFetchStatus("success");
 
       // Update seat statistics if returned
       if (response.data.seats && organization) {
@@ -186,8 +195,10 @@ export function AuthProvider({ children }) {
     } catch (error) {
       if (error.response?.status === 401) {
         logout();
+        setUsersFetchStatus("error");
         return;
       }
+      setUsersFetchStatus("error");
       console.error("Failed to fetch users:", error);
     }
   }, [isSalesPerson, isManager, logout, organization]);
@@ -658,6 +669,7 @@ export function AuthProvider({ children }) {
         currentUser,
         isAuthenticated,
         allUsers,
+        usersFetchStatus,
         organization,
         setOrganization,
         totalSeats,

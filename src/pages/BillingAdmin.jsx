@@ -301,7 +301,7 @@ export default function BillingAdmin() {
     </div>
   );
 
-  const planName = organization?.subscriptionPlan
+  const planName = organization?.isTrial ? "Free Trial" : organization?.subscriptionPlan
     ? String(organization.subscriptionPlan)
         .replace(/[_-]+/g, " ")
         .replace(/\b\w/g, (char) => char.toUpperCase())
@@ -321,8 +321,11 @@ export default function BillingAdmin() {
       ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
       : "bg-bg-secondary text-text-secondary";
   const seatPercent = Math.min(100, Math.round((usedSeats / Math.max(1, totalSeats)) * 100));
-  const renewalDate = organization?.subscriptionEndDate
-    ? new Date(organization.subscriptionEndDate).toLocaleDateString("en-IN", {
+  const planEndDate = organization?.isTrial
+    ? organization?.trialEndsAt || organization?.subscriptionEndDate
+    : organization?.subscriptionEndDate;
+  const renewalDate = planEndDate
+    ? new Date(planEndDate).toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -387,8 +390,10 @@ export default function BillingAdmin() {
                     ? "Contact support to restore account access."
                     : isSubscriptionExpired
                     ? "Your subscription has expired. Renew to keep using SalesBuster CRM without interruption."
-                    : organization?.subscriptionEndDate
-                    ? `Active subscription · Renews ${renewalDate}`
+                    : planEndDate
+                    ? organization?.isTrial
+                      ? `Free trial · Ends ${renewalDate}`
+                      : `Active subscription · Renews ${renewalDate}`
                     : "Manage your plan and seat allocation."}
                 </p>
               </div>
@@ -400,8 +405,8 @@ export default function BillingAdmin() {
                 <span>Validity</span>
               </div>
               <p className="mt-1 text-sm font-bold text-[#172033]">
-                {organization?.subscriptionEndDate
-                  ? `${isSubscriptionExpired ? "Expired on" : "Valid until"} ${renewalDate}`
+                {planEndDate
+                  ? `${isSubscriptionExpired ? "Expired on" : organization?.isTrial ? "Trial ends" : "Valid until"} ${renewalDate}`
                   : renewalDate}
               </p>
             </div>

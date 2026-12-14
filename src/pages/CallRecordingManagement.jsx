@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
   AlertCircle,
@@ -17,6 +17,8 @@ import { getAuthToken } from "../services/cashfreeCheckout.js";
 
 export default function CallRecordingManagement() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const pendingSelectUserId = location.state?.selectUserId;
   const [roster, setRoster] = useState(null);
   const [assigned, setAssigned] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +38,12 @@ export default function CallRecordingManagement() {
         ...(signal ? { signal } : {}),
       });
       setRoster(data);
-      setAssigned(data.assignedUserIds || []);
+      const currentAssigned = data.assignedUserIds || [];
+      if (pendingSelectUserId && data.users?.some((user) => user._id === pendingSelectUserId) && data.capacity > currentAssigned.length && !currentAssigned.includes(pendingSelectUserId)) {
+        setAssigned([...currentAssigned, pendingSelectUserId]);
+      } else {
+        setAssigned(currentAssigned);
+      }
     } catch (err) {
       if (!axios.isCancel(err)) {
         setError(
@@ -47,7 +54,7 @@ export default function CallRecordingManagement() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [pendingSelectUserId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -187,6 +194,11 @@ export default function CallRecordingManagement() {
           </button>
         </div>
       </div>
+
+      <section className="rounded-xl border border-blue-200 bg-blue-50/60 dark:bg-blue-500/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-text-secondary">Need AI SIM Calling seats or want to change your add-on? Open its selection directly.</p>
+        <button type="button" onClick={() => navigate("/billing/addons?addon=call_recording_analysis")} className="shrink-0 rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">Select AI SIM Calling add-on</button>
+      </section>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

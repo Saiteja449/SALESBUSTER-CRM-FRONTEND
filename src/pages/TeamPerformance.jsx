@@ -32,6 +32,7 @@ import {
   CalendarPlus,
   ChevronDown,
   ArrowUp,
+  Mic,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -120,6 +121,7 @@ export default function TeamPerformance() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newMobile, setNewMobile] = useState("");
+  const [setupCallRecording, setSetupCallRecording] = useState(false);
   const [createError, setCreateError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -288,7 +290,7 @@ export default function TeamPerformance() {
 
     try {
       setSubmitting(true);
-      await addSalesPerson(
+      const created = await addSalesPerson(
         newName.trim(),
         newEmail.trim(),
         `+91${digits}`
@@ -302,6 +304,10 @@ export default function TeamPerformance() {
       setNewName("");
       setNewEmail("");
       setNewMobile("");
+      if (setupCallRecording) {
+        navigate("/call-recordings", { state: { selectUserId: created?.data?._id } });
+      }
+      setSetupCallRecording(false);
     } catch (err) {
       setCreateError(err.message || "Failed to create representative.");
     } finally {
@@ -345,9 +351,12 @@ export default function TeamPerformance() {
     });
   };
 
-  const daysUntilExpiry = organization?.subscriptionEndDate
+  const planEndDate = organization?.isTrial
+    ? organization?.trialEndsAt || organization?.subscriptionEndDate
+    : organization?.subscriptionEndDate;
+  const daysUntilExpiry = planEndDate
     ? Math.ceil(
-        (new Date(organization.subscriptionEndDate) - new Date()) /
+        (new Date(planEndDate) - new Date()) /
           (1000 * 60 * 60 * 24)
       )
     : null;
@@ -380,9 +389,10 @@ export default function TeamPerformance() {
     Math.round((usedSeats / Math.max(1, totalSeats)) * 100)
   );
 
-  const currentPlanRaw = organization?.subscriptionPlan || "monthly";
+  const isFreeTrial = Boolean(organization?.isTrial);
+  const currentPlanRaw = isFreeTrial ? "free trial" : organization?.subscriptionPlan || "monthly";
   const currentPlanName =
-    currentPlanRaw.charAt(0).toUpperCase() + currentPlanRaw.slice(1);
+    isFreeTrial ? "Free Trial" : currentPlanRaw.charAt(0).toUpperCase() + currentPlanRaw.slice(1);
 
   return (
     <div className="min-h-full bg-bg-main">
@@ -396,11 +406,11 @@ export default function TeamPerformance() {
             <AlertTriangle className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
             <div className="flex-1">
               <h3 className="text-sm font-bold text-red-600 dark:text-red-400">
-                Subscription Expired
+                {isFreeTrial ? "Free Trial Expired" : "Subscription Expired"}
               </h3>
               <p className="text-xs text-red-600/90 dark:text-red-400/90 mt-1 leading-relaxed">
-                Your organization&apos;s {currentPlanRaw.toLowerCase()} plan expired on{" "}
-                <strong>{formatExpiry(organization?.subscriptionEndDate)}</strong>.
+                Your organization&apos;s {currentPlanRaw.toLowerCase()} ended on{" "}
+                <strong>{formatExpiry(planEndDate)}</strong>.
                 Adding new sales representatives and leads is currently locked.
                 Please contact your SalesBuster Administrator to renew your subscription.
               </p>
@@ -420,11 +430,11 @@ export default function TeamPerformance() {
               <Calendar className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400">
-                  Subscription Renews in {daysUntilExpiry} {daysUntilExpiry === 1 ? "day" : "days"}
+                  {isFreeTrial ? "Free Trial Ends" : "Subscription Renews"} in {daysUntilExpiry} {daysUntilExpiry === 1 ? "day" : "days"}
                 </h3>
                 <p className="text-xs text-amber-600/90 dark:text-amber-400/80 mt-0.5">
-                  Your {currentPlanRaw.toLowerCase()} plan will renew on{" "}
-                  <strong>{formatExpiry(organization?.subscriptionEndDate)}</strong>.
+                  Your {currentPlanRaw.toLowerCase()} {isFreeTrial ? "ends" : "plan will renew"} on{" "}
+                  <strong>{formatExpiry(planEndDate)}</strong>.
                 </p>
               </div>
             </div>
@@ -465,6 +475,11 @@ export default function TeamPerformance() {
             <span>Add sales representative</span>
           </button>
         </header>
+
+        <section className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-gradient-to-r from-blue-50 to-white dark:from-blue-500/10 dark:to-bg-card px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3"><span className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 flex items-center justify-center"><Mic className="w-5 h-5" /></span><div><h2 className="text-sm font-bold text-[#111827] dark:text-text-primary">AI SIM Calling</h2><p className="text-xs text-[#64748B] dark:text-text-secondary">Add call recording and AI analysis seats for your sales team.</p></div></div>
+          <button type="button" onClick={() => navigate("/billing/addons?addon=call_recording_analysis")} className="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer">Select add-on</button>
+        </section>
 
         {/* ── 6-Column Executive KPI Row ───────────────────────────────────── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
@@ -554,7 +569,7 @@ export default function TeamPerformance() {
                 Sales Representative Seat Allocation
               </h2>
               <p className="text-[11.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
-                {currentPlanName} Subscription • Valid till {formatExpiry(organization?.subscriptionEndDate)}
+                {currentPlanName}{isFreeTrial ? "" : " Subscription"} • Valid till {formatExpiry(planEndDate)}
               </p>
             </div>
           </div>
@@ -1016,6 +1031,11 @@ export default function TeamPerformance() {
                   />
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-500/10 p-3 cursor-pointer">
+                <input type="checkbox" checked={setupCallRecording} onChange={(event) => setSetupCallRecording(event.target.checked)} className="mt-0.5 h-4 w-4 accent-blue-600" />
+                <span><span className="block text-xs font-semibold text-text-primary">Set up AI SIM Calling for this rep</span><span className="block text-[11px] text-text-secondary mt-0.5">After adding them, open call recording seats to enable their access.</span></span>
+              </label>
 
               <div className="bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 p-3 rounded-xl text-xs flex items-start gap-2">
                 <span className="text-sm shrink-0 mt-0.5">🔐</span>

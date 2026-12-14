@@ -26,6 +26,7 @@ import {
   RefreshCw,
   RotateCcw,
   TrendingUp,
+  PhoneCall,
 } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import {
@@ -45,6 +46,7 @@ const ADDON_ICONS = {
   instagram_automation: FaInstagram,
   extra_app_connections: Sparkles,
   marketing_roi: TrendingUp,
+  call_recording_analysis: PhoneCall,
 };
 
 const formatCurrency = (amount) =>
@@ -73,6 +75,8 @@ export default function SubscriptionCheckoutFlow({
     organization,
     currentUser,
     allUsers = [],
+    usersFetchStatus,
+    fetchUsers,
     fetchOrganization,
   } = useAuth();
 
@@ -624,6 +628,11 @@ export default function SubscriptionCheckoutFlow({
     [catalogAddons]
   );
 
+  const planRecordingAddon = useMemo(
+    () => catalogAddons.find((addon) => addon.id === CALL_RECORDING_ADDON) || null,
+    [catalogAddons]
+  );
+
   // Include active entitlements in the renewal by default, while preserving
   // explicit choices when checkout is reopened from its saved draft.
   useEffect(() => {
@@ -662,10 +671,9 @@ export default function SubscriptionCheckoutFlow({
     gstRatePercent,
   });
 
-  const isSeatRosterLoading =
-    renewalEligibleSeatUsers.length === 0 &&
-    Number(organization?.usedSeats) > 0 &&
-    allUsers.length === 0;
+  const needsSeatRoster = Number(organization?.usedSeats) > 0;
+  const isSeatRosterLoading = needsSeatRoster && ["idle", "loading"].includes(usersFetchStatus) && allUsers.length === 0;
+  const isSeatRosterUnavailable = needsSeatRoster && usersFetchStatus === "error" && allUsers.length === 0;
   const needsRenewalSeatSelection =
     flowState.canConfigurePlanExtras &&
     !isSeatRosterLoading &&
@@ -675,6 +683,7 @@ export default function SubscriptionCheckoutFlow({
   );
   const renewalSeatSelectionValid =
     !isSeatRosterLoading &&
+    !isSeatRosterUnavailable &&
     (!needsRenewalSeatSelection ||
       selectedEligibleRenewalUserIds.length === planBundle.totalSeats);
   const renewalSeatUserIdsForOrder = needsRenewalSeatSelection
@@ -1297,76 +1306,126 @@ export default function SubscriptionCheckoutFlow({
                         </span>
                       </div>
 
-                      {planSelectableAddons.length === 0 ? (
+                      {planSelectableAddons.length === 0 && !planRecordingAddon ? (
                         <p className="py-6 text-center text-xs text-slate-500 border border-dashed border-[#E2E8F0] rounded-xl">
                           No optional add-ons are available for this plan.
                         </p>
                       ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {planSelectableAddons.map((addon) => {
-                            const isSelected = selectedPlanAddonIds.includes(addon.id);
-                            const IconComp = ADDON_ICONS[addon.id] || Sparkles;
-                            const termAddonPrice =
-                              Math.round(
-                                Number(addon.price || 0) *
-                                  activePlanMonths *
-                                  100
-                              ) / 100;
-                            return (
-                              <button
-                                key={addon.id}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() => {
-                                  setSelectedPlanAddonIdsTouched(true);
-                                  setSelectedPlanAddonIds((prev) =>
-                                    prev.includes(addon.id)
-                                      ? prev.filter((id) => id !== addon.id)
-                                      : [...prev, addon.id]
-                                  );
-                                }}
-                                className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
-                                  isSelected
-                                    ? "border-[#0B7D61] bg-[#F2FBF9] ring-2 ring-[#0F9D78]/15"
-                                    : "border-[#E2E8F0] bg-white hover:border-[#0B7D61]/40"
-                                }`}
-                              >
-                                <div className="flex items-start gap-3 min-w-0">
-                                  <div className="p-2 rounded-lg bg-[#ECFDF5] text-[#0F9D78] shrink-0">
-                                    <IconComp className="w-4 h-4" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-bold text-[#172033] truncate">
-                                      {addon.title}
-                                    </div>
-                                    <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
-                                      +{formatCurrency(termAddonPrice)} (₹
-                                      {Number(addon.price || 0).toLocaleString("en-IN")}/mo)
-                                    </div>
-                                    {addon.description && (
-                                      <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                                        {addon.description}
-                                      </p>
-                                    )}
-                                    {isAddonActive(addon.id) && (
-                                      <div className="mt-1.5 inline-block rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#0F9D78]">
-                                        Currently active · included
+                        <div className="space-y-3">
+                          {planSelectableAddons.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {planSelectableAddons.map((addon) => {
+                                const isSelected = selectedPlanAddonIds.includes(addon.id);
+                                const IconComp = ADDON_ICONS[addon.id] || Sparkles;
+                                const termAddonPrice =
+                                  Math.round(
+                                    Number(addon.price || 0) *
+                                      activePlanMonths *
+                                      100
+                                  ) / 100;
+                                return (
+                                  <button
+                                    key={addon.id}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => {
+                                      setSelectedPlanAddonIdsTouched(true);
+                                      setSelectedPlanAddonIds((prev) =>
+                                        prev.includes(addon.id)
+                                          ? prev.filter((id) => id !== addon.id)
+                                          : [...prev, addon.id]
+                                      );
+                                    }}
+                                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                                      isSelected
+                                        ? "border-[#0B7D61] bg-[#F2FBF9] ring-2 ring-[#0F9D78]/15"
+                                        : "border-[#E2E8F0] bg-white hover:border-[#0B7D61]/40"
+                                    }`}
+                                  >
+                                    <div className="flex items-start gap-3 min-w-0">
+                                      <div className="p-2 rounded-lg bg-[#ECFDF5] text-[#0F9D78] shrink-0">
+                                        <IconComp className="w-4 h-4" />
                                       </div>
-                                    )}
-                                  </div>
+                                      <div className="min-w-0">
+                                        <div className="text-xs font-bold text-[#172033] truncate">
+                                          {addon.title}
+                                        </div>
+                                        <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                          +{formatCurrency(termAddonPrice)} (₹
+                                          {Number(addon.price || 0).toLocaleString("en-IN")}/mo)
+                                        </div>
+                                        {addon.description && (
+                                          <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                                            {addon.description}
+                                          </p>
+                                        )}
+                                        {isAddonActive(addon.id) && (
+                                          <div className="mt-1.5 inline-block rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#0F9D78]">
+                                            Currently active · included
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                                        isSelected
+                                          ? "bg-[#0B7D61] border-[#0B7D61] text-white"
+                                          : "border-[#E2E8F0] bg-white"
+                                      }`}
+                                    >
+                                      {isSelected && <Check className="w-3 h-3" />}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {planRecordingAddon && (
+                            <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <div className="p-2 rounded-lg bg-blue-100 text-blue-700 shrink-0">
+                                  <PhoneCall className="w-4 h-4" />
                                 </div>
-                                <span
-                                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                                    isSelected
-                                      ? "bg-[#0B7D61] border-[#0B7D61] text-white"
-                                      : "border-[#E2E8F0] bg-white"
-                                  }`}
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-bold text-[#172033]">
+                                      {planRecordingAddon.title}
+                                    </span>
+                                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                                      Per-user seat add-on
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                    ₹{Number(planRecordingAddon.price || 0).toLocaleString("en-IN")}/user/mo
+                                  </div>
+                                  {planRecordingAddon.description && (
+                                    <p className="text-[11px] text-slate-600 mt-1">
+                                      {planRecordingAddon.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              {hasActivePlan && allowAddonTab && !lockedTab ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveTab("addons");
+                                    setSelectedAddonIds([CALL_RECORDING_ADDON]);
+                                    setErrorMessage("");
+                                  }}
+                                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
                                 >
-                                  {isSelected && <Check className="w-3 h-3" />}
+                                  <span>Configure Calling Seats</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              ) : (
+                                <span className="shrink-0 text-[11px] font-medium text-blue-800">
+                                  Assign seats in Add-ons after activating your plan.
                                 </span>
-                              </button>
-                            );
-                          })}
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -1466,6 +1525,13 @@ export default function SubscriptionCheckoutFlow({
                       {isSeatRosterLoading && (
                         <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-slate-600">
                           Loading your current sales representatives before confirming renewal seats…
+                        </div>
+                      )}
+
+                      {isSeatRosterUnavailable && (
+                        <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-xs text-amber-900 flex items-center justify-between gap-3">
+                          <span>We couldn’t load your current sales representatives. Please try again to continue renewal.</span>
+                          <button type="button" onClick={fetchUsers} className="shrink-0 font-bold underline cursor-pointer">Try again</button>
                         </div>
                       )}
 

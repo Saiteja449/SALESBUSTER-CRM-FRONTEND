@@ -364,26 +364,14 @@ export default function WhatsAppChat() {
   };
 
   const primarySessionId = orgId ? `org_${orgId}` : "device_1";
-  const currentUserId = currentUser?.id || currentUser?._id;
-  const ownRepSessionId = orgId
-    ? `org_${orgId}_user_${currentUserId}`
-    : `user_${currentUserId}`;
-
-  const primarySession = sessions.find(
-    (s) =>
-      (isSalesRep && (s.isRepSession || s.sessionId === ownRepSessionId)) ||
-      (!isSalesRep && (s.sessionId === primarySessionId || s.isPrimary)) ||
-      s.sessionId === primarySessionId ||
-      s.isPrimary
-  ) || {
-    sessionId: isSalesRep ? ownRepSessionId : primarySessionId,
+  const primarySession = sessions.find((session) => session.isPrimary) || sessions[0] || {
+    sessionId: primarySessionId,
     status: "disconnected",
-    qrCode: "",
     connectedPhone: "",
     connectedName: "",
-    label: isSalesRep ? "My WhatsApp Line" : "Company Line",
+    label: "Company WhatsApp",
     isPrimary: true,
-    isRepSession: isSalesRep,
+    isRepSession: false,
   };
 
   const formatPhoneNumber = (phone) => {
@@ -418,47 +406,8 @@ export default function WhatsAppChat() {
       if (data.organizationId && orgId && String(data.organizationId) !== String(orgId)) {
         return;
       }
-      if (isSalesRep && data.error === "phone_mismatch" && data.sessionId === ownRepSessionId) {
-        setRepSessionError(
-          data.errorMessage || "Phone number mismatch. Please scan using your registered WhatsApp number."
-        );
-      } else if (
-        isSalesRep &&
-        data.sessionId === ownRepSessionId &&
-        (data.status === "connected" || data.status === "qr" || data.status === "connecting")
-      ) {
-        setRepSessionError("");
-      }
-
-      setSessions((prev) => {
-        const existingIndex = prev.findIndex((s) => s.sessionId === data.sessionId);
-        if (existingIndex >= 0) {
-          const newSessions = [...prev];
-          newSessions[existingIndex] = {
-            ...newSessions[existingIndex],
-            ...data,
-            isRepSession:
-              newSessions[existingIndex].isRepSession ??
-              (isSalesRep && data.sessionId === ownRepSessionId),
-            isPrimary:
-              newSessions[existingIndex].isPrimary ??
-              (data.sessionId === primarySessionId ||
-                (isSalesRep && data.sessionId === ownRepSessionId)),
-          };
-          return newSessions;
-        } else {
-          return [
-            ...prev,
-            {
-              ...data,
-              isRepSession: isSalesRep && data.sessionId === ownRepSessionId,
-              isPrimary:
-                data.sessionId === primarySessionId ||
-                (isSalesRep && data.sessionId === ownRepSessionId),
-            },
-          ];
-        }
-      });
+      if (data.sessionId?.includes("_user_")) return;
+      setSessions((prev) => [{ ...prev.find((session) => session.isPrimary), ...data, isRepSession: false, isPrimary: true }]);
     });
 
     socket.on("conversation_updated", () => {
@@ -1582,7 +1531,7 @@ export default function WhatsAppChat() {
     }
   };
 
-  // Channel Connection status helpers (Strictly 1 line per manager/rep)
+  // Company channel connection status
   const [isInstagramConnected, setIsInstagramConnected] = useState(false);
   const [instagramAccount, setInstagramAccount] = useState(null);
   const [replyingCommentId, setReplyingCommentId] = useState(null);

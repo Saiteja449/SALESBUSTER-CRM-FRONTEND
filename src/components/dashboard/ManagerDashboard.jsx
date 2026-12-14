@@ -115,16 +115,15 @@ export default function ManagerDashboard({
   const newInquiriesCount =
     stats.newInquiriesCount ?? (stats.newLeadsList?.length || 0);
 
-  const planName =
-    organization?.planName || subscriptionSummary?.title || "Basic Plan";
-  const planPrice =
-    organization?.planPriceInr != null
+  const isFreeTrial = subscriptionSummary?.kind === "trial";
+  const planName = isFreeTrial
+    ? "Free Trial"
+    : organization?.planName || subscriptionSummary?.title || "Basic Plan";
+  const planPrice = isFreeTrial
+    ? "₹0 · Free trial"
+    : organization?.planPriceInr != null
       ? `₹${formatNumber(organization.planPriceInr)} / Month`
       : "₹5,995 / Month";
-  const planBadge =
-    subscriptionSummary?.kind === "trial"
-      ? subscriptionSummary.statusLabel || "Free Trial"
-      : "25% OFF (Yearly)";
 
   return (
     <div className="space-y-3.5">
@@ -191,10 +190,10 @@ export default function ManagerDashboard({
 
             <div className="my-2">
               <div className="text-[22px] font-bold text-[#111827] dark:text-text-primary tabular-nums leading-tight">
-                ₹{formatNumber(walletBalance ?? 4000)}
+                {walletBalance == null ? "—" : `₹${formatNumber(walletBalance)}`}
               </div>
               <div className="text-[11.5px] font-medium text-[#64748B] dark:text-text-secondary mt-0.5">
-                Valid till Dec 2026
+                {walletBalance == null ? "Balance unavailable" : "Available AI wallet balance"}
               </div>
             </div>
 
@@ -279,10 +278,20 @@ export default function ManagerDashboard({
               <div className="text-[14px] font-bold text-[#1E293B] dark:text-text-primary tabular-nums mt-0.5">
                 {planPrice}
               </div>
-              <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-emerald-500/15 text-[#0B7D61] dark:text-emerald-300 text-[10.5px] font-semibold">
-                <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                {planBadge}
-              </span>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${isFreeTrial
+                  ? "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                  : "bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300"
+                }`}>
+                  <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                  {isFreeTrial ? "Free Trial" : "Active"}
+                </span>
+                {isFreeTrial && subscriptionSummary.daysRemaining != null && (
+                  <span className="text-[10.5px] font-medium text-[#64748B] dark:text-text-secondary">
+                    {subscriptionSummary.daysRemaining} {subscriptionSummary.daysRemaining === 1 ? "day" : "days"} left
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-end justify-between gap-2">
