@@ -236,7 +236,9 @@ export default function SubscriptionCheckoutFlow({
   const [pricingError, setPricingError] = useState("");
 
   const [addonQuotes, setAddonQuotes] = useState({});
-  const [recordingUserIds, setRecordingUserIds] = useState([]);
+  const [recordingUserIds, setRecordingUserIds] = useState(() =>
+    Array.isArray(initialDraft?.recordingUserIds) ? initialDraft.recordingUserIds : []
+  );
   const [seatQuote, setSeatQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -398,6 +400,7 @@ export default function SubscriptionCheckoutFlow({
           planStep,
           selectedPlanId,
           selectedAddonIds,
+          recordingUserIds,
           selectedPlanAddonIds,
           selectedPlanAddonIdsTouched,
           additionalReps,
@@ -419,6 +422,7 @@ export default function SubscriptionCheckoutFlow({
     planStep,
     selectedPlanId,
     selectedAddonIds,
+    recordingUserIds,
     selectedPlanAddonIds,
     selectedPlanAddonIdsTouched,
     additionalReps,
@@ -2240,6 +2244,17 @@ export default function SubscriptionCheckoutFlow({
                   </span>
                   <span className="font-bold text-text-primary shrink-0">
                     {formatCurrency(effectiveAdditionalReps * planExtraRepCyclePrice)}
+                  </span>
+                </div>
+              )}
+
+              {activeTab === "addons" && selectedAddonIds.includes(CALL_RECORDING_ADDON) && (
+                <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-3 py-2.5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wide text-blue-700">AI SIM calling users</span>
+                  <span className="mt-1 block font-semibold text-text-primary">
+                    {recordingUserIds.length > 0
+                      ? `${recordingUserIds.length} selected for call recording and analysis`
+                      : "Select salespeople to continue"}
                   </span>
                 </div>
               )}

@@ -182,7 +182,18 @@ export default function CallRecordingSeats({
                   {user.name || user.email}
                 </label>
               ))}
-              <p className="text-sm text-[#64748B] dark:text-text-secondary">{selected.length} seats selected for checkout</p>
+              <div className="rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50/70 dark:bg-blue-500/10 px-3 py-2">
+                <p className="text-sm font-semibold text-[#1E3A8A] dark:text-blue-300">
+                  {selected.length} {selected.length === 1 ? "user" : "users"} selected for checkout
+                </p>
+                {selected.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 text-xs text-[#334155] dark:text-text-secondary">
+                    {roster.users.filter((user) => selected.includes(user._id)).map((user) => (
+                      <li key={user._id}>{user.name || user.email}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </fieldset>
           )}
         </>
