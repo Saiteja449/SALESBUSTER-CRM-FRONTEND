@@ -1247,14 +1247,6 @@ export default function CreateWhatsAppTemplate() {
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => navigate("/whatsapp/templates")}
-                className="flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 cursor-pointer"
-              >
-                View Templates
-              </button>
-
-              <button
-                type="button"
                 onClick={() =>
                   navigate(`/whatsapp/campaigns/create?templateId=${successData._id || successData.id}`)
                 }

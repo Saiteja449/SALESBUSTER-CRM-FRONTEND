@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import {
   TrendingUp,
   RefreshCw,
@@ -63,6 +64,8 @@ const getDateOffset = (days) => {
 };
 
 export default function MarketingROI() {
+  const navigate = useNavigate();
+  const [connectionState, setConnectionState] = useState("checking");
   // Filter States
   const [datePreset, setDatePreset] = useState("30days");
   const [fromDate, setFromDate] = useState(getDateOffset(-30));
@@ -98,6 +101,49 @@ export default function MarketingROI() {
 
   // Active Chart Metric Toggle ("spend" | "leads" | "converted" | "cpl" | "revenue")
   const [activeChartMetric, setActiveChartMetric] = useState("spend");
+
+  useEffect(() => {
+    let cancelled = false;
+    const checkChannelConnections = async () => {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("salesbuster_token") ||
+        localStorage.getItem("kranthi_token");
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const [whatsappResult, instagramResult] = await Promise.allSettled([
+        axios.get(API_ENDPOINTS.WHATSAPP.STATUS, { headers }),
+        axios.get(API_ENDPOINTS.INSTAGRAM.STATUS, { headers }),
+      ]);
+
+      if (cancelled) return;
+      const whatsappKnown = whatsappResult.status === "fulfilled";
+      const instagramKnown = instagramResult.status === "fulfilled";
+      const whatsappSessions = whatsappKnown
+        ? (Array.isArray(whatsappResult.value.data?.sessions)
+            ? whatsappResult.value.data.sessions
+            : Array.isArray(whatsappResult.value.data)
+              ? whatsappResult.value.data
+              : [])
+        : [];
+      const whatsappConnected = whatsappSessions.some((session) =>
+        ["connected", "syncing"].includes(String(session?.status || "").toLowerCase())
+      );
+      const instagramConnected = instagramKnown && Boolean(
+        instagramResult.value.data?.isConnected
+      );
+
+      if (whatsappConnected || instagramConnected) {
+        setConnectionState("connected");
+      } else if (whatsappKnown && instagramKnown) {
+        setConnectionState("missing");
+      } else {
+        setConnectionState("error");
+      }
+    };
+
+    checkChannelConnections();
+    return () => { cancelled = true; };
+  }, []);
 
   // 1. Fetch Dashboard Analytics Data
   const fetchDashboardData = useCallback(async () => {
@@ -163,10 +209,14 @@ export default function MarketingROI() {
 
   // Combined Initial Load
   const refreshAll = useCallback(async () => {
+    if (connectionState !== "connected") {
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     await Promise.all([fetchDashboardData(), fetchTableRecords()]);
     setIsLoading(false);
-  }, [fetchDashboardData, fetchTableRecords]);
+  }, [connectionState, fetchDashboardData, fetchTableRecords]);
 
   useEffect(() => {
     refreshAll();
@@ -361,6 +411,41 @@ export default function MarketingROI() {
   const deltas = dashboardData.deltas || {};
   const timeline = dashboardData.timeline || [];
   const platforms = dashboardData.platforms || [];
+
+  if (connectionState !== "connected") {
+    const checking = connectionState === "checking";
+    const statusUnavailable = connectionState === "error";
+    return (
+      <div className="min-h-full bg-bg-main p-4 sm:p-6">
+        <div className="mx-auto flex min-h-[55vh] max-w-2xl items-center justify-center">
+          <section className="w-full rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-9">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+              {checking ? <RefreshCw className="h-5 w-5 animate-spin" /> : <AlertCircle className="h-5 w-5" />}
+            </div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+              {checking ? "Checking channel connections" : statusUnavailable ? "Couldn’t verify connections" : "Connect a channel to continue"}
+            </h1>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {checking
+                ? "Please wait while we check your organization’s connected channels."
+                : statusUnavailable
+                  ? "We couldn’t check your organization’s channel status. Try again, or open Channels to review the connection."
+                  : "Marketing ROI & Attribution requires at least one connected channel. Connect WhatsApp or Instagram for your organization to access the dashboard."}
+            </p>
+            {!checking && (
+              <button
+                type="button"
+                onClick={() => navigate("/channels")}
+                className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Go to Channels
+              </button>
+            )}
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-full bg-bg-main">

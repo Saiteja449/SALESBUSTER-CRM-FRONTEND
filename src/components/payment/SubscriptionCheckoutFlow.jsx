@@ -1696,7 +1696,7 @@ export default function SubscriptionCheckoutFlow({
 
                 return (
                 <div className="space-y-4">
-                  {hasActivePlan && (
+                  {hasActivePlan && selectedAddonIds.includes(CALL_RECORDING_ADDON) && (
                     <CallRecordingSeats
                       headers={{ Authorization: `Bearer ${getAuthToken()}` }}
                       purchase={selectedAddonIds.includes(CALL_RECORDING_ADDON)}
