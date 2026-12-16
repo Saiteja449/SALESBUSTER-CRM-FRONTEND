@@ -28,7 +28,9 @@ import {
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { ADDON_KEY_TO_ID, isOrgAddonActive } from "../utils/addons.js";
+import { useLiveOrganization } from "../hooks/useLiveOrganization.js";
+import LiveOrganizationStatus from "../components/LiveOrganizationStatus.jsx";
+import { ADDON_KEY_TO_ID, getOrgAddonExpiry, isOrgAddonActive } from "../utils/addons.js";
 import { FaInstagram } from "react-icons/fa";
 
 const SUPPORTED_ADDONS = [
@@ -50,6 +52,7 @@ const ADDON_TONE = {
 };
 
 export default function BillingAdmin() {
+  const liveOrganization = useLiveOrganization();
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -335,6 +338,7 @@ export default function BillingAdmin() {
     SUPPORTED_ADDONS.some((addon) => ADDON_KEY_TO_ID[addon.key] === catalogItem.id)
   );
 
+  if (liveOrganization.status !== "ready") return <LiveOrganizationStatus {...liveOrganization} />;
   return (
     <div className="min-h-full w-full min-w-0 bg-bg-main animate-fadeIn">
       <div className="p-4 sm:p-5 space-y-3.5 max-w-[1280px] mx-auto">
@@ -501,6 +505,7 @@ export default function BillingAdmin() {
                 );
                 if (!addon) return null;
                 const active = isOrgAddonActive(organization, addon.key);
+                const { expiresAt } = getOrgAddonExpiry(organization, addon.key);
                 const Icon = addon.icon;
                 return (
                   <article
@@ -526,6 +531,12 @@ export default function BillingAdmin() {
                         >
                           {active ? "Active" : "Inactive"}
                         </span>
+                        {expiresAt && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 border border-slate-200">
+                            {expiresAt > new Date() ? "Expires " : "Expired "}
+                            {expiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-600">
                         {catalogItem.description}

@@ -757,7 +757,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                       >
                         <option value="Unassigned">Unassigned (Round-Robin Auto Assign)</option>
-                        {(allUsers || []).map((u) => (
+                        {(allUsers || []).filter((u) => !u.seatAccessPaused && u.status !== "inactive").map((u) => (
                           <option key={u.id || u._id} value={u.id || u._id}>
                             {u.name} ({u.role})
                           </option>

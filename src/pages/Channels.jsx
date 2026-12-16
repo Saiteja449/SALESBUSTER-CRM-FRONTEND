@@ -66,6 +66,8 @@ function StatusBadge({ state }) {
           Connecting
         </span>
       );
+    case "paused":
+      return <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Paused · Add-on required</span>;
     case "needs_attention":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEE2E2] text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300">
@@ -155,7 +157,16 @@ export default function Channels() {
   const waNeedsAttention =
     waSession?.status === "error" || waSession?.status === "needs_attention";
 
-  const waState = isWaConnected
+  const schedule = organization?.channelAccessSchedule;
+  const scheduledChannel = schedule?.effectiveAt && new Date(schedule.effectiveAt) <= new Date()
+    ? schedule.allowedChannel : schedule?.previousChannel;
+  const scheduledConnected = scheduledChannel === "whatsapp" ? isWaConnected :
+    scheduledChannel === "instagram" ? isIgConnected : false;
+  const allowedChannel = hasExtraAppConnectionsAddon ? null : scheduledConnected ? scheduledChannel :
+    isWaConnected && isIgConnected ? "whatsapp" : null;
+  const waPaused = isWaConnected && allowedChannel && allowedChannel !== "whatsapp";
+  const igPaused = isIgConnected && allowedChannel && allowedChannel !== "instagram";
+  const waState = waPaused ? "paused" : isWaConnected
     ? "connected"
     : isWaConnecting
       ? "connecting"
@@ -163,7 +174,7 @@ export default function Channels() {
         ? "needs_attention"
         : "not_connected";
 
-  const igState = isIgConnected ? "connected" : "not_connected";
+  const igState = igPaused ? "paused" : isIgConnected ? "connected" : "not_connected";
 
   const whatsappBlockedReason =
     !hasExtraAppConnectionsAddon && isIgConnected && !isWaConnected
@@ -241,7 +252,7 @@ export default function Channels() {
               <h2 className="text-[13px] font-bold text-[#111827] dark:text-text-primary">
                 Plan Channel Allowance:{" "}
                 <span className="text-[#2563EB] dark:text-blue-400">
-                  {connectedCount} of {maxConnections} connected
+                  {connectedCount - Number(Boolean(waPaused)) - Number(Boolean(igPaused))} of {maxConnections} active
                 </span>
               </h2>
               <p className="text-[11.5px] text-[#64748B] dark:text-text-secondary mt-0.5">
@@ -306,7 +317,7 @@ export default function Channels() {
                     <StatusBadge state={waState} />
                   </div>
                   <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
-                    {isWaConnected
+                    {waPaused ? "This connection is paused. Purchase Extra App Connections to restore access." : isWaConnected
                       ? "Your official WhatsApp Business number is connected and ready to use."
                       : "Organization-level Meta Embedded Signup & Coexistence"}
                   </p>
@@ -435,7 +446,7 @@ export default function Channels() {
                     <StatusBadge state={igState} />
                   </div>
                   <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
-                    Connect your Instagram Professional account for DMs &amp; comments.
+                    {igPaused ? "This connection is paused. Purchase Extra App Connections to restore access." : "Connect your Instagram Professional account for DMs & comments."}
                   </p>
                 </div>
               </div>

@@ -37,7 +37,9 @@ import {
 } from "../../services/cashfreeCheckout.js";
 import { API_BASE_URL, API_ENDPOINTS } from "../../utils/constants.js";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { isOrgAddonActive } from "../../utils/addons.js";
+import { formatAddonDate, getOrgAddonTimeline, getRenewalAddonStart, hasPreviouslySelectedAddon, isOrgAddonActive } from "../../utils/addons.js";
+import { useLiveOrganization } from "../../hooks/useLiveOrganization.js";
+import LiveOrganizationStatus from "../LiveOrganizationStatus.jsx";
 
 const ADDON_ICONS = {
   whatsapp_campaigns: Send,
@@ -68,6 +70,7 @@ export default function SubscriptionCheckoutFlow({
   allowAddonTab = true,
   allowExtraRepsTab = true,
 }) {
+  const liveOrganization = useLiveOrganization();
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -132,6 +135,25 @@ export default function SubscriptionCheckoutFlow({
 
   const [editingContact, setEditingContact] = useState(true);
   const [activeTab, setActiveTab] = useState(resolveInitialTab);
+  const [channelOptions, setChannelOptions] = useState(null);
+  const [channelError, setChannelError] = useState("");
+  const [channelReload, setChannelReload] = useState(0);
+  const [renewalChannel, setRenewalChannel] = useState("");
+  const organizationId = organization?._id || organization?.id;
+  useEffect(() => {
+    if (activeTab !== "plans" || !organizationId) return;
+    const controller = new AbortController();
+    const token = getAuthToken();
+    setChannelOptions(null);
+    setChannelError("");
+    axios.get(API_ENDPOINTS.PAYMENT.RENEWAL_CHANNELS, {
+      signal: controller.signal,
+      ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+    }).then(({ data }) => setChannelOptions(data)).catch((error) => {
+      if (!axios.isCancel(error)) setChannelError(error.response?.data?.message || "Could not load connected channels. Refresh to try again.");
+    });
+    return () => controller.abort();
+  }, [activeTab, organizationId, channelReload]);
   const [planStep, setPlanStep] = useState(() => {
     const saved = Number(initialDraft?.planStep);
     return saved >= 1 && saved <= 4 ? saved : 1;
@@ -181,18 +203,9 @@ export default function SubscriptionCheckoutFlow({
       ? initialDraft.restoreSeatUserIds
       : []
   );
-  const [selectedPlanAddonIds, setSelectedPlanAddonIds] = useState(() =>
-    Array.isArray(initialDraft?.selectedPlanAddonIds)
-      ? initialDraft.selectedPlanAddonIds
-      : []
-  );
+  const [selectedPlanAddonIds, setSelectedPlanAddonIds] = useState([]);
   const [selectedPlanAddonIdsTouched, setSelectedPlanAddonIdsTouched] =
-    useState(
-      () =>
-        initialDraft?.selectedPlanAddonIdsTouched === true ||
-        (Array.isArray(initialDraft?.selectedPlanAddonIds) &&
-          initialDraft.selectedPlanAddonIds.length > 0)
-    );
+    useState(false);
   const [extraRepsToBuy, setExtraRepsToBuy] = useState(() =>
     typeof initialDraft?.extraRepsToBuy === "number"
       ? Math.max(1, initialDraft.extraRepsToBuy)
@@ -243,6 +256,8 @@ export default function SubscriptionCheckoutFlow({
   const [recordingUserIds, setRecordingUserIds] = useState(() =>
     Array.isArray(initialDraft?.recordingUserIds) ? initialDraft.recordingUserIds : []
   );
+  const [planRecordingUserIds, setPlanRecordingUserIds] = useState([]);
+  const [planRecordingUserIdsTouched, setPlanRecordingUserIdsTouched] = useState(false);
   const [seatQuote, setSeatQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -366,7 +381,8 @@ export default function SubscriptionCheckoutFlow({
       allUsers.filter(
         (member) =>
           member.role === "Sales Representative" &&
-          member.status !== "inactive"
+          member.status !== "inactive" &&
+          !member.manualSeatAccessPaused
       ),
     [allUsers]
   );
@@ -405,8 +421,6 @@ export default function SubscriptionCheckoutFlow({
           selectedPlanId,
           selectedAddonIds,
           recordingUserIds,
-          selectedPlanAddonIds,
-          selectedPlanAddonIdsTouched,
           additionalReps,
           additionalRepsTouched,
           selectedRenewalSeatUserIds,
@@ -427,8 +441,6 @@ export default function SubscriptionCheckoutFlow({
     selectedPlanId,
     selectedAddonIds,
     recordingUserIds,
-    selectedPlanAddonIds,
-    selectedPlanAddonIdsTouched,
     additionalReps,
     additionalRepsTouched,
     selectedRenewalSeatUserIds,
@@ -463,7 +475,7 @@ export default function SubscriptionCheckoutFlow({
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
     Promise.all(
-      selectedAddonIds.filter((id) => id !== CALL_RECORDING_ADDON || recordingUserIds.length).map((addonId) =>
+      selectedAddonIds.map((addonId) =>
         axios
           .post(API_ENDPOINTS.PAYMENT.ADDON_QUOTE, {
             addonId,
@@ -621,38 +633,60 @@ export default function SubscriptionCheckoutFlow({
     requestedAddonAlreadyActive,
   });
 
-  // Keep active add-ons visible during renewal so customers can review their
-  // renewal price and remove any they do not want to renew.
-  const planSelectableAddons = useMemo(
-    () => catalogAddons.filter((addon) => addon.id !== CALL_RECORDING_ADDON),
-    [catalogAddons]
-  );
+  // Keep all add-ons (including AI Call Recording) selectable during plan checkout and renewal.
+  const planSelectableAddons = useMemo(() => catalogAddons, [catalogAddons]);
 
-  const planRecordingAddon = useMemo(
-    () => catalogAddons.find((addon) => addon.id === CALL_RECORDING_ADDON) || null,
-    [catalogAddons]
-  );
+  const previousRecordingRepIds = useMemo(() => {
+    const grants = Array.isArray(organization?.addonEntitlements)
+      ? organization.addonEntitlements.filter((g) => g?.addonId === CALL_RECORDING_ADDON)
+      : [];
+    const seen = [
+      ...(organization?.callRecordingUserIds || []).map(String),
+      ...grants.flatMap((g) => (g?.userIds || []).map(String)),
+    ];
+    const eligible = new Set(renewalEligibleSeatUsers.map((m) => String(m.id)));
+    return [...new Set(seen)].filter((id) => eligible.has(id));
+  }, [organization, renewalEligibleSeatUsers]);
 
-  // Include active entitlements in the renewal by default, while preserving
-  // explicit choices when checkout is reopened from its saved draft.
+  useEffect(() => {
+    if (planRecordingUserIdsTouched) return;
+    if (previousRecordingRepIds.length > 0) {
+      setPlanRecordingUserIds(previousRecordingRepIds);
+    }
+  }, [previousRecordingRepIds, planRecordingUserIdsTouched]);
+
+  const planRecordingUserIdsForOrder = useMemo(() => {
+    const eligible = new Set(renewalEligibleSeatUsers.map((m) => String(m.id)));
+    return [...new Set(planRecordingUserIds.map(String))].filter((id) => eligible.has(id));
+  }, [planRecordingUserIds, renewalEligibleSeatUsers]);
+
+  // Carry active add-ons into an active plan's renewal by default.
+  // An expired plan starts with no add-ons unless the customer explicitly selects them.
   useEffect(() => {
     if (selectedPlanAddonIdsTouched) return;
     setSelectedPlanAddonIds(
-      planSelectableAddons
+      (hasActivePlan ? planSelectableAddons : [])
         .filter((addon) => isAddonActive(addon.id))
         .map((addon) => addon.id)
     );
-  }, [planSelectableAddons, isAddonActive, selectedPlanAddonIdsTouched]);
+  }, [hasActivePlan, planSelectableAddons, isAddonActive, selectedPlanAddonIdsTouched]);
 
   const effectivePlanAddons = useMemo(
     () =>
       flowState.canConfigurePlanExtras
-        ? planSelectableAddons.filter((a) =>
-            selectedPlanAddonIds.includes(a.id)
-          )
+        ? planSelectableAddons
+            .filter((a) => selectedPlanAddonIds.includes(a.id))
+            .map((a) =>
+              a.id === CALL_RECORDING_ADDON
+                ? { ...a, quantity: planRecordingUserIdsForOrder.length }
+                : a
+            )
         : [],
-    [flowState.canConfigurePlanExtras, planSelectableAddons, selectedPlanAddonIds]
+    [flowState.canConfigurePlanExtras, planSelectableAddons, selectedPlanAddonIds, planRecordingUserIdsForOrder.length]
   );
+  const needsChannelChoice = Boolean(channelOptions?.whatsappConnected && channelOptions?.instagramConnected &&
+    !effectivePlanAddons.some((addon) => addon.id === "extra_app_connections"));
+  const renewalAddonStart = getRenewalAddonStart(organization);
 
   const effectiveAdditionalReps = flowState.canConfigurePlanExtras
     ? additionalReps
@@ -671,16 +705,23 @@ export default function SubscriptionCheckoutFlow({
     gstRatePercent,
   });
 
-  const needsSeatRoster = Number(organization?.usedSeats) > 0;
-  const isSeatRosterLoading = needsSeatRoster && ["idle", "loading"].includes(usersFetchStatus) && allUsers.length === 0;
-  const isSeatRosterUnavailable = needsSeatRoster && usersFetchStatus === "error" && allUsers.length === 0;
+  const needsSeatRoster = Boolean(organization && flowState.canConfigurePlanExtras);
+  useEffect(() => {
+    if (needsSeatRoster && usersFetchStatus === "idle") {
+      fetchUsers();
+    }
+  }, [needsSeatRoster, usersFetchStatus, fetchUsers]);
+  const isSeatRosterLoading = needsSeatRoster && ["idle", "loading"].includes(usersFetchStatus);
+  const isSeatRosterUnavailable = needsSeatRoster && usersFetchStatus === "error";
   const needsRenewalSeatSelection =
     flowState.canConfigurePlanExtras &&
     !isSeatRosterLoading &&
     renewalEligibleSeatUsers.length > planBundle.totalSeats;
-  const selectedEligibleRenewalUserIds = selectedRenewalSeatUserIds.filter(
-    (id) => renewalEligibleSeatUsers.some((member) => member.id === id)
-  );
+  const selectedEligibleRenewalUserIds = [...new Set(
+    selectedRenewalSeatUserIds.filter(
+      (id) => renewalEligibleSeatUsers.some((member) => member.id === id)
+    )
+  )];
   const renewalSeatSelectionValid =
     !isSeatRosterLoading &&
     !isSeatRosterUnavailable &&
@@ -689,8 +730,8 @@ export default function SubscriptionCheckoutFlow({
   const renewalSeatUserIdsForOrder = needsRenewalSeatSelection
     ? selectedEligibleRenewalUserIds
     : renewalEligibleSeatUsers.map((member) => member.id);
-  const pausedRenewalSeatUsers = renewalEligibleSeatUsers.filter(
-    (member) => member.seatAccessPaused
+  const pausedRenewalSeatUsers = allUsers.filter(
+    (member) => member.role === "Sales Representative" && member.status !== "inactive" && member.seatAccessPaused
   );
   const selectedRestoreSeatUserIds = restoreSeatUserIds.filter((id) =>
     pausedRenewalSeatUsers.some((member) => member.id === id)
@@ -785,7 +826,8 @@ export default function SubscriptionCheckoutFlow({
   const allAddonsQuoted =
     activeTab === "addons" &&
     selectedAddonIds.length > 0 &&
-    selectedAddonIds.every((id) => Boolean(addonQuotes[id]));
+    selectedAddonIds.every((id) => Boolean(addonQuotes[id])) &&
+    (!selectedAddonIds.includes(CALL_RECORDING_ADDON) || recordingUserIds.length > 0);
 
   const canProceedFromStep1 =
     activeTab === "plans"
@@ -895,6 +937,25 @@ export default function SubscriptionCheckoutFlow({
 
     setErrorMessage("");
     setHandoffOrderId(null);
+    if (activeTab === "plans" && needsChannelChoice && !renewalChannel) {
+      setPlanStep(4);
+      setErrorMessage("Choose which channel should stay active for the renewed plan.");
+      return;
+    }
+    if (activeTab === "plans" && !renewalSeatSelectionValid) {
+      setPlanStep(3);
+      setErrorMessage("Confirm the required number of sales representatives before paying.");
+      return;
+    }
+    if (
+      activeTab === "plans" &&
+      selectedPlanAddonIds.includes(CALL_RECORDING_ADDON) &&
+      planRecordingUserIdsForOrder.length === 0
+    ) {
+      setPlanStep(2);
+      setErrorMessage("Select at least one sales representative for AI Call Recording, or uncheck the add-on.");
+      return;
+    }
     if (!validateBillingDetails()) {
       setEditingContact(true);
       return;
@@ -929,7 +990,14 @@ export default function SubscriptionCheckoutFlow({
             ? selectedAddonIds
             : [],
         addonTerm: activeTab === "addons" ? orgCurrentCycle : undefined,
-        recordingUserIds: selectedAddonIds.includes(CALL_RECORDING_ADDON) ? recordingUserIds : [],
+        recordingUserIds:
+          activeTab === "plans"
+            ? selectedPlanAddonIds.includes(CALL_RECORDING_ADDON)
+              ? planRecordingUserIdsForOrder
+              : []
+            : selectedAddonIds.includes(CALL_RECORDING_ADDON)
+            ? recordingUserIds
+            : [],
         additionalReps:
           activeTab === "plans"
             ? effectiveAdditionalReps
@@ -938,6 +1006,7 @@ export default function SubscriptionCheckoutFlow({
             : 0,
         renewalSeatUserIds:
           activeTab === "plans" ? renewalSeatUserIdsForOrder : [],
+        renewalChannel: activeTab === "plans" && needsChannelChoice ? renewalChannel : null,
         restoreSeatUserIds:
           activeTab === "extra_reps" ? selectedRestoreSeatUserIds : [],
         clientAmount: totalPayable,
@@ -994,6 +1063,11 @@ export default function SubscriptionCheckoutFlow({
       console.error("[SubscriptionCheckoutFlow] Checkout error:", err);
       isSubmittingRef.current = false;
       setCheckoutPhase("idle");
+      const checkoutError = err.response?.data?.message || err.message || "";
+      if (activeTab === "plans" && /choose (exactly|no more than).*members|seat selection contains/i.test(checkoutError)) {
+        setPlanStep(3);
+        await fetchUsers?.().catch(() => {});
+      }
       if (err?.orderId) {
         setHandoffOrderId(err.orderId);
       }
@@ -1005,6 +1079,7 @@ export default function SubscriptionCheckoutFlow({
     }
   };
 
+  if (liveOrganization.status !== "ready") return <LiveOrganizationStatus {...liveOrganization} />;
   if (successState) {
     return (
       <div className="bg-bg-card border border-border-main rounded-3xl p-8 sm:p-10 text-center max-w-2xl mx-auto shadow-xs space-y-5">
@@ -1036,7 +1111,8 @@ export default function SubscriptionCheckoutFlow({
 
   const showBillingForm = editingContact || !isNameValid || !isEmailValid || !isPhoneValid;
   const isContactValid = isNameValid && isEmailValid && isPhoneValid;
-  const isPayDisabled = !canProceedFromStep1 || !isContactValid || loading || trialLoading;
+  const isPayDisabled = !canProceedFromStep1 || !isContactValid || loading || trialLoading ||
+    (activeTab === "plans" && Boolean(organizationId) && (!channelOptions || (needsChannelChoice && !renewalChannel)));
   const planSteps = ["Plan", "Add-ons", "Seats", "Review", "Done"];
   const activePlanStepIndex = checkoutPhase !== "idle" ? 4 : Math.max(0, Math.min(3, planStep - 1));
   const shouldShowOrderSummary =
@@ -1306,7 +1382,7 @@ export default function SubscriptionCheckoutFlow({
                         </span>
                       </div>
 
-                      {planSelectableAddons.length === 0 && !planRecordingAddon ? (
+                      {planSelectableAddons.length === 0 ? (
                         <p className="py-6 text-center text-xs text-slate-500 border border-dashed border-[#E2E8F0] rounded-xl">
                           No optional add-ons are available for this plan.
                         </p>
@@ -1316,13 +1392,18 @@ export default function SubscriptionCheckoutFlow({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               {planSelectableAddons.map((addon) => {
                                 const isSelected = selectedPlanAddonIds.includes(addon.id);
+                                const isRecording = addon.id === CALL_RECORDING_ADDON;
                                 const IconComp = ADDON_ICONS[addon.id] || Sparkles;
-                                const termAddonPrice =
+                                const unitTermPrice =
                                   Math.round(
                                     Number(addon.price || 0) *
                                       activePlanMonths *
                                       100
                                   ) / 100;
+                                const termAddonPrice = isRecording
+                                  ? Math.round(unitTermPrice * planRecordingUserIdsForOrder.length * 100) / 100
+                                  : unitTermPrice;
+                                const { expiresAt: addonExpiresAt, upcoming } = getOrgAddonTimeline(organization, addon.id);
                                 return (
                                   <button
                                     key={addon.id}
@@ -1351,19 +1432,57 @@ export default function SubscriptionCheckoutFlow({
                                           {addon.title}
                                         </div>
                                         <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
-                                          +{formatCurrency(termAddonPrice)} (₹
-                                          {Number(addon.price || 0).toLocaleString("en-IN")}/mo)
+                                          {isRecording ? (
+                                            <>
+                                              +{formatCurrency(unitTermPrice)}/user (₹
+                                              {Number(addon.price || 0).toLocaleString("en-IN")}/user/mo)
+                                              {isSelected && planRecordingUserIdsForOrder.length > 0 && (
+                                                <span className="ml-1 text-[#0F9D78]">
+                                                  · {formatCurrency(termAddonPrice)} ({planRecordingUserIdsForOrder.length}{" "}
+                                                  {planRecordingUserIdsForOrder.length === 1 ? "rep" : "reps"})
+                                                </span>
+                                              )}
+                                            </>
+                                          ) : (
+                                            <>
+                                              +{formatCurrency(termAddonPrice)} (₹
+                                              {Number(addon.price || 0).toLocaleString("en-IN")}/mo)
+                                            </>
+                                          )}
                                         </div>
                                         {addon.description && (
                                           <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
                                             {addon.description}
                                           </p>
                                         )}
-                                        {isAddonActive(addon.id) && (
-                                          <div className="mt-1.5 inline-block rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#0F9D78]">
-                                            Currently active · included
-                                          </div>
-                                        )}
+                                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                          {upcoming.length > 0 && (
+                                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                                              Scheduled · starts {formatAddonDate(upcoming[0].startsAt)}
+                                            </span>
+                                          )}
+                                          {hasActivePlan && isAddonActive(addon.id) && (
+                                            <span className="inline-block rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#0F9D78]">
+                                              {isSelected ? "Currently active · selected" : "Currently active · not selected"}
+                                            </span>
+                                          )}
+                                          {!(hasActivePlan && isAddonActive(addon.id)) &&
+                                            hasPreviouslySelectedAddon(organization, addon.id) && (
+                                            <span className="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                                              Previously selected
+                                            </span>
+                                          )}
+                                          {addonExpiresAt && (
+                                            <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                              {addonExpiresAt > new Date() ? "Expires " : "Expired "}
+                                              {addonExpiresAt.toLocaleDateString("en-IN", {
+                                                day: "numeric",
+                                                month: "short",
+                                                year: "numeric",
+                                              })}
+                                            </span>
+                                          )}
+                                        </div>
                                       </div>
                                     </div>
                                     <span
@@ -1381,48 +1500,88 @@ export default function SubscriptionCheckoutFlow({
                             </div>
                           )}
 
-                          {planRecordingAddon && (
-                            <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                              <div className="flex items-start gap-3 min-w-0">
-                                <div className="p-2 rounded-lg bg-blue-100 text-blue-700 shrink-0">
-                                  <PhoneCall className="w-4 h-4" />
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs font-bold text-[#172033]">
-                                      {planRecordingAddon.title}
-                                    </span>
-                                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
-                                      Per-user seat add-on
-                                    </span>
+                          {selectedPlanAddonIds.includes(CALL_RECORDING_ADDON) && (
+                            <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <div className="text-xs font-bold text-[#172033]">
+                                    Select sales reps for AI Call Recording
                                   </div>
-                                  <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
-                                    ₹{Number(planRecordingAddon.price || 0).toLocaleString("en-IN")}/user/mo
-                                  </div>
-                                  {planRecordingAddon.description && (
-                                    <p className="text-[11px] text-slate-600 mt-1">
-                                      {planRecordingAddon.description}
-                                    </p>
-                                  )}
+                                  <p className="text-[11px] text-slate-600 mt-0.5">
+                                    Choose which sales representatives should have call recording enabled ({planRecordingUserIdsForOrder.length} selected).
+                                  </p>
                                 </div>
+                                {renewalEligibleSeatUsers.length > 0 && (
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPlanRecordingUserIdsTouched(true);
+                                        setPlanRecordingUserIds(renewalEligibleSeatUsers.map((m) => String(m.id)));
+                                      }}
+                                      className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                                    >
+                                      Select all
+                                    </button>
+                                    <span className="text-slate-300">·</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPlanRecordingUserIdsTouched(true);
+                                        setPlanRecordingUserIds([]);
+                                      }}
+                                      className="text-[11px] font-semibold text-slate-600 hover:underline cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  </div>
+                                )}
                               </div>
-                              {hasActivePlan && allowAddonTab && !lockedTab ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveTab("addons");
-                                    setSelectedAddonIds([CALL_RECORDING_ADDON]);
-                                    setErrorMessage("");
-                                  }}
-                                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
-                                >
-                                  <span>Configure Calling Seats</span>
-                                  <ArrowRight className="w-3.5 h-3.5" />
-                                </button>
+                              {isSeatRosterLoading ? (
+                                <p className="text-xs text-slate-500">Loading sales representatives…</p>
+                              ) : renewalEligibleSeatUsers.length === 0 ? (
+                                <p className="text-xs text-slate-500">
+                                  No active sales representatives found. Add reps in Team settings to assign recording seats.
+                                </p>
                               ) : (
-                                <span className="shrink-0 text-[11px] font-medium text-blue-800">
-                                  Assign seats in Add-ons after activating your plan.
-                                </span>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                  {renewalEligibleSeatUsers.map((member) => {
+                                    const memberId = String(member.id);
+                                    const checked = planRecordingUserIdsForOrder.includes(memberId);
+                                    return (
+                                      <label
+                                        key={memberId}
+                                        className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition-colors ${
+                                          checked
+                                            ? "border-blue-500/40 bg-white text-[#172033]"
+                                            : "border-[#E2E8F0] bg-white/70 text-slate-600"
+                                        }`}
+                                      >
+                                        <span className="flex items-center gap-2 min-w-0">
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() => {
+                                              setPlanRecordingUserIdsTouched(true);
+                                              setPlanRecordingUserIds((prev) =>
+                                                prev.includes(memberId)
+                                                  ? prev.filter((id) => id !== memberId)
+                                                  : [...prev, memberId]
+                                              );
+                                            }}
+                                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                          />
+                                          <span className="truncate font-medium">
+                                            {member.name || member.email}
+                                          </span>
+                                        </span>
+                                        <span className={`text-[10px] font-semibold shrink-0 ${checked ? "text-emerald-600" : "text-slate-400"}`}>
+                                          {checked ? "Enabled" : "Off"}
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
                               )}
                             </div>
                           )}
@@ -1621,6 +1780,33 @@ export default function SubscriptionCheckoutFlow({
                           Confirm your selected plan, add-ons, seats, and invoice contact before paying.
                         </p>
                       </div>
+
+                      {effectivePlanAddons.length > 0 && (
+                        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900">
+                          <p className="font-bold">Add-on activation</p>
+                          <p className="mt-1">{renewalAddonStart
+                            ? `Selected add-ons will apply from ${formatAddonDate(renewalAddonStart)}, when the renewed CRM term begins. Existing access continues until its current expiry.`
+                            : "Selected add-ons become available after payment is confirmed."}</p>
+                        </div>
+                      )}
+
+                      {channelError && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+                        {channelError} <button type="button" className="underline font-bold" onClick={() => setChannelReload((n) => n + 1)}>Retry</button>
+                      </div>}
+                      {needsChannelChoice && (
+                        <fieldset className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2 text-xs text-slate-700">
+                          <legend className="font-bold text-sm text-slate-900">Choose a channel for the next term</legend>
+                          <p>Your base plan includes one connection. Select which channel stays active, or add Extra App Connections in the add-ons step to keep both.</p>
+                          {[["whatsapp", "WhatsApp"], ["instagram", "Instagram"]].map(([value, label]) => (
+                            <label key={value} className="flex items-center gap-2 cursor-pointer">
+                              <input type="radio" name="renewalChannel" value={value} checked={renewalChannel === value}
+                                onChange={() => setRenewalChannel(value)} />
+                              Keep {label} active
+                            </label>
+                          ))}
+                          <p>The other channel will pause when the renewed term starts. Its settings and history are preserved.</p>
+                        </fieldset>
+                      )}
 
                       <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
@@ -1861,7 +2047,9 @@ export default function SubscriptionCheckoutFlow({
                                   </div>
                                   {quote && !quoteLoading && (
                                     <span className="font-extrabold text-[#0F9D78]">
-                                      {formatCurrency(quote.baseAmount)} + GST
+                                      {requestedAddon.id === CALL_RECORDING_ADDON && quote.quantity === 0
+                                        ? `${formatCurrency(quote.unitBaseAmount)}/user + GST`
+                                        : `${formatCurrency(quote.baseAmount)} + GST`}
                                     </span>
                                   )}
                                 </div>
@@ -1945,7 +2133,9 @@ export default function SubscriptionCheckoutFlow({
                                     <div className="mb-3 px-3 py-2 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[11px] text-[#172033] flex items-center justify-between">
                                       <span>Prorated ({quote.daysCovered} days)</span>
                                       <span className="font-black">
-                                        {formatCurrency(quote.baseAmount)} + GST
+                                        {addon.id === CALL_RECORDING_ADDON && quote.quantity === 0
+                                          ? `${formatCurrency(quote.unitBaseAmount)}/user + GST`
+                                          : `${formatCurrency(quote.baseAmount)} + GST`}
                                       </span>
                                     </div>
                                   )}
@@ -2333,6 +2523,9 @@ export default function SubscriptionCheckoutFlow({
                   >
                     <span className="text-text-secondary">
                       + {addonItem.title}
+                      {addonItem.id === CALL_RECORDING_ADDON && addonItem.quantity > 0
+                        ? ` (${addonItem.quantity} ${addonItem.quantity === 1 ? "rep" : "reps"})`
+                        : ""}
                     </span>
                     <span className="font-bold text-text-primary shrink-0">
                       {formatCurrency(addonItem.termPrice)}
@@ -2432,7 +2625,10 @@ export default function SubscriptionCheckoutFlow({
 
             {activeTab === "plans" &&
               !organization?.trialStartDate &&
-              !organization?.isTrial && (
+              !organization?.isTrial &&
+              !organization?.isExpired &&
+              !organization?.subscriptionEndDate &&
+              !organization?.trialConverted && (
                 <button
                   type="button"
                   disabled={loading || trialLoading}

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
-  CalendarDays,
   Users,
   BarChart2,
   Bell,
@@ -97,11 +96,6 @@ export default function Sidebar({
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
         },
-        ...(!isSalesPerson ? [{
-          text: "Events & Networking",
-          icon: <CalendarDays className="w-5 h-5 text-blue-500" />,
-          path: "/events",
-        }] : []),
         ...(!isSalesPerson && isOrgOwner
           ? [
               {

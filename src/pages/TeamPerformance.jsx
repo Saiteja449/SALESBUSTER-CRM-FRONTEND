@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
+import axios from "axios";
+import { API_ENDPOINTS } from "../utils/constants.js";
+import { getAuthToken } from "../services/cashfreeCheckout.js";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   buildCheckoutNavigationState,
@@ -32,7 +35,6 @@ import {
   CalendarPlus,
   ChevronDown,
   ArrowUp,
-  Mic,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -107,6 +109,8 @@ export default function TeamPerformance() {
     isSubscriptionExpired = false,
     addSalesPerson,
     deleteSalesPerson,
+    setSalesPersonSeatAccess,
+    isManager: canManageSeats,
   } = useAuth();
 
   const isManager = currentUser && currentUser.role === "Sales Manager";
@@ -121,9 +125,69 @@ export default function TeamPerformance() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newMobile, setNewMobile] = useState("");
-  const [setupCallRecording, setSetupCallRecording] = useState(false);
   const [createError, setCreateError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [seatUpdatingId, setSeatUpdatingId] = useState(null);
+  const [seatError, setSeatError] = useState("");
+  const [recordingRoster, setRecordingRoster] = useState(null);
+  const [recordingUpdating, setRecordingUpdating] = useState(false);
+  const [recordingError, setRecordingError] = useState("");
+  const organizationId = organization?.id || organization?._id;
+  useEffect(() => {
+    if (!canManageSeats || !organizationId || isSubscriptionExpired) return;
+    const controller = new AbortController();
+    const token = getAuthToken();
+    setRecordingRoster(null);
+    setRecordingError("");
+    axios.get(API_ENDPOINTS.PAYMENT.RECORDING_SEATS, {
+      signal: controller.signal,
+      ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+    }).then(({ data }) => setRecordingRoster(data)).catch((error) => {
+      if (!axios.isCancel(error)) setRecordingError(error.response?.data?.message || "Could not load call recording access.");
+    });
+    return () => controller.abort();
+  }, [canManageSeats, organizationId, isSubscriptionExpired]);
+
+  const handleRecordingAccess = async (id, enabled) => {
+    setRecordingUpdating(true);
+    setRecordingError("");
+    try {
+      const token = getAuthToken();
+      const { data } = await axios.patch(`${API_ENDPOINTS.PAYMENT.RECORDING_SEATS}/${id}`, { enabled },
+        token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+      setRecordingRoster(data);
+    } catch (error) {
+      setRecordingError(error.response?.data?.message || "Could not update call recording access.");
+    } finally {
+      setRecordingUpdating(false);
+    }
+  };
+
+  const renderRecordingControl = (member) => {
+    if (!canManageSeats || !member) return null;
+    const enabled = (recordingRoster?.assignedUserIds || []).includes(String(member.id));
+    return (
+      <label className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <input type="checkbox" role="switch" aria-label={`Call recording for ${member.name}`}
+          checked={enabled}
+          disabled={!recordingRoster || recordingUpdating || isSubscriptionExpired || member.seatAccessPaused || member.status === "inactive"}
+          onChange={() => handleRecordingAccess(member.id, !enabled)} className="peer sr-only" />
+        <span className="relative h-5 w-9 rounded-full bg-slate-400 transition peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-disabled:opacity-50 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+        Call recording
+      </label>
+    );
+  };
+  const handleSeatAccess = async (member) => {
+    setSeatUpdatingId(member.id);
+    setSeatError("");
+    try {
+      await setSalesPersonSeatAccess(member.id, !member.seatAccessPaused);
+    } catch (error) {
+      setSeatError(error.response?.data?.message || "Could not update seat access.");
+    } finally {
+      setSeatUpdatingId(null);
+    }
+  };
 
   // ── Rep Deletion Modal ────────────────────────────────────────────────────
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -290,7 +354,7 @@ export default function TeamPerformance() {
 
     try {
       setSubmitting(true);
-      const created = await addSalesPerson(
+      await addSalesPerson(
         newName.trim(),
         newEmail.trim(),
         `+91${digits}`
@@ -304,10 +368,6 @@ export default function TeamPerformance() {
       setNewName("");
       setNewEmail("");
       setNewMobile("");
-      if (setupCallRecording) {
-        navigate("/call-recordings", { state: { selectUserId: created?.data?._id } });
-      }
-      setSetupCallRecording(false);
     } catch (err) {
       setCreateError(err.message || "Failed to create representative.");
     } finally {
@@ -398,6 +458,8 @@ export default function TeamPerformance() {
     <div className="min-h-full bg-bg-main">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-5 space-y-4">
         {/* ── Subscription Expired Alert Banner ─────────────────────────────── */}
+        {seatError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{seatError}</div>}
+        {recordingError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{recordingError}</div>}
         {isSubscriptionExpired && (
           <div
             role="alert"
@@ -475,11 +537,6 @@ export default function TeamPerformance() {
             <span>Add sales representative</span>
           </button>
         </header>
-
-        <section className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-gradient-to-r from-blue-50 to-white dark:from-blue-500/10 dark:to-bg-card px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3"><span className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 flex items-center justify-center"><Mic className="w-5 h-5" /></span><div><h2 className="text-sm font-bold text-[#111827] dark:text-text-primary">AI SIM Calling</h2><p className="text-xs text-[#64748B] dark:text-text-secondary">Add call recording and AI analysis seats for your sales team.</p></div></div>
-          <button type="button" onClick={() => navigate("/billing/addons?addon=call_recording_analysis")} className="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer">Select add-on</button>
-        </section>
 
         {/* ── 6-Column Executive KPI Row ───────────────────────────────────── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
@@ -797,6 +854,26 @@ export default function TeamPerformance() {
 
                           <td className="py-3.5 px-4 text-center">
                             <div className="inline-flex items-center justify-center gap-1.5">
+                              {canManageSeats && (() => {
+                                const member = allUsers.find((u) => String(u.id) === String(p.id));
+                                if (!member) return null;
+                                return (<>
+                                  <label className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+                                    <input
+                                      type="checkbox"
+                                      role="switch"
+                                      aria-label={`Seat access for ${member.name}`}
+                                      checked={!member.seatAccessPaused}
+                                      disabled={seatUpdatingId !== null || isSubscriptionExpired}
+                                      onChange={() => handleSeatAccess(member)}
+                                      className="peer sr-only"
+                                    />
+                                    <span className="relative h-5 w-9 rounded-full bg-slate-400 transition peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+                                    {member.seatAccessPaused ? "Paused" : "Active"}
+                                  </label>
+                                  {renderRecordingControl(member)}
+                                </>);
+                              })()}
                               <button
                                 onClick={() =>
                                   navigate(`/salesperson/${p.id || encodeURIComponent(p.name)}`)
@@ -898,6 +975,22 @@ export default function TeamPerformance() {
                           <span className="text-xs font-bold text-[#2563EB]">{p.conversionRate}%</span>
                         </div>
                       </div>
+                      {canManageSeats && (() => {
+                        const member = allUsers.find((user) => String(user.id) === String(p.id));
+                        if (!member) return null;
+                        return (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="text-xs font-semibold text-text-secondary">Actions</span>
+                            <label className="inline-flex items-center gap-1 text-xs text-text-secondary">
+                              <input type="checkbox" role="switch" aria-label={`Seat access for ${member.name}`}
+                                checked={!member.seatAccessPaused} disabled={seatUpdatingId !== null || isSubscriptionExpired}
+                                onChange={() => handleSeatAccess(member)} />
+                              {member.seatAccessPaused ? "Paused" : "Active"}
+                            </label>
+                            {renderRecordingControl(member)}
+                          </div>
+                        );
+                      })()}
                     </div>
                   ))}
                 </div>
@@ -1031,11 +1124,6 @@ export default function TeamPerformance() {
                   />
                 </div>
               </div>
-
-              <label className="flex items-start gap-2.5 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-500/10 p-3 cursor-pointer">
-                <input type="checkbox" checked={setupCallRecording} onChange={(event) => setSetupCallRecording(event.target.checked)} className="mt-0.5 h-4 w-4 accent-blue-600" />
-                <span><span className="block text-xs font-semibold text-text-primary">Set up AI SIM Calling for this rep</span><span className="block text-[11px] text-text-secondary mt-0.5">After adding them, open call recording seats to enable their access.</span></span>
-              </label>
 
               <div className="bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 p-3 rounded-xl text-xs flex items-start gap-2">
                 <span className="text-sm shrink-0 mt-0.5">🔐</span>

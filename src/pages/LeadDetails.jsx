@@ -916,9 +916,10 @@ export default function LeadDetails() {
                   className="bg-brand-light border border-brand-secondary text-xs font-bold text-brand-primary rounded-lg px-2 py-1 mt-0.5 focus:outline-none focus:border-blue-500 cursor-pointer w-full"
                 >
                   <option value="Unassigned">Unassigned</option>
-                  {allUsers.map((u) => (
-                    <option key={u.id || u._id} value={u.id || u._id}>
-                      {u.name}
+                  {allUsers.filter((u) => (!u.seatAccessPaused && u.status !== "inactive") ||
+                    String(u.id || u._id) === String(currentLead.assignedTo)).map((u) => (
+                    <option key={u.id || u._id} value={u.id || u._id} disabled={u.seatAccessPaused || u.status === "inactive"}>
+                      {u.name}{u.seatAccessPaused ? " (Access paused)" : ""}
                     </option>
                   ))}
                 </select>

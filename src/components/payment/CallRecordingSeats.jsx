@@ -75,9 +75,21 @@ export default function CallRecordingSeats({
           </p>
         </div>
         {roster && (
-          <span className="inline-flex items-center rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 px-2.5 py-1 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
-            {roster.assignedUserIds.length} / {roster.capacity} seats assigned
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 px-2.5 py-1 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
+              {roster.assignedUserIds.length} / {roster.capacity} seats assigned
+            </span>
+            {(roster.assignmentExpiresAt > 0 || roster.lastExpiresAt > 0) && (
+              <span className="inline-flex items-center rounded-full bg-[#F8FAFC] dark:bg-bg-secondary px-2.5 py-1 text-xs font-semibold text-[#475569] dark:text-text-secondary border border-[#E2E8F0] dark:border-border-main">
+                {roster.assignmentExpiresAt > Date.now() ? "Expires " : "Expired "}
+                {new Date(roster.assignmentExpiresAt || roster.lastExpiresAt).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            )}
+          </div>
         )}
       </div>
 

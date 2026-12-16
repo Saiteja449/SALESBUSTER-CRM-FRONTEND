@@ -1803,7 +1803,7 @@ export default function Leads() {
                     className="w-full bg-bg-secondary border border-border-main rounded-xl px-3.5 py-2.5 text-xs md:text-sm text-text-primary focus:outline-none focus:border-pilot-blue disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-pilot-blue cursor-pointer"
                   >
                     <option value="Unassigned">Unassigned (Auto-Assign)</option>
-                    {(allUsers || []).map((rep) => (
+                    {(allUsers || []).filter((rep) => !rep.seatAccessPaused && rep.status !== "inactive").map((rep) => (
                       <option key={rep.id || rep._id} value={rep.id || rep._id}>
                         {rep.name}
                       </option>

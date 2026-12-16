@@ -16,6 +16,7 @@ import {
   Bot,
   CreditCard,
   Wallet,
+  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
@@ -79,6 +80,7 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
     if (path.startsWith("/bi-analyst")) return "BI Analyst";
     if (path.startsWith("/organization")) return "Organization Setup";
     if (path.startsWith("/billing")) return "Billing & Payments";
+    if (path.startsWith("/addon-schedule")) return "My Add-on Schedule";
     if (path.startsWith("/notifications")) return "Alerts Panel";
     if (path.startsWith("/settings")) return "CRM Preferences";
     if (path.startsWith("/salesperson")) return "Representative Details";
@@ -294,6 +296,22 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
                             Subscription, add-ons &amp; invoices
                           </div>
                         </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          navigate("/addon-schedule");
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-bg-secondary/70 text-text-primary transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+                      >
+                        <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0"><CalendarDays className="w-4 h-4" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-bold">My Add-on Schedule</span>
+                          <span className="block text-[10px] text-text-secondary mt-0.5">Current access and upcoming dates</span>
+                        </span>
                       </button>
 
                       <button

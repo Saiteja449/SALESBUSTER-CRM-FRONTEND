@@ -101,11 +101,16 @@ export const calculatePlanBundleTotals = ({
 
   const addonItems = (Array.isArray(selectedAddons) ? selectedAddons : []).map(
     (addon) => {
+      const quantity =
+        addon.id === "call_recording_analysis"
+          ? Math.max(0, Number(addon.quantity) || 0)
+          : 1;
       const termPrice =
-        Math.round(Number(addon.price || 0) * months * 100) / 100;
+        Math.round(Number(addon.price || 0) * months * quantity * 100) / 100;
       return {
         id: addon.id,
         title: addon.title,
+        quantity,
         termPrice,
       };
     }
@@ -120,6 +125,7 @@ export const calculatePlanBundleTotals = ({
   const totalPayable = Math.round((baseAmount + gstAmount) * 100) / 100;
 
   return {
+    totalSeats: 5 + reps,
     extraRepTermUnit,
     extraRepsCost,
     addonItems,

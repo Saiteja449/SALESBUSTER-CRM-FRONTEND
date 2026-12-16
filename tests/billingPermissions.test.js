@@ -348,3 +348,20 @@ test("resolveCheckoutBackPath returns saved source path and falls back to /billi
   assert.equal(resolveCheckoutBackPath({ from: "/billing/addons?addon=bi_analyst" }), "/billing");
   assert.equal(resolveCheckoutBackPath({ from: "/billing/seats" }), "/billing");
 });
+
+test("calculatePlanBundleTotals scales call_recording_analysis by selected rep quantity", () => {
+  const totals = calculatePlanBundleTotals({
+    planPrice: 4999,
+    durationMonths: 3,
+    selectedAddons: [
+      { id: "whatsapp_campaigns", title: "WhatsApp Campaigns", price: 499 },
+      { id: "call_recording_analysis", title: "AI Call Recording", price: 299, quantity: 6 },
+    ],
+    gstRatePercent: 18,
+  });
+
+  assert.equal(totals.addonItems[0].termPrice, 1497);
+  assert.equal(totals.addonItems[1].termPrice, 299 * 3 * 6);
+  assert.equal(totals.addonsCost, 1497 + 5382);
+  assert.equal(totals.baseAmount, 4999 + 1497 + 5382);
+});

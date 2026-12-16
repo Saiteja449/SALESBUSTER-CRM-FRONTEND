@@ -211,6 +211,7 @@ export const initiateCashfreeCheckout = async ({
   recordingUserIds = [],
   additionalReps = 0,
   renewalSeatUserIds = [],
+  renewalChannel = null,
   restoreSeatUserIds = [],
   clientAmount,
   customerDetails = {},
@@ -245,6 +246,7 @@ export const initiateCashfreeCheckout = async ({
     renewalSeatUserIds: Array.isArray(renewalSeatUserIds)
       ? renewalSeatUserIds
       : [],
+    renewalChannel: renewalChannel || undefined,
     restoreSeatUserIds: Array.isArray(restoreSeatUserIds)
       ? restoreSeatUserIds
       : [],

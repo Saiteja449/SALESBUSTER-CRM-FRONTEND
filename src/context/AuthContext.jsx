@@ -1,16 +1,15 @@
-import React, { useEffect, useState, createContext, useContext, useCallback } from "react";
+import React, { useEffect, useState, useRef, createContext, useContext, useCallback } from "react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { socket } from "../utils/socket.js";
 import { isOrgAddonActive } from "../utils/addons.js";
+import LiveOrganizationStatus from "../components/LiveOrganizationStatus.jsx";
 
 // Token & Session Storage helpers (with backward-compatibility fallback)
 const getStoredToken = () =>
   localStorage.getItem("salesbuster_token") || localStorage.getItem("kranthi_token");
 const getStoredUser = () =>
   localStorage.getItem("salesbuster_session_user") || localStorage.getItem("kranthi_session_user");
-const getStoredOrg = () =>
-  localStorage.getItem("salesbuster_session_org") || localStorage.getItem("kranthi_session_org");
 
 export const isTokenValid = (token) => {
   if (!token || typeof token !== "string" || token === "null" || token === "undefined") {
@@ -61,6 +60,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [allUsers, setAllUsers] = useState([]);
   const [usersFetchStatus, setUsersFetchStatus] = useState("idle");
+  const [, setOrganizationClock] = useState(0);
 
   const [currentUser, setCurrentUser] = useState(() => {
     const token = getStoredToken();
@@ -76,19 +76,9 @@ export function AuthProvider({ children }) {
     return null;
   });
 
-  const [organization, setOrganization] = useState(() => {
-    const token = getStoredToken();
-    if (!isTokenValid(token)) return null;
-    const savedOrg = getStoredOrg();
-    if (savedOrg && savedOrg !== "null" && savedOrg !== "undefined") {
-      try {
-        return JSON.parse(savedOrg);
-      } catch (e) {
-        console.error("Failed to parse saved organization");
-      }
-    }
-    return null;
-  });
+  const [organization, setOrganization] = useState(null);
+  const [organizationLoadStatus, setOrganizationLoadStatus] = useState("loading");
+  const organizationRequest = useRef(null);
 
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const token = getStoredToken();
@@ -132,6 +122,7 @@ export function AuthProvider({ children }) {
     }
     setCurrentUser(null);
     setOrganization(null);
+    setOrganizationLoadStatus("loading");
     setIsAuthenticated(false);
     clearStoredAuth();
   }, [organization?.id, organization?._id, currentUser?.organizationId]);
@@ -172,6 +163,7 @@ export function AuthProvider({ children }) {
         role: roleMap[user.role?.toLowerCase()] || user.role,
         status: user.status || "active",
         seatAccessPaused: Boolean(user.seatAccessPaused),
+        manualSeatAccessPaused: Boolean(user.manualSeatAccessPaused),
         avatar: (user.name || user.email).substring(0, 2).toUpperCase(),
       }));
 
@@ -309,22 +301,27 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Fetch full organization profile from backend (Managers & Admins only)
-  const fetchOrganization = useCallback(async () => {
+  // Read current organization data from the backend for the signed-in account.
+  const loadOrganization = useCallback(async () => {
     const token = getStoredToken();
-    if (!token || !isTokenValid(token)) return;
-
-    // Sales representatives do NOT manage organization billing/addons/licenses
-    if (isSalesPerson && !isManager) return;
+    if (!token || !isTokenValid(token)) return null;
 
     try {
-      const res = await axios.get(API_ENDPOINTS.ORGANIZATIONS.MY_ORG, {
+      const summaryOnly = isSalesPerson && !isManager;
+      const res = await axios.get(summaryOnly ? API_ENDPOINTS.AUTH.ACCESS_SUMMARY : API_ENDPOINTS.ORGANIZATIONS.MY_ORG, {
         headers: { Authorization: `Bearer ${token}` },
+        params: { _ts: Date.now() },
       });
-      if (res.data.success && res.data.data) {
-        setOrganization(res.data.data);
-        localStorage.setItem("salesbuster_session_org", JSON.stringify(res.data.data));
-        localStorage.setItem("kranthi_session_org", JSON.stringify(res.data.data));
+      const liveOrg = summaryOnly ? res.data.organization : res.data.data;
+      if (res.data.success && liveOrg) {
+        setOrganization((previous) => {
+          const updated = summaryOnly ? { ...previous, ...liveOrg } : liveOrg;
+          localStorage.setItem("salesbuster_session_org", JSON.stringify(updated));
+          localStorage.setItem("kranthi_session_org", JSON.stringify(updated));
+          return updated;
+        });
+        setOrganizationLoadStatus("ready");
+        return liveOrg;
       }
     } catch (err) {
       const status = err.response?.status;
@@ -334,26 +331,42 @@ export function AuthProvider({ children }) {
         return;
       }
       if (status === 403) {
-        if (err.response.data?.subscriptionExpired) {
-          setOrganization((prev) => {
-            const updated = { ...(prev || {}), isExpired: true };
-            localStorage.setItem("salesbuster_session_org", JSON.stringify(updated));
-            localStorage.setItem("kranthi_session_org", JSON.stringify(updated));
-            return updated;
-          });
+        const detail = err.response.data;
+        if (detail?.subscriptionExpired) {
+          // Older API deployments may reject my-org for expired plans. The
+          // access summary remains available for the renewal screen.
+          let summary = null;
+          try {
+            const response = await axios.get(API_ENDPOINTS.AUTH.ACCESS_SUMMARY, {
+              headers: { Authorization: `Bearer ${token}` }, params: { _ts: Date.now() },
+            });
+            if (response.data?.success) summary = response.data.organization;
+          } catch (summaryError) {
+            console.warn("[Auth] Could not load renewal summary:", summaryError.response?.status || summaryError.message);
+          }
+          const expiredOrg = { ...(summary || {}), _id: summary?._id || currentUser?.organizationId, isExpired: true };
+          setOrganization(expiredOrg);
+          setOrganizationLoadStatus("ready");
+          return expiredOrg;
         }
-        if (err.response.data?.organizationStatus) {
-          const newStatus = err.response.data.organizationStatus;
-          setOrganization((prev) => {
-            const updated = { ...(prev || {}), status: newStatus };
-            localStorage.setItem("salesbuster_session_org", JSON.stringify(updated));
-            localStorage.setItem("kranthi_session_org", JSON.stringify(updated));
-            return updated;
-          });
+        if (detail?.organizationStatus || detail?.accountSuspended) {
+          const blockedOrg = { _id: currentUser?.organizationId, status: detail.organizationStatus || "suspended" };
+          setOrganization(blockedOrg);
+          setOrganizationLoadStatus("ready");
+          return blockedOrg;
         }
       }
     }
-  }, [isSalesPerson, isManager, logout]);
+    setOrganizationLoadStatus((status) => status === "ready" ? status : "error");
+    return null;
+  }, [isSalesPerson, isManager, logout, currentUser?.organizationId]);
+
+  const fetchOrganization = useCallback(() => {
+    if (!organizationRequest.current) {
+      organizationRequest.current = loadOrganization().finally(() => { organizationRequest.current = null; });
+    }
+    return organizationRequest.current;
+  }, [loadOrganization]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -369,8 +382,8 @@ export function AuthProvider({ children }) {
       // Only Managers / Org Admins fetch users roster and organization profile
       if (isManager && !isSalesPerson) {
         fetchUsers();
-        fetchOrganization();
       }
+      if (currentUser?.organizationId || organization?.id || organization?._id) fetchOrganization();
 
       const orgId = organization?.id || organization?._id || currentUser?.organizationId;
       const joinOrg = () => {
@@ -432,6 +445,43 @@ export function AuthProvider({ children }) {
       };
     }
   }, [isAuthenticated, organization?.id, organization?._id, currentUser?.organizationId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser?.organizationId) return;
+    const refresh = () => { fetchOrganization(); };
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isAuthenticated, currentUser?.organizationId, fetchOrganization]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !organization) return;
+    const now = Date.now();
+    const dates = (organization.addonEntitlements || [])
+      .flatMap((grant) => [grant.startsAt, grant.expiresAt])
+      .concat(organization.callRecordingAssignmentExpiresAt)
+      .concat(organization.channelAccessSchedule?.effectiveAt)
+      .filter(Boolean).map((date) => new Date(date).getTime())
+      .filter((time) => Number.isFinite(time) && time > now);
+    if (!dates.length) return;
+    const next = Math.min(...dates);
+    let timer;
+    const schedule = () => {
+      const remaining = next - Date.now();
+      if (remaining > 0) {
+        timer = window.setTimeout(schedule, Math.min(remaining, 2147483647));
+        return;
+      }
+      setOrganizationClock(Date.now());
+      fetchOrganization();
+    };
+    timer = window.setTimeout(schedule, Math.min(next - now, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, organization, fetchOrganization]);
 
   // Authentication using credentials
   const login = async (email, password) => {
@@ -586,6 +636,12 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const setSalesPersonSeatAccess = async (userId, paused) => {
+    const response = await axios.patch(`${API_ENDPOINTS.USERS.BASE}/${userId}/seat-access`, { paused });
+    await fetchUsers();
+    return response.data;
+  };
+
   const deleteSalesPerson = async (userId) => {
     // Prevent self-deletion if logged in
     if (currentUser && currentUser.id === userId) {
@@ -697,9 +753,15 @@ export function AuthProvider({ children }) {
         fetchOrganization,
         addSalesPerson,
         deleteSalesPerson,
+        setSalesPersonSeatAccess,
       }}
     >
-      {children}
+      {isAuthenticated && currentUser?.organizationId && organizationLoadStatus !== "ready" ? (
+        <LiveOrganizationStatus status={organizationLoadStatus} fullScreen refresh={() => {
+          setOrganizationLoadStatus("loading");
+          fetchOrganization();
+        }} />
+      ) : children}
     </AuthContext.Provider>
   );
 }

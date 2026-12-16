@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
@@ -20,6 +20,7 @@ import {
 } from "../components/dashboard/DashboardShared.jsx";
 import SalesRepDashboard from "../components/dashboard/SalesRepDashboard.jsx";
 import ManagerDashboard from "../components/dashboard/ManagerDashboard.jsx";
+import DashboardSubscriptionStrip from "../components/dashboard/DashboardSubscriptionStrip.jsx";
 
 export default function Dashboard() {
   const location = useLocation();
@@ -245,10 +246,7 @@ export default function Dashboard() {
     }
   };
 
-  const subscriptionSummary = useMemo(
-    () => getDashboardSubscriptionSummary(organization),
-    [organization],
-  );
+  const subscriptionSummary = getDashboardSubscriptionSummary(organization);
 
   return (
     <div className="min-h-full bg-bg-main">
@@ -283,6 +281,11 @@ export default function Dashboard() {
           </div>
         </header>
 
+        <DashboardSubscriptionStrip
+          summary={subscriptionSummary}
+          onManage={isManagerRole ? () => navigate("/billing") : undefined}
+        />
+
         {/* ── 2. Role-Focused Dashboard Body ───────────────────────────────── */}
         {stats.loading && !stats.isLoaded ? (
           <DashboardSkeleton />
@@ -299,13 +302,13 @@ export default function Dashboard() {
         ) : (
           <ManagerDashboard
             stats={stats}
+            subscriptionSummary={subscriptionSummary}
             orgWaStatus={orgWaStatus}
             waLoading={waWidgetLoading}
             waError={waWidgetError}
             onRefreshWa={fetchWaWidget}
             globalSettings={globalSettings}
             onToggleGlobalAI={handleToggleGlobalAI}
-            subscriptionSummary={subscriptionSummary}
             isOrgSetupComplete={isOrgSetupComplete}
             hasSalesPerson={hasSalesPerson}
             isAiConfigured={isAiConfigured}

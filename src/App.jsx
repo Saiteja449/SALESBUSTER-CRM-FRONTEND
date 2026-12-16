@@ -41,6 +41,9 @@ import TargetIntelligence from "./pages/TargetIntelligence.jsx";
 import MarketingROI from "./pages/MarketingROI.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
+import AddonSchedule from "./pages/AddonSchedule.jsx";
+import FloatingBIAnalyst from "./components/FloatingBIAnalyst.jsx";
+import { isOrgAddonActive } from "./utils/addons.js";
 import BillingCheckout from "./pages/BillingCheckout.jsx";
 import CallRecordingManagement from "./pages/CallRecordingManagement.jsx";
 import WalletHistory from "./pages/WalletHistory.jsx";
@@ -162,6 +165,8 @@ function AppLayout() {
     isAuthenticated,
     isOrganizationBlocked,
     isSuperAdmin,
+    isManager,
+    isSalesPerson,
     currentUser,
     organization,
     logout,
@@ -246,6 +251,9 @@ function AppLayout() {
           <Outlet />
         </main>
       </div>
+      {isManager && !isSalesPerson && isOrgAddonActive(organization, "biAnalyst") && (
+        <FloatingBIAnalyst drawerOpen={mobileOpen} />
+      )}
     </div>
   );
 }
@@ -330,6 +338,14 @@ export default function App() {
               element={
                 <ManagerRoute>
                   <OrganizationProfile />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="/addon-schedule"
+              element={
+                <ManagerRoute>
+                  <AddonSchedule />
                 </ManagerRoute>
               }
             />

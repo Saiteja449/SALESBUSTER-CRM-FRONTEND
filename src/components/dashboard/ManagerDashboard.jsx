@@ -260,6 +260,7 @@ export default function ManagerDashboard({
             </div>
           </div>
 
+
           {/* Subscription Plan */}
           <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05),0_1px_3px_0_rgba(15,23,42,0.03)] flex flex-col justify-between min-h-[164px]">
             <div className="flex items-center gap-2">
@@ -274,9 +275,6 @@ export default function ManagerDashboard({
             <div className="text-left my-1">
               <div className="text-[14.5px] font-bold text-[#111827] dark:text-text-primary truncate">
                 {planName}
-              </div>
-              <div className="text-[14px] font-bold text-[#1E293B] dark:text-text-primary tabular-nums mt-0.5">
-                {planPrice}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${isFreeTrial

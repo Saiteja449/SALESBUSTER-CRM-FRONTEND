@@ -4,6 +4,7 @@ export const API_BASE_URL =
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: `${API_BASE_URL}/auth/login`,
+    ACCESS_SUMMARY: `${API_BASE_URL}/auth/access-summary`,
     FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
     RESET_PASSWORD: `${API_BASE_URL}/auth/reset-password`,
     SEND_OTP: `${API_BASE_URL}/auth/send-otp`,
@@ -139,6 +140,7 @@ export const API_ENDPOINTS = {
     PRICING_CONFIG: `${API_BASE_URL}/payment/cashfree/public/pricing-config`,
     ADDON_QUOTE: `${API_BASE_URL}/payment/cashfree/addon-quote`,
     RECORDING_SEATS: `${API_BASE_URL}/payment/cashfree/recording-seats`,
+    RENEWAL_CHANNELS: `${API_BASE_URL}/payment/cashfree/renewal-channels`,
     RECORDING_ACCESS: `${API_BASE_URL}/payment/cashfree/recording-access`,
     SEAT_QUOTE: `${API_BASE_URL}/payment/cashfree/seat-quote`,
     ADMIN_PRICING_SETTINGS: `${API_BASE_URL}/payment/cashfree/admin/pricing-settings`,

@@ -14,8 +14,11 @@ import {
 } from "lucide-react";
 import { API_ENDPOINTS } from "../utils/constants.js";
 import { getAuthToken } from "../services/cashfreeCheckout.js";
+import { useLiveOrganization } from "../hooks/useLiveOrganization.js";
+import LiveOrganizationStatus from "../components/LiveOrganizationStatus.jsx";
 
 export default function CallRecordingManagement() {
+  const liveOrganization = useLiveOrganization();
   const navigate = useNavigate();
   const location = useLocation();
   const pendingSelectUserId = location.state?.selectUserId;
@@ -162,6 +165,7 @@ export default function CallRecordingManagement() {
         })
       : null;
 
+  if (liveOrganization.status !== "ready") return <LiveOrganizationStatus {...liveOrganization} />;
   return (
     <div className="min-h-full p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
       {/* Header */}
