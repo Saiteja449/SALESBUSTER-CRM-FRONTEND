@@ -5,7 +5,6 @@ import {
   Users,
   BarChart2,
   Bell,
-  LogOut,
   Bot,
   Sparkles,
   ChevronLeft,
@@ -14,20 +13,14 @@ import {
   FileText,
   Send,
   X,
-  LifeBuoy,
-  Target,
   TrendingUp,
   MessageCircle,
-  Link2,
   Lock,
-  Mic,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
-import { useSupportModal } from "../context/SupportModalContext.jsx";
-import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
 import brandLogo from "../assets/images/Logo.png";
-import { FaWhatsapp } from "react-icons/fa";
+import { FaMeta } from "react-icons/fa6";
 
 const sidebarDrawerWidth = 245;
 
@@ -40,20 +33,15 @@ export default function Sidebar({
   const navigate = useNavigate();
   const location = useLocation();
   const {
-    logout,
     currentUser,
     allUsers,
-    organization,
     isManager,
     isSalesPerson,
     hasWhatsAppCampaignsAddon,
     hasBIAnalystAddon,
-    hasTargetIntelligenceAddon,
     hasMarketingRoiAddon,
   } = useAuth();
   const { unreadCount } = useNotifications();
-  const { openInstantAiSupport, openMyTickets } = useSupportModal();
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isDailyReportsOpen, setIsDailyReportsOpen] = useState(() =>
     location.pathname.includes("/reports")
   );
@@ -96,38 +84,6 @@ export default function Sidebar({
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
         },
-        ...(!isSalesPerson && isOrgOwner
-          ? [
-              {
-                text: "Call Recordings",
-                icon: <Mic className="w-5 h-5 text-blue-500" />,
-                path: "/call-recordings",
-              },
-              {
-                text: "Target Intelligence",
-                icon: <Target className="w-5 h-5 text-emerald-500" />,
-                path: "/target-intelligence",
-                isUpgradeTab: !hasTargetIntelligenceAddon,
-              },
-            ]
-          : []),
-        ...(isOrgOwner
-          ? [
-              {
-                text: "Daily Reports",
-                icon: <FileText className="w-5 h-5 text-indigo-500" />,
-                isDailyReportsMenu: true,
-                onClick: () => {
-                  if (isCollapsed && handleToggleCollapse) {
-                    handleToggleCollapse();
-                    setIsDailyReportsOpen(true);
-                  } else {
-                    setIsDailyReportsOpen((prev) => !prev);
-                  }
-                },
-              },
-            ]
-          : []),
       ],
     },
     {
@@ -135,13 +91,8 @@ export default function Sidebar({
       items: [
         {
           text: "Unified Inbox",
-          icon: <FaWhatsapp className="w-5 h-5 text-green-500" />,
+          icon: <FaMeta className="w-5 h-5 text-blue-600" />,
           path: "/whatsapp",
-        },
-        {
-          text: "Channels",
-          icon: <Link2 className="w-5 h-5 text-emerald-500" />,
-          path: "/channels",
         },
         ...(!isSalesPerson && isOrgOwner
           ? [
@@ -169,6 +120,23 @@ export default function Sidebar({
           path: "/marketing-roi",
           isUpgradeTab: !hasMarketingRoiAddon,
         }] : []),
+        ...(isOrgOwner
+          ? [
+              {
+                text: "Daily Reports",
+                icon: <FileText className="w-5 h-5 text-indigo-500" />,
+                isDailyReportsMenu: true,
+                onClick: () => {
+                  if (isCollapsed && handleToggleCollapse) {
+                    handleToggleCollapse();
+                    setIsDailyReportsOpen(true);
+                  } else {
+                    setIsDailyReportsOpen((prev) => !prev);
+                  }
+                },
+              },
+            ]
+          : []),
         ...(isOrgOwner
           ? [
               {
@@ -205,16 +173,6 @@ export default function Sidebar({
           badge: unreadCount,
         },
       ],
-    },
-    {
-      title: "Help",
-      items: !isSalesPerson ? [
-        {
-          text: "Support & Help",
-          icon: <LifeBuoy className="w-5 h-5 text-blue-500" />,
-          path: "/support",
-        },
-      ] : [],
     },
   ];
 
@@ -528,34 +486,6 @@ export default function Sidebar({
           );
         })}
       </nav>
-
-
-      <hr className="shrink-0 border-brand-secondary/60" />
-
-      {/* ── 6. Logout Action ────────────────────────────────────────────── */}
-      <div className={`shrink-0 p-2.5 ${isCollapsed ? "flex justify-center relative group" : ""}`}>
-        <button
-          type="button"
-          onClick={() => setShowLogoutModal(true)}
-          title="Logout from CRM"
-          aria-label="Logout from SalesBuster CRM"
-          className={`flex items-center ${
-            isCollapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2 w-full"
-          } rounded-xl text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {!isCollapsed && <span className="text-xs font-bold text-left">Logout</span>}
-        </button>
-
-        {isCollapsed && (
-          <div
-            role="tooltip"
-            className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-xl whitespace-nowrap z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            Logout
-          </div>
-        )}
-      </div>
     </div>
   );
 
@@ -581,18 +511,6 @@ export default function Sidebar({
       >
         {drawerContent}
       </aside>
-
-      {/* Logout Confirmation Modal */}
-      <LogoutConfirmModal
-        isOpen={showLogoutModal}
-        onClose={() => setShowLogoutModal(false)}
-        onConfirm={() => {
-          setShowLogoutModal(false);
-          logout();
-        }}
-        currentUser={currentUser}
-        organization={organization}
-      />
     </>
   );
 }

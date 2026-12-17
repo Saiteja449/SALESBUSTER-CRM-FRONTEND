@@ -25,7 +25,6 @@ import SalesPersonDetails from "./pages/SalesPersonDetails.jsx";
 import SalesPersonReports from "./pages/SalesPersonReports.jsx";
 import WhatsAppChat from "./pages/WhatsAppChat.jsx";
 import WhatsAppConnectionGate from "./components/whatsapp/WhatsAppConnectionGate.jsx";
-import Channels from "./pages/Channels.jsx";
 import WhatsAppCampaigns from "./pages/WhatsAppCampaigns.jsx";
 import WhatsAppAutomations from "./pages/WhatsAppAutomations.jsx";
 import CreateCampaign from "./pages/CreateCampaign.jsx";
@@ -37,7 +36,6 @@ import AIFollowUps from "./pages/AIFollowUps.jsx";
 import OrganizationProfile from "./pages/OrganizationProfile.jsx";
 import BIAnalyst from "./pages/BIAnalyst.jsx";
 import EventDashboard from "./pages/EventDashboard.jsx";
-import TargetIntelligence from "./pages/TargetIntelligence.jsx";
 import MarketingROI from "./pages/MarketingROI.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
@@ -45,9 +43,9 @@ import AddonSchedule from "./pages/AddonSchedule.jsx";
 import FloatingBIAnalyst from "./components/FloatingBIAnalyst.jsx";
 import { isOrgAddonActive } from "./utils/addons.js";
 import BillingCheckout from "./pages/BillingCheckout.jsx";
-import CallRecordingManagement from "./pages/CallRecordingManagement.jsx";
 import WalletHistory from "./pages/WalletHistory.jsx";
 import TrialSignup from "./pages/TrialSignup.jsx";
+import Settings from "./pages/Settings.jsx";
 
 import Sidebar from "./components/Sidebar.jsx";
 import Header from "./components/Header.jsx";
@@ -112,26 +110,6 @@ function BIAnalystRoute({ children }) {
   return children ? children : <Outlet />;
 }
 
-function TargetIntelligenceRoute({ children }) {
-  const { isSalesPerson, isManager, currentUser, hasTargetIntelligenceAddon } = useAuth();
-  const isAuthorized =
-    !isSalesPerson &&
-    (isManager ||
-      currentUser?.role === "Sales Manager" ||
-      currentUser?.role === "Super Admin" ||
-      currentUser?.isOrgOwner);
-
-  if (!isAuthorized) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  if (!hasTargetIntelligenceAddon) {
-    return <AddonUpgradePrompt addon="targetIntelligence" />;
-  }
-
-  return children ? children : <Outlet />;
-}
-
 function MarketingRoiRoute({ children }) {
   const { hasMarketingRoiAddon, isSalesPerson } = useAuth();
 
@@ -187,7 +165,13 @@ function AppLayout() {
     }
   });
   const location = useLocation();
-  const isOrganizationSetup = location.pathname === "/organization";
+  const isSettingsPage = location.pathname.startsWith("/settings");
+  const isHeaderDropdownPage =
+    location.pathname.startsWith("/settings") ||
+    location.pathname.startsWith("/organization") ||
+    location.pathname.startsWith("/billing") ||
+    location.pathname.startsWith("/addon-schedule") ||
+    location.pathname.startsWith("/support");
   const { refreshNotifications } = useNotifications();
 
   // On-demand route loading: Data is loaded when navigating to specific views.
@@ -226,7 +210,7 @@ function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-bg-main text-text-primary font-sans">
-      {!isOrganizationSetup && (
+      {!isHeaderDropdownPage && (
         <Sidebar
           mobileOpen={mobileOpen}
           handleDrawerToggle={handleDrawerToggle}
@@ -237,16 +221,19 @@ function AppLayout() {
 
       <div
         className={`flex-grow flex flex-col min-h-screen transition-all duration-300 min-w-0 ${
-          isOrganizationSetup ? "" : isCollapsed ? "md:ml-20" : "md:ml-[245px]"
+          isHeaderDropdownPage ? "" : isCollapsed ? "md:ml-20" : "md:ml-[245px]"
         }`}
       >
-        <Header handleDrawerToggle={handleDrawerToggle} handleToggleCollapse={handleToggleCollapse} showNavigationToggle={!isOrganizationSetup} />
+        <Header handleDrawerToggle={handleDrawerToggle} handleToggleCollapse={handleToggleCollapse} showNavigationToggle={!isHeaderDropdownPage} />
         <main
           className={`flex-grow flex flex-col min-w-0 min-h-0 w-full ${
             location.pathname.startsWith("/bi-analyst")
               ? "h-[calc(100dvh-61px)] overflow-y-auto overflow-x-hidden pb-0"
-              : "pb-6 overflow-x-hidden"
+              : isSettingsPage
+                ? "pb-6"
+                : "pb-6 overflow-x-hidden"
           }`}
+          style={isSettingsPage ? { overflowX: "clip" } : undefined}
         >
           <Outlet />
         </main>
@@ -329,7 +316,7 @@ export default function App() {
               path="/call-recordings"
               element={
                 <ManagerRoute>
-                  <CallRecordingManagement />
+                  <Navigate to="/settings/call-recordings" replace />
                 </ManagerRoute>
               }
             />
@@ -341,6 +328,8 @@ export default function App() {
                 </ManagerRoute>
               }
             />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/:section" element={<Settings />} />
             <Route
               path="/addon-schedule"
               element={
@@ -405,7 +394,10 @@ export default function App() {
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/ai-followups" element={<AIFollowUps />} />
             <Route path="/whatsapp" element={<WhatsAppChat />} />
-            <Route path="/channels" element={<Channels />} />
+            <Route
+              path="/channels"
+              element={<Navigate to="/settings/channels" replace />}
+            />
             <Route
               path="/whatsapp/automations"
               element={
@@ -472,14 +464,6 @@ export default function App() {
                 <BIAnalystRoute>
                   <BIAnalyst />
                 </BIAnalystRoute>
-              }
-            />
-            <Route
-              path="/target-intelligence"
-              element={
-                <TargetIntelligenceRoute>
-                  <TargetIntelligence />
-                </TargetIntelligenceRoute>
               }
             />
             <Route path="/support" element={<ManagerRoute><SupportCenter /></ManagerRoute>} />
