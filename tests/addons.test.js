@@ -7,7 +7,7 @@ import {
   getOrgAddonTimeline,
   getRenewalAddonStart,
   isOrgAddonActive,
-} from "../src/utils/addons.js";
+} from "../src/features/billing/addons.js";
 
 const now = new Date("2026-12-04T10:00:00.000Z");
 const future = "2027-01-01T00:00:00.000Z";

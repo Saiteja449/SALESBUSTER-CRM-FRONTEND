@@ -9,7 +9,7 @@ import {
   buildCheckoutSourcePath,
   buildCheckoutNavigationState,
   resolveCheckoutBackPath,
-} from "../src/utils/billingPermissions.js";
+} from "../src/features/billing/billingPermissions.js";
 
 const futureDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
 const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

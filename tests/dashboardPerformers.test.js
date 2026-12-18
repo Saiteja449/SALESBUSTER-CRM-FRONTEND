@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergePerformersWithRoster } from "../src/utils/dashboardPerformers.js";
+import { mergePerformersWithRoster } from "../src/features/dashboard/dashboardPerformers.js";
 
 test("mergePerformersWithRoster adds newly created salesperson even when server summary is cached", () => {
   const cachedServerPerformers = [
