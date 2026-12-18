@@ -42,7 +42,9 @@ export default function WhatsAppTemplates() {
     try {
       const [res, autoRes] = await Promise.all([
         axios.get(API_ENDPOINTS.WHATSAPP_CLOUD.TEMPLATES),
-        axios.get(API_ENDPOINTS.WHATSAPP_AUTOMATIONS.SETTINGS).catch(() => null),
+        axios
+          .get(API_ENDPOINTS.WHATSAPP_AUTOMATIONS.SETTINGS)
+          .catch(() => null),
       ]);
       if (res.data.success) {
         setTemplates(res.data.data || []);
@@ -83,14 +85,17 @@ export default function WhatsAppTemplates() {
     try {
       const res = await axios.post(API_ENDPOINTS.WHATSAPP_CLOUD.SYNC_TEMPLATES);
       if (res.data.success) {
-        setToastMessage(res.data.message || "Templates synced successfully from Meta Graph API!");
+        setToastMessage(
+          res.data.message ||
+            "Templates synced successfully from Meta Graph API!",
+        );
         await fetchTemplates();
         setTimeout(() => setToastMessage(""), 5000);
       }
     } catch (err) {
       alert(
         err.response?.data?.message ||
-          "Failed to sync templates. Make sure Cloud API is connected in Settings."
+          "Failed to sync templates. Make sure Cloud API is connected in Settings.",
       );
     } finally {
       setSyncing(false);
@@ -115,10 +120,12 @@ export default function WhatsAppTemplates() {
     setDeleting(true);
     try {
       const res = await axios.delete(
-        API_ENDPOINTS.WHATSAPP_CLOUD.DELETE_TEMPLATE(deleteTarget.id)
+        API_ENDPOINTS.WHATSAPP_CLOUD.DELETE_TEMPLATE(deleteTarget.id),
       );
       if (res.data.success) {
-        setToastMessage(`Template "${deleteTarget.name}" deleted from Meta and CRM.`);
+        setToastMessage(
+          `Template "${deleteTarget.name}" deleted from Meta and CRM.`,
+        );
         setDeleteTarget(null);
         await fetchTemplates();
         setTimeout(() => setToastMessage(""), 5000);
@@ -126,7 +133,7 @@ export default function WhatsAppTemplates() {
     } catch (err) {
       alert(
         err.response?.data?.message ||
-          "Failed to delete template from Meta WhatsApp Cloud API."
+          "Failed to delete template from Meta WhatsApp Cloud API.",
       );
     } finally {
       setDeleting(false);
@@ -138,9 +145,10 @@ export default function WhatsAppTemplates() {
       !search ||
       t.name?.toLowerCase().includes(search.toLowerCase()) ||
       t.components?.some((c) =>
-        c.text?.toLowerCase().includes(search.toLowerCase())
+        c.text?.toLowerCase().includes(search.toLowerCase()),
       );
-    const categoryStr = typeof t.category === "object" ? t.category?.name : t.category;
+    const categoryStr =
+      typeof t.category === "object" ? t.category?.name : t.category;
     const matchCategory =
       categoryFilter === "All" || categoryStr === categoryFilter;
     const matchStatus = statusFilter === "All" || t.status === statusFilter;
@@ -155,7 +163,7 @@ export default function WhatsAppTemplates() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
+    <div className="p-4 md:p-6 space-y-6  mx-auto w-full">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -164,7 +172,8 @@ export default function WhatsAppTemplates() {
             <span>WhatsApp Message Templates</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Meta-approved message templates for outbound broadcasts and targeted campaigns
+            Meta-approved message templates for outbound broadcasts and targeted
+            campaigns
           </p>
         </div>
 
@@ -183,7 +192,9 @@ export default function WhatsAppTemplates() {
             disabled={syncing}
             className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
+            />
             <span>{syncing ? "Syncing..." : "Sync from Meta"}</span>
           </button>
 
@@ -271,7 +282,9 @@ export default function WhatsAppTemplates() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-medium">Category:</span>
+            <span className="text-xs text-slate-400 font-medium">
+              Category:
+            </span>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
@@ -325,7 +338,9 @@ export default function WhatsAppTemplates() {
               disabled={syncing}
               className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition-all inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
+              />
               <span>Sync from Meta</span>
             </button>
           </div>
@@ -338,10 +353,18 @@ export default function WhatsAppTemplates() {
               template.id ||
               template.metaTemplateId ||
               `${template.name}_${template.language}_${idx}`;
-            const headerComp = template.components?.find((c) => c.type === "HEADER");
-            const bodyComp = template.components?.find((c) => c.type === "BODY");
-            const footerComp = template.components?.find((c) => c.type === "FOOTER");
-            const buttonsComp = template.components?.find((c) => c.type === "BUTTONS");
+            const headerComp = template.components?.find(
+              (c) => c.type === "HEADER",
+            );
+            const bodyComp = template.components?.find(
+              (c) => c.type === "BODY",
+            );
+            const footerComp = template.components?.find(
+              (c) => c.type === "FOOTER",
+            );
+            const buttonsComp = template.components?.find(
+              (c) => c.type === "BUTTONS",
+            );
             const categoryStr =
               typeof template.category === "object"
                 ? template.category?.name || "UTILITY"
@@ -370,8 +393,8 @@ export default function WhatsAppTemplates() {
                         template.status === "APPROVED"
                           ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                           : template.status === "REJECTED"
-                          ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                          : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
                       }`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -456,8 +479,11 @@ export default function WhatsAppTemplates() {
                     onClick={() =>
                       navigate(
                         `/whatsapp/campaigns/create?templateId=${
-                          template._id || template.id || template.metaTemplateId || ""
-                        }`
+                          template._id ||
+                          template.id ||
+                          template.metaTemplateId ||
+                          ""
+                        }`,
                       )
                     }
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -521,28 +547,39 @@ export default function WhatsAppTemplates() {
             <div className="p-6 bg-slate-100/70 dark:bg-slate-950/50 flex-1 overflow-y-auto flex justify-center">
               {/* Phone Bubble Frame */}
               <div className="w-full max-w-sm bg-[#DCF8C6]/30 dark:bg-emerald-950/20 p-4 rounded-2xl border border-emerald-500/20 shadow-sm space-y-3">
-                {previewTemplate.components?.find((c) => c.type === "HEADER") && (
+                {previewTemplate.components?.find(
+                  (c) => c.type === "HEADER",
+                ) && (
                   <div className="text-sm font-bold text-slate-900 dark:text-white border-b border-emerald-500/10 pb-2">
-                    {previewTemplate.components.find((c) => c.type === "HEADER").text ||
+                    {previewTemplate.components.find((c) => c.type === "HEADER")
+                      .text ||
                       `[Header Media: ${
-                        previewTemplate.components.find((c) => c.type === "HEADER").format
+                        previewTemplate.components.find(
+                          (c) => c.type === "HEADER",
+                        ).format
                       }]`}
                   </div>
                 )}
 
                 <div className="text-xs text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed font-sans">
-                  {previewTemplate.components?.find((c) => c.type === "BODY")?.text ||
-                    "No body text"}
+                  {previewTemplate.components?.find((c) => c.type === "BODY")
+                    ?.text || "No body text"}
                 </div>
 
-                {previewTemplate.components?.find((c) => c.type === "FOOTER") && (
+                {previewTemplate.components?.find(
+                  (c) => c.type === "FOOTER",
+                ) && (
                   <div className="text-[10px] text-slate-500 italic pt-1">
-                    {previewTemplate.components.find((c) => c.type === "FOOTER").text}
+                    {
+                      previewTemplate.components.find(
+                        (c) => c.type === "FOOTER",
+                      ).text
+                    }
                   </div>
                 )}
 
-                {previewTemplate.components?.find((c) => c.type === "BUTTONS")?.buttons?.length >
-                  0 && (
+                {previewTemplate.components?.find((c) => c.type === "BUTTONS")
+                  ?.buttons?.length > 0 && (
                   <div className="pt-2 border-t border-emerald-500/10 space-y-1.5">
                     {previewTemplate.components
                       .find((c) => c.type === "BUTTONS")
@@ -587,12 +624,19 @@ export default function WhatsAppTemplates() {
                 Delete Template from Meta?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                Are you sure you want to delete <span className="font-semibold text-slate-700 dark:text-slate-200">&quot;{deleteTarget.name}&quot;</span>? This will permanently delete the template from your Meta WhatsApp Business Account and your CRM.
+                Are you sure you want to delete{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  &quot;{deleteTarget.name}&quot;
+                </span>
+                ? This will permanently delete the template from your Meta
+                WhatsApp Business Account and your CRM.
               </p>
               {getTemplateUsage(deleteTarget).length > 0 && (
                 <div className="mt-3 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-700 dark:text-amber-300">
                   <strong>Warning:</strong> This template is currently used by{" "}
-                  {getTemplateUsage(deleteTarget).join(" and ")}. Deleting it will break that automation until you select another approved template.
+                  {getTemplateUsage(deleteTarget).join(" and ")}. Deleting it
+                  will break that automation until you select another approved
+                  template.
                 </div>
               )}
             </div>

@@ -297,7 +297,12 @@ export function DashboardProvider({ children }) {
           responseTime: dynamicResponseTime,
           activityScore:
             p.assigned > 0
-              ? Math.round(convPct * 0.6 + fwCompletionPct * 0.4)
+              ? Number(
+                  (
+                    Math.min(100, Math.round(convPct * 0.6 + fwCompletionPct * 0.4)) /
+                    20
+                  ).toFixed(1)
+                )
               : 0,
         };
       })

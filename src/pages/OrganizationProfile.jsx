@@ -137,7 +137,7 @@ export default function OrganizationProfile() {
       const res = await axios.put(
         API_ENDPOINTS.ORGANIZATIONS.AI_SETTINGS,
         payload,
-        { headers }
+        { headers },
       );
 
       if (res.data?.success) {
@@ -148,7 +148,7 @@ export default function OrganizationProfile() {
     } catch (err) {
       setErrorMsg(
         err.response?.data?.message ||
-          "Could not save organization profile details."
+          "Could not save organization profile details.",
       );
     } finally {
       setSaving(false);
@@ -159,11 +159,11 @@ export default function OrganizationProfile() {
   const planLabel = org.isTrial
     ? "Free Trial"
     : org.subscriptionPlan
-    ? `${org.subscriptionPlan} Plan`
-    : "Active Plan";
+      ? `${org.subscriptionPlan} Plan`
+      : "Active Plan";
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto w-full  px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Organization Identity Header */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -185,7 +185,8 @@ export default function OrganizationProfile() {
                 </span>
               </div>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Manage your organization identity, business overview, and brand voice.
+                Manage your organization identity, business overview, and brand
+                voice.
               </p>
             </div>
           </div>
@@ -260,7 +261,10 @@ export default function OrganizationProfile() {
                   required
                   value={form.companyName}
                   onChange={(e) =>
-                    setForm((prev) => ({ ...prev, companyName: e.target.value }))
+                    setForm((prev) => ({
+                      ...prev,
+                      companyName: e.target.value,
+                    }))
                   }
                   placeholder="Enter your company name"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"

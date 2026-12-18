@@ -33,8 +33,20 @@ const ADDON_CONFIGS = {
     iconContainer: "bg-amber-500/10 border-amber-500/30",
     buttonClass:
       "bg-amber-500 hover:bg-amber-600 focus-visible:ring-2 focus-visible:ring-amber-400",
-    accent: { text: "text-amber-800", soft: "bg-amber-50", border: "border-amber-200", strong: "bg-amber-600", ring: "focus-visible:ring-amber-500" },
-    preview: { kind: "campaign", title: "Campaign preview", description: "Your campaign content and delivery settings will appear here.", chips: ["Audience segment", "Schedule", "Delivery status"] },
+    accent: {
+      text: "text-amber-800",
+      soft: "bg-amber-50",
+      border: "border-amber-200",
+      strong: "bg-amber-600",
+      ring: "focus-visible:ring-amber-500",
+    },
+    preview: {
+      kind: "campaign",
+      title: "Campaign preview",
+      description:
+        "Your campaign content and delivery settings will appear here.",
+      chips: ["Audience segment", "Schedule", "Delivery status"],
+    },
     meetingContext:
       "Upgrade Request: Activate WhatsApp Campaigns Add-on (Broadcast Marketing & Drip Automations).",
     features: [
@@ -71,8 +83,20 @@ const ADDON_CONFIGS = {
     iconContainer: "bg-blue-500/10 border-blue-500/30",
     buttonClass:
       "bg-blue-600 hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400",
-    accent: { text: "text-blue-800", soft: "bg-blue-50", border: "border-blue-200", strong: "bg-blue-600", ring: "focus-visible:ring-blue-500" },
-    preview: { kind: "analyst", title: "Ask about your CRM", description: "Conversational insights grounded in your organization’s CRM data.", chips: ["Pipeline", "Win/loss", "Executive summary"] },
+    accent: {
+      text: "text-blue-800",
+      soft: "bg-blue-50",
+      border: "border-blue-200",
+      strong: "bg-blue-600",
+      ring: "focus-visible:ring-blue-500",
+    },
+    preview: {
+      kind: "analyst",
+      title: "Ask about your CRM",
+      description:
+        "Conversational insights grounded in your organization’s CRM data.",
+      chips: ["Pipeline", "Win/loss", "Executive summary"],
+    },
     meetingContext:
       "Upgrade Request: Activate BI Analyst Add-on (Conversational Sales Analytics & Executive Reports).",
     features: [
@@ -109,8 +133,20 @@ const ADDON_CONFIGS = {
     iconContainer: "bg-emerald-500/10 border-emerald-500/30",
     buttonClass:
       "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-400",
-    accent: { text: "text-emerald-800", soft: "bg-emerald-50", border: "border-emerald-200", strong: "bg-emerald-600", ring: "focus-visible:ring-emerald-500" },
-    preview: { kind: "target", title: "Ideal customer profile", description: "Describe the accounts you want to find, then review transparent match signals.", chips: ["Industry", "Location", "Company size", "Decision maker"] },
+    accent: {
+      text: "text-emerald-800",
+      soft: "bg-emerald-50",
+      border: "border-emerald-200",
+      strong: "bg-emerald-600",
+      ring: "focus-visible:ring-emerald-500",
+    },
+    preview: {
+      kind: "target",
+      title: "Ideal customer profile",
+      description:
+        "Describe the accounts you want to find, then review transparent match signals.",
+      chips: ["Industry", "Location", "Company size", "Decision maker"],
+    },
     meetingContext:
       "Upgrade Request: Activate AI Target Data Intelligence Add-on (ICP Discovery & Lead Intelligence).",
     features: [
@@ -147,8 +183,20 @@ const ADDON_CONFIGS = {
     iconContainer: "bg-blue-500/10 border-blue-500/30",
     buttonClass:
       "bg-blue-600 hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400",
-    accent: { text: "text-blue-800", soft: "bg-blue-50", border: "border-blue-200", strong: "bg-blue-600", ring: "focus-visible:ring-blue-500" },
-    preview: { kind: "marketing", title: "Channel attribution", description: "Compare campaign activity with CRM outcomes across connected channels.", chips: ["Meta", "Google", "Organic"] },
+    accent: {
+      text: "text-blue-800",
+      soft: "bg-blue-50",
+      border: "border-blue-200",
+      strong: "bg-blue-600",
+      ring: "focus-visible:ring-blue-500",
+    },
+    preview: {
+      kind: "marketing",
+      title: "Channel attribution",
+      description:
+        "Compare campaign activity with CRM outcomes across connected channels.",
+      chips: ["Meta", "Google", "Organic"],
+    },
     meetingContext:
       "Upgrade Request: Activate Marketing ROI Dashboard Add-on (Ad Spend & Revenue Attribution).",
     features: [
@@ -184,58 +232,202 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
   const addonSelection = ADDON_KEY_TO_ID[addon] || "whatsapp_campaigns";
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border ${config.accent.border} ${config.accent.soft} px-4 py-3`}>
+    <main className="mx-auto w-full  px-4 py-6 sm:px-6 sm:py-10">
+      <div
+        className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border ${config.accent.border} ${config.accent.soft} px-4 py-3`}
+      >
         <div className="flex items-center gap-3">
-          <div className={`flex h-9 w-9 items-center justify-center rounded-lg border ${config.iconContainer}`} aria-hidden="true">{React.cloneElement(config.icon, { className: "h-5 w-5" })}</div>
-          <span className={`text-sm font-bold ${config.accent.text}`}>{config.title}</span>
+          <div
+            className={`flex h-9 w-9 items-center justify-center rounded-lg border ${config.iconContainer}`}
+            aria-hidden="true"
+          >
+            {React.cloneElement(config.icon, { className: "h-5 w-5" })}
+          </div>
+          <span className={`text-sm font-bold ${config.accent.text}`}>
+            {config.title}
+          </span>
         </div>
-        <span className="text-xs font-medium text-brand-primary/60">SalesBuster CRM <span aria-hidden="true">/</span> Add-on upgrade</span>
+        <span className="text-xs font-medium text-brand-primary/60">
+          SalesBuster CRM <span aria-hidden="true">/</span> Add-on upgrade
+        </span>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-brand-secondary bg-brand-light shadow-sm">
         <header className="border-b border-brand-secondary/80 bg-gradient-to-br from-brand-light via-brand-light to-brand-secondary/20 p-5 sm:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className={`inline-flex items-center gap-2 rounded-full border ${config.accent.border} ${config.accent.soft} px-3 py-1.5 text-xs font-semibold ${config.accent.text}`}>
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border ${config.accent.border} ${config.accent.soft} px-3 py-1.5 text-xs font-semibold ${config.accent.text}`}
+            >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{config.badge}</span><span className="h-1 w-1 rounded-full bg-current opacity-50" aria-hidden="true" /><span>Upgrade to use</span>
+              <span>{config.badge}</span>
+              <span
+                className="h-1 w-1 rounded-full bg-current opacity-50"
+                aria-hidden="true"
+              />
+              <span>Upgrade to use</span>
             </div>
-            <button type="button" onClick={() => navigate("/dashboard")} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-primary/70 transition hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue">
-              <ArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" /> Back to Dashboard
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-primary/70 transition hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue"
+            >
+              <ArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" />{" "}
+              Back to Dashboard
             </button>
           </div>
 
           <div className="flex items-start gap-4 sm:gap-5">
-            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${config.iconContainer} sm:h-16 sm:w-16`} aria-hidden="true">{config.icon}</div>
+            <div
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${config.iconContainer} sm:h-16 sm:w-16`}
+              aria-hidden="true"
+            >
+              {config.icon}
+            </div>
             <div className="min-w-0">
-              <h1 className="text-xl font-extrabold tracking-tight text-brand-primary sm:text-3xl">{config.title}</h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-brand-primary/70 sm:text-base">{config.subtitle}</p>
+              <h1 className="text-xl font-extrabold tracking-tight text-brand-primary sm:text-3xl">
+                {config.title}
+              </h1>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-brand-primary/70 sm:text-base">
+                {config.subtitle}
+              </p>
             </div>
           </div>
         </header>
 
         <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(230px,0.8fr)_minmax(0,1.5fr)]">
-          <section aria-labelledby="addon-preview-title" className={`rounded-xl border ${config.accent.border} ${config.accent.soft} p-4 sm:p-5`}>
+          <section
+            aria-labelledby="addon-preview-title"
+            className={`rounded-xl border ${config.accent.border} ${config.accent.soft} p-4 sm:p-5`}
+          >
             <div className="mb-4 flex items-center justify-between gap-3">
-              <div><p className={`text-xs font-bold uppercase tracking-wider ${config.accent.text}`}>A quick look</p><h2 id="addon-preview-title" className="mt-1 text-base font-bold text-brand-primary">{config.preview.title}</h2></div>
-              <div className={`flex h-9 w-9 items-center justify-center rounded-lg bg-brand-light ${config.accent.text}`} aria-hidden="true">
-                {config.preview.kind === "campaign" ? <MessageCircle className="h-5 w-5" /> : config.preview.kind === "analyst" ? <Sparkles className="h-5 w-5" /> : config.preview.kind === "target" ? <Filter className="h-5 w-5" /> : <BarChart3 className="h-5 w-5" />}
+              <div>
+                <p
+                  className={`text-xs font-bold uppercase tracking-wider ${config.accent.text}`}
+                >
+                  A quick look
+                </p>
+                <h2
+                  id="addon-preview-title"
+                  className="mt-1 text-base font-bold text-brand-primary"
+                >
+                  {config.preview.title}
+                </h2>
+              </div>
+              <div
+                className={`flex h-9 w-9 items-center justify-center rounded-lg bg-brand-light ${config.accent.text}`}
+                aria-hidden="true"
+              >
+                {config.preview.kind === "campaign" ? (
+                  <MessageCircle className="h-5 w-5" />
+                ) : config.preview.kind === "analyst" ? (
+                  <Sparkles className="h-5 w-5" />
+                ) : config.preview.kind === "target" ? (
+                  <Filter className="h-5 w-5" />
+                ) : (
+                  <BarChart3 className="h-5 w-5" />
+                )}
               </div>
             </div>
-            <p className="text-sm leading-5 text-brand-primary/70">{config.preview.description}</p>
+            <p className="text-sm leading-5 text-brand-primary/70">
+              {config.preview.description}
+            </p>
             <div className="mt-5 rounded-lg border border-brand-secondary bg-brand-light p-3">
-              {config.preview.kind === "campaign" && <div className="mb-3 flex items-center gap-2 border-b border-brand-secondary pb-2"><MessageCircle className={`h-4 w-4 ${config.accent.text}`} aria-hidden="true"/><span className="text-xs font-semibold text-brand-primary">WhatsApp campaign</span></div>}
-              {config.preview.kind === "analyst" && <div className="mb-3 flex items-start gap-2 rounded-md bg-brand-secondary/30 p-2"><Sparkles className={`mt-0.5 h-4 w-4 shrink-0 ${config.accent.text}`} aria-hidden="true"/><span className="text-xs text-brand-primary">Ask a question about your CRM</span></div>}
-              {config.preview.kind === "target" && <div className="mb-3 flex items-center gap-2 border-b border-brand-secondary pb-2"><Target className={`h-4 w-4 ${config.accent.text}`} aria-hidden="true"/><span className="text-xs font-semibold text-brand-primary">Target profile</span></div>}
-              {config.preview.kind === "marketing" && <div className="mb-3 flex h-16 items-end gap-2 border-b border-brand-secondary px-2"><span className={`h-6 flex-1 rounded-t ${config.accent.strong} opacity-40`} /><span className={`h-10 flex-1 rounded-t ${config.accent.strong} opacity-60`} /><span className={`h-8 flex-1 rounded-t ${config.accent.strong} opacity-80`} /><span className={`h-12 flex-1 rounded-t ${config.accent.strong}`} /></div>}
-              <div className="flex flex-wrap gap-2">{config.preview.chips.map((chip) => <span key={chip} className={`rounded-full border ${config.accent.border} px-2.5 py-1 text-[11px] font-medium ${config.accent.text}`}>{chip}</span>)}</div>
+              {config.preview.kind === "campaign" && (
+                <div className="mb-3 flex items-center gap-2 border-b border-brand-secondary pb-2">
+                  <MessageCircle
+                    className={`h-4 w-4 ${config.accent.text}`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-semibold text-brand-primary">
+                    WhatsApp campaign
+                  </span>
+                </div>
+              )}
+              {config.preview.kind === "analyst" && (
+                <div className="mb-3 flex items-start gap-2 rounded-md bg-brand-secondary/30 p-2">
+                  <Sparkles
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${config.accent.text}`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs text-brand-primary">
+                    Ask a question about your CRM
+                  </span>
+                </div>
+              )}
+              {config.preview.kind === "target" && (
+                <div className="mb-3 flex items-center gap-2 border-b border-brand-secondary pb-2">
+                  <Target
+                    className={`h-4 w-4 ${config.accent.text}`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-semibold text-brand-primary">
+                    Target profile
+                  </span>
+                </div>
+              )}
+              {config.preview.kind === "marketing" && (
+                <div className="mb-3 flex h-16 items-end gap-2 border-b border-brand-secondary px-2">
+                  <span
+                    className={`h-6 flex-1 rounded-t ${config.accent.strong} opacity-40`}
+                  />
+                  <span
+                    className={`h-10 flex-1 rounded-t ${config.accent.strong} opacity-60`}
+                  />
+                  <span
+                    className={`h-8 flex-1 rounded-t ${config.accent.strong} opacity-80`}
+                  />
+                  <span
+                    className={`h-12 flex-1 rounded-t ${config.accent.strong}`}
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {config.preview.chips.map((chip) => (
+                  <span
+                    key={chip}
+                    className={`rounded-full border ${config.accent.border} px-2.5 py-1 text-[11px] font-medium ${config.accent.text}`}
+                  >
+                    {chip}
+                  </span>
+                ))}
+              </div>
             </div>
           </section>
 
           <section aria-labelledby="addon-features-title">
-            <div className="mb-4"><h2 id="addon-features-title" className="text-lg font-bold text-brand-primary">Everything included</h2><p className="mt-1 text-sm text-brand-primary/65">Explore the tools available with this add-on.</p></div>
+            <div className="mb-4">
+              <h2
+                id="addon-features-title"
+                className="text-lg font-bold text-brand-primary"
+              >
+                Everything included
+              </h2>
+              <p className="mt-1 text-sm text-brand-primary/65">
+                Explore the tools available with this add-on.
+              </p>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {config.features.map((feature) => <article key={feature.title} className="flex items-start gap-3 rounded-xl border border-brand-secondary bg-brand-light p-4 transition-shadow hover:shadow-sm"><div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${config.accent.soft}`} aria-hidden="true">{feature.icon}</div><div className="min-w-0"><h3 className="text-sm font-bold leading-5 text-brand-primary">{feature.title}</h3><p className="mt-1.5 text-xs leading-5 text-brand-primary/65">{feature.desc}</p></div></article>)}
+              {config.features.map((feature) => (
+                <article
+                  key={feature.title}
+                  className="flex items-start gap-3 rounded-xl border border-brand-secondary bg-brand-light p-4 transition-shadow hover:shadow-sm"
+                >
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${config.accent.soft}`}
+                    aria-hidden="true"
+                  >
+                    {feature.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold leading-5 text-brand-primary">
+                      {feature.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-5 text-brand-primary/65">
+                      {feature.desc}
+                    </p>
+                  </div>
+                </article>
+              ))}
             </div>
           </section>
         </div>
@@ -243,12 +435,50 @@ export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {
         <footer className="border-t border-brand-secondary bg-brand-secondary/10 p-5 sm:p-8">
           <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
             <div className="flex items-start gap-3 rounded-xl border border-brand-secondary bg-brand-light p-4">
-              <ShieldCheck className={`mt-0.5 h-5 w-5 shrink-0 ${config.accent.text}`} aria-hidden="true" />
-              <div><p className="text-sm font-semibold text-brand-primary">Administrator approval required</p><p className="mt-1 text-xs leading-5 text-brand-primary/65">Activation follows organization administrator approval of your request.</p><button type="button" onClick={() => navigate("/billing")} className={`mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-bold ${config.accent.text} hover:underline focus-visible:outline-none focus-visible:ring-2 ${config.accent.ring}`}>View Plans &amp; Billing <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button></div>
+              <ShieldCheck
+                className={`mt-0.5 h-5 w-5 shrink-0 ${config.accent.text}`}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-sm font-semibold text-brand-primary">
+                  Administrator approval required
+                </p>
+                <p className="mt-1 text-xs leading-5 text-brand-primary/65">
+                  Activation follows organization administrator approval of your
+                  request.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate("/billing")}
+                  className={`mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-bold ${config.accent.text} hover:underline focus-visible:outline-none focus-visible:ring-2 ${config.accent.ring}`}
+                >
+                  View Plans &amp; Billing{" "}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
-              <button type="button" onClick={() => navigate("/billing")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-secondary bg-brand-light px-4 py-2.5 text-sm font-semibold text-brand-primary transition hover:bg-brand-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue"><CreditCard className="h-4 w-4" aria-hidden="true" /> Manage Billing &amp; Invoices</button>
-              <button type="button" onClick={() => navigate(`/billing/addons?addon=${encodeURIComponent(addonSelection)}`, { state: buildCheckoutNavigationState(location) })} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${config.buttonClass}`}>Checkout &amp; Activate Add-on <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+              <button
+                type="button"
+                onClick={() => navigate("/billing")}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-secondary bg-brand-light px-4 py-2.5 text-sm font-semibold text-brand-primary transition hover:bg-brand-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue"
+              >
+                <CreditCard className="h-4 w-4" aria-hidden="true" /> Manage
+                Billing &amp; Invoices
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/billing/addons?addon=${encodeURIComponent(addonSelection)}`,
+                    { state: buildCheckoutNavigationState(location) },
+                  )
+                }
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${config.buttonClass}`}
+              >
+                Checkout &amp; Activate Add-on{" "}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </footer>

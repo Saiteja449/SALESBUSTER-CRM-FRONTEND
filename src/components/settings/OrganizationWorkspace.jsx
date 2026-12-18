@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import axios from "axios";
+import AddonScheduleSection from "./AddonScheduleSection.jsx";
 import {
   buildCheckoutNavigationState,
   canPurchaseExtraSeats,
@@ -83,14 +84,6 @@ const STEPS = [
     description: "Tell the AI about your brand, what your company does, and how it should speak to prospective customers on WhatsApp.",
   },
   {
-    id: 2,
-    title: "AI Usage & Quota",
-    shortTitle: "AI Usage",
-    subtitle: "Review organization AI wallet activity and usage",
-    icon: Bot,
-    description: "AI services are managed centrally. Review your organization's wallet activity and daily usage here.",
-  },
-  {
     id: 3,
     title: "Products & Services Catalog",
     shortTitle: "Services",
@@ -105,14 +98,6 @@ const STEPS = [
     subtitle: "Information the AI should naturally gather from leads",
     icon: ListFilter,
     description: "Define the specific data points (location, budget, timeline, project requirements) the AI asks during conversation to qualify each lead.",
-  },
-  {
-    id: 5,
-    title: "Customer Messages & Greetings",
-    shortTitle: "Customer Messages",
-    subtitle: "Automated WhatsApp welcome greetings and missed-call notifications",
-    icon: MessageCircle,
-    description: "Configure the automated messages sent to customers on WhatsApp when they first message you or when an inbound call is missed.",
   },
   {
     id: 6,
@@ -142,7 +127,7 @@ const STEPS = [
 
 const SETUP_PHASES = [
   { id: "foundation", title: "Phase 1 · Business Foundation", description: "Set up your business profile, services, and lead qualification.", steps: [1, 3, 4] },
-  { id: "experience", title: "Phase 2 · AI & Customer Experience", description: "Review AI usage, configure customer messages, and add business knowledge.", steps: [2, 5, 6] },
+  { id: "experience", title: "Phase 2 · AI & Customer Experience", description: "Add company knowledge documents and FAQs for your AI assistant.", steps: [6] },
   { id: "launch", title: "Phase 3 · Launch", description: "Review, test, and activate your AI assistant.", steps: [7] },
 ];
 const SETUP_ORDER = SETUP_PHASES.flatMap((phase) => phase.steps);
@@ -2124,38 +2109,38 @@ export default function OrganizationWorkspace({ section = "ai-setup" }) {
   };
 
   const renderSubscriptionAndSeatsContent = () => (
-    <div className="space-y-5 animate-fadeIn">
-      {/* ── Organization Identification & Validity ── */}
-      <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/60 p-5 shadow-sm sm:p-7">
+    <div className="space-y-4 animate-fadeIn">
+      {/* ── Organization Summary & Validity Banner ── */}
+      <div className="rounded-2xl border border-slate-200 dark:border-border-main bg-white dark:bg-bg-card p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pilot-blue to-blue-700 text-white flex items-center justify-center font-black text-2xl shadow-sm shrink-0">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 text-white flex items-center justify-center font-black text-xl shadow-xs shrink-0">
               {(org.name || "S").charAt(0).toUpperCase()}
             </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-black text-text-primary">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-text-primary truncate">
                   {org.name || "Client Organization"}
                 </h2>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                  {org.status ? org.status.toUpperCase() : "ACTIVE"}
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 uppercase">
+                  {org.status ? org.status : "ACTIVE"}
                 </span>
               </div>
-              <p className="text-xs text-text-secondary mt-1">
+              <p className="text-xs text-slate-500 dark:text-text-secondary mt-0.5">
                 Organization license, sales representative seat allocations, and billing cycle.
               </p>
             </div>
           </div>
 
-          <div className="text-right sm:border-l border-border-main sm:pl-6 shrink-0">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary block">
+          <div className="rounded-xl border border-slate-200 dark:border-border-main bg-slate-50/80 dark:bg-bg-secondary/30 px-4 py-2.5 text-left sm:text-right shrink-0 w-full sm:w-auto">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-text-secondary block">
               Subscription Validity
             </span>
-            <span className="text-sm font-black text-text-primary block mt-0.5">
+            <span className="text-sm font-extrabold text-slate-900 dark:text-text-primary block mt-0.5">
               {formatDate(org.subscriptionEndDate)}
             </span>
             <span
-              className={`text-[11px] font-bold ${isExpired ? "text-red-500" : "text-emerald-600"}`}
+              className={`text-[11px] font-bold ${isExpired ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"}`}
             >
               {isExpired
                 ? "Subscription Expired"
@@ -2164,167 +2149,207 @@ export default function OrganizationWorkspace({ section = "ai-setup" }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 border-t border-blue-100 pt-5 mt-5 text-xs sm:grid-cols-3">
-          <div className="flex items-center gap-2.5 text-text-secondary">
-            <div className="p-2 rounded-xl bg-bg-secondary text-pilot-blue shrink-0">
-              <Mail size={14} />
-            </div>
-            <span className="text-text-primary font-medium truncate">
+        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100 dark:border-border-main text-xs">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-bg-secondary/40 border border-slate-200/70 dark:border-border-main px-3 py-1.5">
+            <Mail size={13} className="text-blue-600 shrink-0" />
+            <span className="text-slate-700 dark:text-text-primary font-medium truncate max-w-[240px]">
               {org.email || "No email"}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 text-text-secondary">
-            <div className="p-2 rounded-xl bg-bg-secondary text-pilot-blue shrink-0">
-              <Phone size={14} />
-            </div>
-            <span className="text-text-primary font-medium">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-bg-secondary/40 border border-slate-200/70 dark:border-border-main px-3 py-1.5">
+            <Phone size={13} className="text-blue-600 shrink-0" />
+            <span className="text-slate-700 dark:text-text-primary font-medium">
               {org.mobile || "No phone"}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 text-text-secondary">
-            <div className="p-2 rounded-xl bg-bg-secondary text-pilot-blue shrink-0">
-              <Globe size={14} />
-            </div>
-            <span className="text-text-primary font-medium truncate">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-bg-secondary/40 border border-slate-200/70 dark:border-border-main px-3 py-1.5">
+            <Globe size={13} className="text-blue-600 shrink-0" />
+            <span className="text-slate-700 dark:text-text-primary font-medium truncate max-w-[260px]">
               {org.website || "No website"}
             </span>
           </div>
         </div>
       </div>
 
-      {/* ── Seat Utilization, Billing Model & WhatsApp Mode ── */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        {/* Card 1: Seats */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between pb-3 border-b border-border-main">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-pilot-blue" />
-              <h3 className="font-bold text-xs text-text-primary">
-                Seat Utilization & Licensing
-              </h3>
+      {/* ── Balanced 2-Column Grid: Plan & Billing + Seat Utilization ── */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Card 1: Plan & Billing */}
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-border-main bg-white dark:bg-bg-card p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-border-main">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                  <CreditCard className="w-4 h-4" />
+                </span>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-text-primary">
+                  Plan &amp; Billing
+                </h3>
+              </div>
+              <span
+                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${
+                  org.isTrial
+                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    : "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                }`}
+              >
+                {org.isTrial ? "FREE TRIAL" : org.subscriptionPlan || "MONTHLY"}
+              </span>
             </div>
-            <span className="text-xs font-black text-pilot-blue">
-              {usedSeats} / {totalSeats} Used
-            </span>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-border-main/50">
+                <span className="text-slate-500 dark:text-text-secondary">
+                  Subscription Plan
+                </span>
+                <span className="font-bold text-slate-900 dark:text-text-primary uppercase">
+                  {org.isTrial
+                    ? "3-Day Free Trial"
+                    : org.subscriptionPlan
+                      ? `${org.subscriptionPlan} Seat-Wise`
+                      : "Monthly Seat-Wise"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-border-main/50">
+                <span className="text-slate-500 dark:text-text-secondary">
+                  Rate Per Seat
+                </span>
+                <span className="font-bold text-slate-900 dark:text-text-primary">
+                  {org.isTrial ? (
+                    "₹0 (Free Trial)"
+                  ) : (
+                    <>
+                      ₹{org.pricingPerSeat || 599} /{" "}
+                      {org.subscriptionPlan === "annually"
+                        ? "year"
+                        : org.subscriptionPlan === "quarterly"
+                          ? "quarter"
+                          : "month"}
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-border-main/50">
+                <span className="text-slate-500 dark:text-text-secondary">
+                  {org.isTrial ? "Trial Period" : "Current Cycle"}
+                </span>
+                <span className="font-semibold text-slate-900 dark:text-text-primary">
+                  {formatDate(
+                    org.isTrial
+                      ? org.trialStartDate || org.subscriptionStartDate
+                      : org.subscriptionStartDate
+                  )}{" "}
+                  &rarr;{" "}
+                  {formatDate(
+                    org.isTrial
+                      ? org.trialEndsAt || org.subscriptionEndDate
+                      : org.subscriptionEndDate
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1.5">
+                <span className="text-slate-500 dark:text-text-secondary">
+                  WhatsApp Connection
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Single Line (1 Device)
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="w-full bg-bg-secondary rounded-full h-3 overflow-hidden">
-            <div
-              className="bg-pilot-blue h-3 rounded-full transition-all duration-500"
-              style={{ width: `${seatPercentage}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 pt-2 text-center">
-            <div className="p-3 bg-bg-secondary/40 rounded-xl border border-border-main">
-              <div className="text-[10px] text-text-secondary font-bold uppercase">
-                Total Seats
-              </div>
-              <div className="text-base font-black text-text-primary mt-0.5">
-                {totalSeats}
-              </div>
-            </div>
-            <div className="p-3 bg-bg-secondary/40 rounded-xl border border-border-main">
-              <div className="text-[10px] text-text-secondary font-bold uppercase">
-                Active Reps
-              </div>
-              <div className="text-base font-black text-pilot-blue mt-0.5">
-                {usedSeats}
-              </div>
-            </div>
-            <div className="p-3 bg-bg-secondary/40 rounded-xl border border-border-main">
-              <div className="text-[10px] text-text-secondary font-bold uppercase">
-                Available
-              </div>
-              <div className="text-base font-black text-emerald-600 mt-0.5">
-                {remainingSeats}
-              </div>
-            </div>
+          <div className="pt-3 border-t border-slate-100 dark:border-border-main flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openCheckout("plans")}
+              className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
+            >
+              <Zap size={13} />
+              <span>Upgrade / Renew</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/billing")}
+              className="py-2.5 px-4 rounded-xl border border-slate-200 dark:border-border-main hover:bg-slate-50 dark:hover:bg-bg-secondary text-slate-700 dark:text-text-primary font-bold text-xs whitespace-nowrap transition-colors cursor-pointer"
+              title="View Invoices & Orders"
+            >
+              Invoices
+            </button>
           </div>
         </div>
 
-        {/* Card 2: Billing Model */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between pb-3 border-b border-border-main">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-pilot-blue" />
-              <h3 className="font-bold text-xs text-text-primary">
-                Billing & Commercial Model
-              </h3>
+        {/* Card 2: Seat Utilization & Licensing */}
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-border-main bg-white dark:bg-bg-card p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-border-main">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                  <Users className="w-4 h-4" />
+                </span>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-text-primary">
+                  Seat Utilization &amp; Licensing
+                </h3>
+              </div>
+              <span className="text-xs font-extrabold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/15 px-2.5 py-0.5 rounded-full">
+                {usedSeats} / {totalSeats} Used
+              </span>
             </div>
-            <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                org.isTrial
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                  : "bg-pilot-blue/10 text-pilot-blue"
-              }`}
-            >
-              {org.isTrial ? "FREE TRIAL" : org.subscriptionPlan || "MONTHLY"}
-            </span>
+
+            <div className="space-y-1.5">
+              <div className="w-full bg-slate-100 dark:bg-bg-secondary rounded-full h-2.5 overflow-hidden">
+                <div
+                  className={`h-2.5 rounded-full transition-all duration-500 ${
+                    seatPercentage >= 100
+                      ? "bg-red-500"
+                      : seatPercentage >= 80
+                        ? "bg-amber-500"
+                        : "bg-blue-600"
+                  }`}
+                  style={{ width: `${seatPercentage}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="p-3 bg-slate-50 dark:bg-bg-secondary/40 rounded-xl border border-slate-200/70 dark:border-border-main">
+                <div className="text-[10px] text-slate-500 dark:text-text-secondary font-bold uppercase tracking-wide">
+                  Total Seats
+                </div>
+                <div className="text-lg font-black text-slate-900 dark:text-text-primary mt-0.5 tabular-nums">
+                  {totalSeats}
+                </div>
+              </div>
+              <div className="p-3 bg-slate-50 dark:bg-bg-secondary/40 rounded-xl border border-slate-200/70 dark:border-border-main">
+                <div className="text-[10px] text-slate-500 dark:text-text-secondary font-bold uppercase tracking-wide">
+                  Active Reps
+                </div>
+                <div className="text-lg font-black text-blue-600 dark:text-blue-400 mt-0.5 tabular-nums">
+                  {usedSeats}
+                </div>
+              </div>
+              <div className="p-3 bg-slate-50 dark:bg-bg-secondary/40 rounded-xl border border-slate-200/70 dark:border-border-main">
+                <div className="text-[10px] text-slate-500 dark:text-text-secondary font-bold uppercase tracking-wide">
+                  Available
+                </div>
+                <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                  {remainingSeats}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between py-1.5 border-b border-border-main/50">
-              <span className="text-text-secondary">
-                Subscription Plan:
-              </span>
-              <span className="font-bold text-text-primary uppercase">
-                {org.isTrial
-                  ? "3-Day Free Trial"
-                  : org.subscriptionPlan
-                    ? `${org.subscriptionPlan} Seat-Wise`
-                    : "Monthly Seat-Wise"}
-              </span>
-            </div>
-            <div className="flex justify-between py-1.5 border-b border-border-main/50">
-              <span className="text-text-secondary">Rate Per Seat:</span>
-              <span className="font-bold text-text-primary">
-                {org.isTrial ? (
-                  "₹0 (Free Trial)"
-                ) : (
-                  <>
-                    ₹{org.pricingPerSeat || 599} /{" "}
-                    {org.subscriptionPlan === "annually"
-                      ? "year"
-                      : org.subscriptionPlan === "quarterly"
-                        ? "quarter"
-                        : "month"}
-                  </>
-                )}
-              </span>
-            </div>
-            <div className="flex justify-between py-1.5">
-              <span className="text-text-secondary">
-                {org.isTrial ? "Trial Period:" : "Current Cycle:"}
-              </span>
-              <span className="font-medium text-text-primary">
-                {formatDate(
-                  org.isTrial
-                    ? org.trialStartDate || org.subscriptionStartDate
-                    : org.subscriptionStartDate
-                )}{" "}
-                &rarr;{" "}
-                {formatDate(
-                  org.isTrial
-                    ? org.trialEndsAt || org.subscriptionEndDate
-                    : org.subscriptionEndDate
-                )}
-              </span>
-            </div>
-            <div className="pt-3 border-t border-border-main/50 flex gap-2">
-              <button
-                type="button"
-                onClick={() => openCheckout("plans")}
-                className="flex-1 py-2 px-3 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-              >
-                <Zap size={13} />
-                <span>Upgrade / Renew</span>
-              </button>
+          <div className="pt-3 border-t border-slate-100 dark:border-border-main flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-slate-500 dark:text-text-secondary">
+              {remainingSeats > 0
+                ? `${remainingSeats} ${remainingSeats === 1 ? "seat" : "seats"} available to assign`
+                : "All licensed seats are assigned"}
+            </span>
+            <div className="flex items-center gap-2">
               {canPurchaseExtraSeats(org) && (
                 <button
                   type="button"
                   onClick={() => openCheckout("extra_reps")}
-                  className="py-2 px-3 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 font-bold text-xs transition-colors cursor-pointer"
+                  className="py-2 px-3.5 rounded-xl bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold text-xs whitespace-nowrap transition-colors cursor-pointer"
                   title="Purchase Additional Sales Rep Seats"
                 >
                   + Add Reps
@@ -2332,143 +2357,22 @@ export default function OrganizationWorkspace({ section = "ai-setup" }) {
               )}
               <button
                 type="button"
-                onClick={() => navigate("/billing")}
-                className="py-2 px-3 rounded-xl border border-border-main hover:bg-bg-secondary text-text-primary font-bold text-xs transition-colors cursor-pointer"
-                title="View Invoices & Orders"
+                onClick={() => navigate("/performance")}
+                className="py-2 px-3.5 rounded-xl border border-slate-200 dark:border-border-main hover:bg-slate-50 dark:hover:bg-bg-secondary text-slate-700 dark:text-text-primary font-bold text-xs whitespace-nowrap transition-colors cursor-pointer"
               >
-                Invoices
+                Manage Team
               </button>
             </div>
           </div>
         </div>
-
-        {/* Card 3: WhatsApp Connection Mode */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between pb-3 border-b border-border-main">
-            <div className="flex items-center gap-2">
-              <MessageCircle className="w-4 h-4 text-emerald-500" />
-              <h3 className="font-bold text-xs text-text-primary">
-                WhatsApp Connection
-              </h3>
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
-              SINGLE LINE
-            </span>
-          </div>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between py-1.5 border-b border-border-main/50">
-              <span className="text-text-secondary">
-                Connection Mode:
-              </span>
-              <span className="font-bold text-text-primary">
-                Single Line (1 Device)
-              </span>
-            </div>
-            <div className="flex justify-between py-1.5">
-              <span className="text-text-secondary">
-                Max Devices:
-              </span>
-              <span className="font-bold text-text-primary">
-                1
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2 p-2.5 rounded-xl bg-bg-secondary/50 border border-border-main">
-            <Info className="w-3.5 h-3.5 text-text-secondary shrink-0 mt-0.5" />
-            <p className="text-[10px] text-text-secondary leading-relaxed">
-              WhatsApp connection mode provides unified WhatsApp Business communication for your sales team.
-            </p>
-          </div>
-        </div>
-
-        {/* Card 4: Organization Add-ons */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2 sm:p-6 xl:col-span-3">
-          <div className="flex items-center justify-between pb-3 border-b border-border-main">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-pilot-blue" />
-              <h3 className="font-bold text-xs text-text-primary">
-                Organization Add-ons
-              </h3>
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-pilot-blue/10 text-pilot-blue">
-              Modular Features
-            </span>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            {/* WhatsApp Campaigns Add-on */}
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-bg-secondary/40 border border-border-main/50">
-              <div className="space-y-0.5">
-                <div className="font-bold text-text-primary flex items-center gap-1.5">
-                  <Send className="w-3.5 h-3.5 text-emerald-500" />
-                  WhatsApp Campaigns
-                </div>
-                <div className="text-[11px] text-text-secondary">
-                  Bulk messaging, template sync, & audience batches
-                </div>
-              </div>
-              {isAddonActiveForOrg(org, "whatsappCampaigns") ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
-                  Active
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openCheckout("addons", "whatsapp_campaigns")}
-                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
-                >
-                  Unlock
-                </button>
-              )}
-            </div>
-
-            {/* BI Analyst Add-on */}
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-bg-secondary/40 border border-border-main/50">
-              <div className="space-y-0.5">
-                <div className="font-bold text-text-primary flex items-center gap-1.5">
-                  <Bot className="w-3.5 h-3.5 text-pilot-blue" />
-                  BI Analyst
-                </div>
-                <div className="text-[11px] text-text-secondary">
-                  AI CRM intelligence & Multimodal Live voice analytics
-                </div>
-              </div>
-              {isAddonActiveForOrg(org, "biAnalyst") ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-600">
-                  Active
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openCheckout("addons", "bi_analyst")}
-                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-pilot-blue hover:bg-pilot-blue-hover text-white transition-colors cursor-pointer"
-                >
-                  Unlock
-                </button>
-              )}
-            </div>
-
-          </div>
-
-          <button
-            type="button"
-            onClick={() => openCheckout("addons")}
-            className="w-full py-2 px-3 rounded-xl bg-pilot-blue/10 hover:bg-pilot-blue/20 text-pilot-blue font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Purchase Features &amp; Add-ons</span>
-          </button>
-
-          <div className="flex items-start gap-2 p-2.5 rounded-xl bg-bg-secondary/50 border border-border-main">
-            <Info className="w-3.5 h-3.5 text-text-secondary shrink-0 mt-0.5" />
-            <p className="text-[10px] text-text-secondary leading-relaxed">
-              Add-ons run through your current plan end date. Mid-cycle purchases are prorated, include applicable GST, and activate after payment is confirmed.
-            </p>
-          </div>
-        </div>
       </div>
+
+      {/* Unified Add-ons & Schedule */}
+      <AddonScheduleSection
+        orgOverride={orgData || cachedOrg}
+        onPurchaseAddons={() => openCheckout("addons")}
+        onUnlockAddon={(addonId) => openCheckout("addons", addonId)}
+      />
 
       {/* Daily Quota & Usage Monitor Card */}
       {renderDailyAiUsageCard(false)}
@@ -2477,10 +2381,8 @@ export default function OrganizationWorkspace({ section = "ai-setup" }) {
 
   const stepCompletion = {
     1: Boolean(aiSettings.companyName?.trim() && aiSettings.businessDescription?.trim() && aiSettings.agentPersona?.trim()),
-    2: Boolean(aiSettings.isAiConfigured),
     3: Boolean(aiSettings.services?.some((service) => service.name?.trim() && (service.name !== DEFAULT_SERVICE_TEMPLATE.name || service.description !== DEFAULT_SERVICE_TEMPLATE.description))),
     4: Boolean(aiSettings.qualificationFields?.some((field) => !DEFAULT_QUALIFICATION_FIELDS.some((defaultField) => defaultField.key === field.key && defaultField.label === field.label && defaultField.description === field.description))),
-    5: Boolean((aiSettings.welcomeMessageEnabled && aiSettings.welcomeTemplateName) || (aiSettings.missedCallMessageEnabled && aiSettings.missedCallTemplateName)),
     6: Boolean(aiSettings.knowledgeDocs?.length),
     7: Boolean(aiSettings.aiSetupCompletedAt || aiSettings.isAiConfigured),
     8: Boolean((org.isTrial || org.subscriptionPlan) && totalSeats > 0 && !isExpired),
@@ -3543,43 +3445,6 @@ export default function OrganizationWorkspace({ section = "ai-setup" }) {
               </section>
               <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4" aria-labelledby="phase-experience-heading">
                 {renderPhaseHeading(SETUP_PHASES[1])}
-                {renderStepTrigger(2)}
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {/* ── STEP 2: AI CONNECTION & QUOTA ─────────────────────────── */}
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {expandedStep === 2 && (
-              <div id="setup-step-content-2" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-6 animate-fadeIn">
-                <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
-                  <Sparkles size={18} className="mt-0.5 shrink-0 text-blue-700" aria-hidden="true" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900">AI services are managed by SalesBuster</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">No organization API key is needed. Review wallet activity and daily usage below.</p>
-                  </div>
-                </div>
-
-                {/* AI Wallet & Usage Monitor Card */}
-                {renderDailyAiUsageCard(true)}
-                {renderStepNavigation()}
-              </div>
-            )}
-
-                {renderStepTrigger(5)}
-            {/* ═════════════════════════════════════════════════════════════ */}
-            {/* ── STEP 5: CUSTOMER MESSAGES & GREETINGS ─────────────────── */}
-            {expandedStep === 5 && (
-              <div id="setup-step-content-5" className="mt-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6 space-y-5 animate-fadeIn">
-                <div className="p-6 rounded-2xl border border-border-main bg-bg-secondary/40">
-                  <h3 className="text-sm font-black text-text-primary">WhatsApp automations</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-                    Configure approved Meta templates for missed calls and new enquiries on the WhatsApp Automations page. Messages sent to customers must match a template approved by Meta.
-                  </p>
-                  <button type="button" onClick={() => navigate("/whatsapp/automations")} className="mt-4 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
-                    Open WhatsApp Automations
-                  </button>
-                </div>
-                {renderStepNavigation()}
-              </div>
-            )}
 
                 {renderStepTrigger(6)}
             {/* ── STEP 6: COMPANY KNOWLEDGE DOCUMENTS ────────────────────── */}
@@ -4996,13 +4861,11 @@ export default function OrganizationWorkspace({ section = "ai-setup" }) {
           <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><CreditCard size={19} aria-hidden="true" /></span>
-              <div><h2 id="subscription-page-heading" className="text-lg font-bold text-slate-900">Subscription &amp; Seats</h2><p className="mt-1 text-sm text-slate-600">Manage plan validity, representative seats, WhatsApp configuration, and daily usage.</p></div>
+              <div><h2 id="subscription-page-heading" className="text-lg font-bold text-slate-900">Subscription &amp; Seats</h2><p className="mt-1 text-sm text-slate-600">Manage plan validity, representative seats, add-on schedule, and daily usage.</p></div>
             </div>
             <button type="button" onClick={() => selectSetupStep(7)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><ChevronLeft size={16} aria-hidden="true" />Back to setup</button>
           </section>
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            {renderSubscriptionAndSeatsContent()}
-          </section>
+          {renderSubscriptionAndSeatsContent()}
         </main>
       )}
       {activeTab === "integrations" && (

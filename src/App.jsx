@@ -6,6 +6,7 @@ import {
   Navigate,
   Outlet,
   useLocation,
+  useParams,
 } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.jsx";
 import { useLeads } from "./context/LeadsContext.jsx";
@@ -22,7 +23,6 @@ import TeamPerformance from "./pages/TeamPerformance.jsx";
 import NotificationsPage from "./pages/NotificationsPage.jsx";
 import FollowUpReport from "./pages/FollowUpReport.jsx";
 import SalesPersonDetails from "./pages/SalesPersonDetails.jsx";
-import SalesPersonReports from "./pages/SalesPersonReports.jsx";
 import WhatsAppChat from "./pages/WhatsAppChat.jsx";
 import WhatsAppConnectionGate from "./components/whatsapp/WhatsAppConnectionGate.jsx";
 import WhatsAppCampaigns from "./pages/WhatsAppCampaigns.jsx";
@@ -31,7 +31,6 @@ import CreateCampaign from "./pages/CreateCampaign.jsx";
 import CampaignDetails from "./pages/CampaignDetails.jsx";
 import WhatsAppTemplates from "./pages/WhatsAppTemplates.jsx";
 import CreateWhatsAppTemplate from "./pages/CreateWhatsAppTemplate.jsx";
-import TestAI from "./pages/TestAI.jsx";
 import AIFollowUps from "./pages/AIFollowUps.jsx";
 import OrganizationProfile from "./pages/OrganizationProfile.jsx";
 import BIAnalyst from "./pages/BIAnalyst.jsx";
@@ -39,7 +38,6 @@ import EventDashboard from "./pages/EventDashboard.jsx";
 import MarketingROI from "./pages/MarketingROI.jsx";
 import PaymentStatus from "./pages/PaymentStatus.jsx";
 import BillingAdmin from "./pages/BillingAdmin.jsx";
-import AddonSchedule from "./pages/AddonSchedule.jsx";
 import FloatingBIAnalyst from "./components/FloatingBIAnalyst.jsx";
 import { isOrgAddonActive } from "./utils/addons.js";
 import BillingCheckout from "./pages/BillingCheckout.jsx";
@@ -53,6 +51,9 @@ import AccountSuspended from "./components/AccountSuspended.jsx";
 import NoOrganizationNotice from "./components/NoOrganizationNotice.jsx";
 import AddonUpgradePrompt from "./components/AddonUpgradePrompt.jsx";
 import SupportCenter from "./pages/SupportCenter.jsx";
+
+// Set to true to restore the floating BI Analyst shortcut.
+const SHOW_FLOATING_BI_ANALYST = false;
 
 function PublicRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -167,10 +168,7 @@ function AppLayout() {
   const location = useLocation();
   const isSettingsPage = location.pathname.startsWith("/settings");
   const isHeaderDropdownPage =
-    location.pathname.startsWith("/settings") ||
     location.pathname.startsWith("/organization") ||
-    location.pathname.startsWith("/billing") ||
-    location.pathname.startsWith("/addon-schedule") ||
     location.pathname.startsWith("/support");
   const { refreshNotifications } = useNotifications();
 
@@ -238,11 +236,19 @@ function AppLayout() {
           <Outlet />
         </main>
       </div>
-      {isManager && !isSalesPerson && isOrgAddonActive(organization, "biAnalyst") && (
+      {SHOW_FLOATING_BI_ANALYST && isManager && !isSalesPerson && isOrgAddonActive(organization, "biAnalyst") && (
         <FloatingBIAnalyst drawerOpen={mobileOpen} />
       )}
     </div>
   );
+}
+
+function SalesPersonReportsRedirect() {
+  const { id } = useParams();
+  const target = id
+    ? `/performance?rep=${encodeURIComponent(id)}&tab=daily`
+    : "/performance?tab=daily";
+  return <Navigate to={target} replace />;
 }
 
 export default function App() {
@@ -332,11 +338,7 @@ export default function App() {
             <Route path="/settings/:section" element={<Settings />} />
             <Route
               path="/addon-schedule"
-              element={
-                <ManagerRoute>
-                  <AddonSchedule />
-                </ManagerRoute>
-              }
+              element={<Navigate to="/settings/subscription" replace />}
             />
             <Route
               path="/billing"
@@ -389,7 +391,7 @@ export default function App() {
             <Route path="/salesperson/:id" element={<SalesPersonDetails />} />
             <Route
               path="/salesperson/:id/reports"
-              element={<ManagerRoute><SalesPersonReports /></ManagerRoute>}
+              element={<ManagerRoute><SalesPersonReportsRedirect /></ManagerRoute>}
             />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/ai-followups" element={<AIFollowUps />} />
@@ -467,7 +469,7 @@ export default function App() {
               }
             />
             <Route path="/support" element={<ManagerRoute><SupportCenter /></ManagerRoute>} />
-            <Route path="/test-ai" element={<TestAI />} />
+            <Route path="/test-ai" element={<Navigate to="/settings/test-ai" replace />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

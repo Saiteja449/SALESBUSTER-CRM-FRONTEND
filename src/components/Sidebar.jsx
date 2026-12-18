@@ -16,11 +16,18 @@ import {
   TrendingUp,
   MessageCircle,
   Lock,
+  Settings as SettingsIcon,
+  CreditCard,
+  CalendarDays,
+  Globe,
+  Link2,
+  Mic,
+  LifeBuoy,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotifications } from "../context/NotificationContext.jsx";
 import brandLogo from "../assets/images/Logo.png";
-import { FaMeta } from "react-icons/fa6";
+import { FaMeta, FaWhatsapp } from "react-icons/fa6";
 
 const sidebarDrawerWidth = 245;
 
@@ -34,7 +41,6 @@ export default function Sidebar({
   const location = useLocation();
   const {
     currentUser,
-    allUsers,
     isManager,
     isSalesPerson,
     hasWhatsAppCampaignsAddon,
@@ -42,18 +48,8 @@ export default function Sidebar({
     hasMarketingRoiAddon,
   } = useAuth();
   const { unreadCount } = useNotifications();
-  const [isDailyReportsOpen, setIsDailyReportsOpen] = useState(() =>
-    location.pathname.includes("/reports")
-  );
-
-  const salesReps = React.useMemo(
-    () =>
-      (allUsers || []).filter(
-        (u) =>
-          u.role === "Sales Representative" ||
-          u.role?.toLowerCase() === "sales person"
-      ),
-    [allUsers]
+  const [isSettingsOpen, setIsSettingsOpen] = useState(() =>
+    /^\/(settings|billing|addon-schedule)/.test(location.pathname)
   );
 
   const isOrgOwner =
@@ -97,8 +93,8 @@ export default function Sidebar({
         ...(!isSalesPerson && isOrgOwner
           ? [
               {
-                text: "WhatsApp Automations",
-                icon: <MessageCircle className="w-5 h-5 text-emerald-500" />,
+                text: " Automations",
+                icon: <FaWhatsapp className="w-5 h-5 text-emerald-500" />,
                 path: "/whatsapp/automations",
               },
               {
@@ -123,24 +119,7 @@ export default function Sidebar({
         ...(isOrgOwner
           ? [
               {
-                text: "Daily Reports",
-                icon: <FileText className="w-5 h-5 text-indigo-500" />,
-                isDailyReportsMenu: true,
-                onClick: () => {
-                  if (isCollapsed && handleToggleCollapse) {
-                    handleToggleCollapse();
-                    setIsDailyReportsOpen(true);
-                  } else {
-                    setIsDailyReportsOpen((prev) => !prev);
-                  }
-                },
-              },
-            ]
-          : []),
-        ...(isOrgOwner
-          ? [
-              {
-                text: "Team Performance",
+                text: "Sales Insights",
                 icon: <BarChart2 className="w-5 h-5" />,
                 path: "/performance",
               },
@@ -152,19 +131,10 @@ export default function Sidebar({
               },
             ]
           : []),
-        ...(import.meta.env.VITE_PROD === "true" || !isOrgOwner
-          ? []
-          : [
-              {
-                text: "Test AI",
-                icon: <Bot className="w-5 h-5" />,
-                path: "/test-ai",
-              },
-            ]),
       ],
     },
     {
-      title: "Notifications",
+      title: "Preferences & Notifications",
       items: [
         {
           text: "Notifications",
@@ -172,11 +142,50 @@ export default function Sidebar({
           path: "/notifications",
           badge: unreadCount,
         },
+        {
+          text: "Help & Support",
+          icon: <LifeBuoy className="w-5 h-5" />,
+          path: "/support",
+        },
+        {
+          text: "Settings",
+          icon: <SettingsIcon className="w-5 h-5" />,
+          isSettingsMenu: true,
+        },
       ],
     },
   ];
 
+  const settingsNavigation = [
+    ...(isOrgOwner
+      ? [
+          { text: "AI Setup Journey", path: "/settings/ai-setup", icon: <Bot className="w-4 h-4" /> },
+        ]
+      : []),
+    { text: "Channels", path: "/settings/channels", icon: <Link2 className="w-4 h-4" /> },
+    ...(isOrgOwner
+      ? [
+          { text: "Call Recording Access", path: "/settings/call-recordings", icon: <Mic className="w-4 h-4" /> },
+          { text: "Webhooks", path: "/settings/webhooks", icon: <Globe className="w-4 h-4" /> },
+          { text: "Subscription & Seats", path: "/settings/subscription", icon: <CreditCard className="w-4 h-4" /> },
+          { text: "Billing & Plans", path: "/billing", icon: <CreditCard className="w-4 h-4" /> },
+          ...(import.meta.env.VITE_PROD === "true"
+            ? []
+            : [{ text: "Test AI", path: "/settings/test-ai", icon: <Bot className="w-4 h-4" /> }]),
+        ]
+      : []),
+  ];
+
   const handleNav = (item) => {
+    if (item?.isSettingsMenu) {
+      if (isCollapsed && handleToggleCollapse) {
+        handleToggleCollapse();
+        setIsSettingsOpen(true);
+      } else {
+        setIsSettingsOpen((prev) => !prev);
+      }
+      return;
+    }
     if (typeof item === "object" && item.onClick) {
       item.onClick();
       return;
@@ -196,8 +205,8 @@ export default function Sidebar({
   };
 
   const isItemActive = (item) => {
-    if (item?.isDailyReportsMenu) {
-      return /^\/salesperson\/[^/]+\/reports/.test(location.pathname);
+    if (item?.isSettingsMenu) {
+      return /^\/(settings|billing|addon-schedule)/.test(location.pathname);
     }
     if (!item?.path) return false;
     if (location.pathname === item.path) return true;
@@ -327,9 +336,9 @@ export default function Sidebar({
             <div key={section.title} className="space-y-1.5">
               {/* Section Header */}
               {!isCollapsed ? (
-                <div className="flex items-center gap-2 px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 select-none dark:text-slate-400">
-                    {section.title}
-                  <span className="h-px flex-1 bg-slate-100 dark:bg-slate-800" aria-hidden="true" />
+                <div className="flex items-center gap-2 px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500 select-none dark:text-slate-400">
+                  <span className="whitespace-nowrap">{section.title}</span>
+                  <span className="h-px flex-1 min-w-2 bg-slate-100 dark:bg-slate-800" aria-hidden="true" />
                 </div>
               ) : sIdx > 0 ? (
                 <div className="my-2 border-t border-brand-secondary/50 mx-2" />
@@ -377,9 +386,9 @@ export default function Sidebar({
                           </span>
                         )}
 
-                        {!isCollapsed && item.isDailyReportsMenu && (
+                        {!isCollapsed && item.isSettingsMenu && (
                           <span className="text-brand-primary/50 shrink-0">
-                            {isDailyReportsOpen ? (
+                            {isSettingsOpen ? (
                               <ChevronDown className="w-4 h-4" />
                             ) : (
                               <ChevronRight className="w-4 h-4" />
@@ -444,38 +453,30 @@ export default function Sidebar({
                         </div>
                       )}
 
-                      {/* Daily Reports Salespersons Dropdown */}
-                      {!isCollapsed && item.isDailyReportsMenu && isDailyReportsOpen && (
+                      {!isCollapsed && item.isSettingsMenu && isSettingsOpen && (
                         <ul className="mt-1 ml-4 pl-3 border-l border-brand-secondary/70 space-y-1">
-                          {salesReps.length === 0 ? (
-                            <li className="px-2.5 py-1.5 text-xs text-brand-primary/50">
-                              No salespersons found
-                            </li>
-                          ) : (
-                            salesReps.map((rep) => {
-                              const repReportPath = `/salesperson/${rep.id}/reports`;
-                              const isRepActive = location.pathname === repReportPath;
-
-                              return (
-                                <li key={rep.id}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleNav(repReportPath)}
-                                    className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                                      isRepActive
-                                        ? "bg-purple-500/15 text-purple-600 dark:text-purple-300 font-bold"
-                                        : "text-brand-primary/70 hover:bg-brand-secondary/40 hover:text-brand-primary font-medium"
-                                    }`}
-                                  >
-                                    <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold flex items-center justify-center shrink-0">
-                                      {rep.avatar || rep.name?.slice(0, 2).toUpperCase() || "SR"}
-                                    </span>
-                                    <span className="truncate text-left">{rep.name}</span>
-                                  </button>
-                                </li>
-                              );
-                            })
-                          )}
+                          {settingsNavigation.map((entry) => {
+                            const active = location.pathname === entry.path ||
+                              (entry.path === "/billing" && location.pathname.startsWith("/billing")) ||
+                              (entry.path.startsWith("/settings/") && location.pathname === entry.path);
+                            return (
+                              <li key={entry.path}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleNav(entry)}
+                                  aria-current={active ? "page" : undefined}
+                                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                                    active
+                                      ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold"
+                                      : "text-brand-primary/70 hover:bg-brand-secondary/40 hover:text-brand-primary font-medium"
+                                  }`}
+                                >
+                                  {entry.icon}
+                                  <span className="truncate text-left">{entry.text}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </li>

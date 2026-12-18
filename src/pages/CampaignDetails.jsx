@@ -78,14 +78,17 @@ export default function CampaignDetails() {
   const fetchRecipients = useCallback(
     async (targetPage = 1) => {
       try {
-        const res = await axios.get(API_ENDPOINTS.WHATSAPP_CLOUD.RECIPIENTS(id), {
-          params: {
-            page: targetPage,
-            limit: 20,
-            status: statusFilter !== "All" ? statusFilter : undefined,
-            search: search.trim() || undefined,
+        const res = await axios.get(
+          API_ENDPOINTS.WHATSAPP_CLOUD.RECIPIENTS(id),
+          {
+            params: {
+              page: targetPage,
+              limit: 20,
+              status: statusFilter !== "All" ? statusFilter : undefined,
+              search: search.trim() || undefined,
+            },
           },
-        });
+        );
 
         if (res.data.success) {
           setRecipients(res.data.data || []);
@@ -96,7 +99,7 @@ export default function CampaignDetails() {
         console.error("Error loading recipients:", err);
       }
     },
-    [id, statusFilter, search]
+    [id, statusFilter, search],
   );
 
   useEffect(() => {
@@ -125,7 +128,7 @@ export default function CampaignDetails() {
               return { ...r, status: data.status };
             }
             return r;
-          })
+          }),
         );
         fetchAnalytics();
       }
@@ -192,7 +195,9 @@ export default function CampaignDetails() {
       await axios.post(API_ENDPOINTS.WHATSAPP_CLOUD.CANCEL(id));
       setShowCancelModal(false);
       await fetchCampaign();
-      setToastMessage("Campaign cancelled. Remaining queued messages will not be sent.");
+      setToastMessage(
+        "Campaign cancelled. Remaining queued messages will not be sent.",
+      );
       setTimeout(() => setToastMessage(""), 4000);
     } catch (err) {
       alert(err.response?.data?.message || "Failed to cancel campaign.");
@@ -205,7 +210,7 @@ export default function CampaignDetails() {
     setActionLoading(true);
     try {
       const res = await axios.post(
-        API_ENDPOINTS.WHATSAPP_CLOUD.RETRY_FAILED(id)
+        API_ENDPOINTS.WHATSAPP_CLOUD.RETRY_FAILED(id),
       );
       setShowRetryModal(false);
       setToastMessage(res.data.message || "Failed recipients re-queued.");
@@ -236,7 +241,8 @@ export default function CampaignDetails() {
           Campaign Not Found
         </h3>
         <p className="text-xs text-slate-500 mb-4">
-          This campaign may have been removed or you do not have permission to view it.
+          This campaign may have been removed or you do not have permission to
+          view it.
         </p>
         <button
           type="button"
@@ -254,7 +260,7 @@ export default function CampaignDetails() {
   const percent = Math.min(100, Math.round((sent / total) * 100));
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
+    <div className="p-4 md:p-6 space-y-6  mx-auto w-full">
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -276,12 +282,12 @@ export default function CampaignDetails() {
                 campaign.status === "Running"
                   ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                   : campaign.status === "Scheduled"
-                  ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30"
-                  : campaign.status === "Completed"
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                  : campaign.status === "Paused"
-                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                    ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30"
+                    : campaign.status === "Completed"
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : campaign.status === "Paused"
+                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500"
               }`}
             >
               {campaign.status === "Running" && (
@@ -297,7 +303,9 @@ export default function CampaignDetails() {
           <div className="flex items-center gap-3 text-xs text-slate-400 mt-1 flex-wrap">
             <span>Template: {campaign.templateName}</span>
             <span>•</span>
-            <span>Created: {new Date(campaign.createdAt).toLocaleString()}</span>
+            <span>
+              Created: {new Date(campaign.createdAt).toLocaleString()}
+            </span>
           </div>
         </div>
 
@@ -419,16 +427,16 @@ export default function CampaignDetails() {
                     {campaign.scheduleType === "recurring"
                       ? "Recurring Schedule"
                       : campaign.scheduleType === "specific_dates"
-                      ? "Specific Dates"
-                      : "One-Time Schedule"}
+                        ? "Specific Dates"
+                        : "One-Time Schedule"}
                   </span>
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                   {campaign.scheduleType === "recurring"
                     ? `Runs ${campaign.recurringSchedule?.frequency || "daily"} at ${campaign.recurringSchedule?.time || "10:00"}`
                     : campaign.scheduleType === "specific_dates"
-                    ? `Runs on ${campaign.scheduledDates?.length || 0} designated dates at ${campaign.recurringSchedule?.time || "10:00"}`
-                    : `Scheduled to run on ${campaign.scheduledAt ? new Date(campaign.scheduledAt).toLocaleString() : "configured date"}`}
+                      ? `Runs on ${campaign.scheduledDates?.length || 0} designated dates at ${campaign.recurringSchedule?.time || "10:00"}`
+                      : `Scheduled to run on ${campaign.scheduledAt ? new Date(campaign.scheduledAt).toLocaleString() : "configured date"}`}
                 </p>
               </div>
             </div>
@@ -436,7 +444,12 @@ export default function CampaignDetails() {
             {campaign.recurringSchedule?.nextRunAt && (
               <div className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0 self-start sm:self-auto shadow-xs flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                <span>Next Run: {new Date(campaign.recurringSchedule.nextRunAt).toLocaleString()}</span>
+                <span>
+                  Next Run:{" "}
+                  {new Date(
+                    campaign.recurringSchedule.nextRunAt,
+                  ).toLocaleString()}
+                </span>
               </div>
             )}
           </div>
@@ -679,12 +692,12 @@ export default function CampaignDetails() {
                           r.status === "Read"
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                             : r.status === "Delivered"
-                            ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-                            : r.status === "Sent"
-                            ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-                            : r.status === "Failed"
-                            ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-400"
+                              ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                              : r.status === "Sent"
+                                ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                                : r.status === "Failed"
+                                  ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-400"
                         }`}
                       >
                         {r.status}
@@ -751,7 +764,8 @@ export default function CampaignDetails() {
                 Cancel WhatsApp Campaign?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                Cancelling will permanently stop this campaign. Any remaining queued or scheduled messages will not be sent to recipients.
+                Cancelling will permanently stop this campaign. Any remaining
+                queued or scheduled messages will not be sent to recipients.
               </p>
             </div>
             <div className="flex items-center gap-2 pt-2">
@@ -768,7 +782,9 @@ export default function CampaignDetails() {
                 disabled={actionLoading}
                 className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                {actionLoading && (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                )}
                 <span>Confirm Cancel</span>
               </button>
             </div>
@@ -788,7 +804,8 @@ export default function CampaignDetails() {
                 Retry Failed Deliveries?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                This will re-queue all {campaign.failedCount} recipient messages that encountered errors during the previous dispatch run.
+                This will re-queue all {campaign.failedCount} recipient messages
+                that encountered errors during the previous dispatch run.
               </p>
             </div>
             <div className="flex items-center gap-2 pt-2">
@@ -805,7 +822,9 @@ export default function CampaignDetails() {
                 disabled={actionLoading}
                 className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                {actionLoading && (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                )}
                 <span>Retry Failed</span>
               </button>
             </div>

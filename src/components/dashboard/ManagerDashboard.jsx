@@ -436,15 +436,6 @@ export default function ManagerDashboard({
           </div>
         </div>
       </section>
-
-      {/* 5. Call Recording Access Per Salesperson */}
-      <CallRecordingSeats
-        headers={{ Authorization: `Bearer ${getAuthToken()}` }}
-        onBuySeats={() => onNavigate("/billing/addons?addon=call_recording_analysis")}
-      />
-
-      {/* 6. Bottom 4 Utility Cards */}
-    
     </div>
   );
 }

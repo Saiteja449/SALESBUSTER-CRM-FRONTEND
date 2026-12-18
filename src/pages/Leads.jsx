@@ -329,8 +329,9 @@ export default function Leads() {
     ? 1
     : Math.max(1, Math.ceil(totalLeadsCount / effectiveLimit));
 
-  // Always show the "Next Follow-up" column on desktop to match the Leads Directory layout
-  const showFollowUpColumn = true;
+  // Show the "Next Follow-up" column only on follow-up tabs
+  const showFollowUpColumn =
+    leadTypeTab === "TodayFollowup" || leadTypeTab === "UpcomingFollowup";
 
   // Filter state indicators
   const hasActiveFilters = Boolean(
@@ -787,13 +788,13 @@ export default function Leads() {
         </header>
 
         {/* ── 2. Pipeline Category Tabs Strip ────────────────────────────── */}
-        <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.04)] overflow-hidden">
+        <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.04)]">
           <div className="flex items-stretch">
             <div
               ref={scrollContainerRef}
               role="tablist"
               aria-label="Lead status pipeline tabs"
-              className="flex-1 flex items-stretch overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
+              className="flex-1 flex items-stretch overflow-x-auto rounded-l-[16px] scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
             >
               {tabsData.map((tab) => {
                 const isActive = leadTypeTab === tab.name;
@@ -1029,34 +1030,6 @@ export default function Leads() {
                     />
                   </div>
                 )}
-
-                <div className="relative">
-                  <select
-                    value={status}
-                    onChange={(e) => {
-                      setStatus(e.target.value);
-                      setPage(0);
-                    }}
-                    aria-label="Filter leads by lead status"
-                    className="appearance-none bg-white dark:bg-bg-main border border-[#E2E8F0] dark:border-border-main rounded-xl pl-3 pr-8 py-2 text-[12px] font-medium text-[#1E293B] dark:text-text-primary focus:outline-none focus:border-[#2563EB] cursor-pointer"
-                  >
-                    <option value="All">All Statuses</option>
-                    <option value="New">New</option>
-                    <option value="Missed Call">Missed Call</option>
-                    <option value="Follow Up">Follow Up</option>
-                    <option value="Not Interested">Not Interested</option>
-                    <option value="Not Attended">Not Attended</option>
-                    <option value="Not Responding">Not Responding</option>
-                    <option value="Price Issue">Price Issue</option>
-                    <option value="Future Leads">Future Leads</option>
-                    <option value="DND">DND</option>
-                    <option value="Converted">Converted</option>
-                  </select>
-                  <ChevronDown
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#64748B] pointer-events-none"
-                    aria-hidden="true"
-                  />
-                </div>
               </div>
 
               {/* Results Count & Reset Filters */}
@@ -1153,7 +1126,7 @@ export default function Leads() {
                   <th className="px-4 py-3">Source</th>
                   <th className="px-4 py-3">Status</th>
                   {showFollowUpColumn && (
-                    <th className="px-4 py-3">Next Follow-up</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Next Follow-up</th>
                   )}
                   {!isSalesRep && <th className="px-4 py-3">Assigned Rep</th>}
                   <th className="px-4 py-3">Enquired On</th>
@@ -1276,11 +1249,6 @@ export default function Leads() {
                               >
                                 {lead.name || "Unnamed Client"}
                               </button>
-                              {lead.company && (
-                                <span className="text-[11px] text-[#64748B] dark:text-text-secondary truncate max-w-[190px]">
-                                  {lead.company}
-                                </span>
-                              )}
                               <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                 <a
                                   href={`tel:${lead.phone}`}
@@ -1306,12 +1274,6 @@ export default function Leads() {
                                   )}
                                 </button>
                               </div>
-                              {lead.email && (
-                                <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B] dark:text-text-secondary truncate max-w-[190px] mt-0.5">
-                                  <Mail className="w-3 h-3 shrink-0 text-[#94A3B8]" />
-                                  <span className="truncate">{lead.email}</span>
-                                </span>
-                              )}
                             </div>
                           </div>
                         </td>

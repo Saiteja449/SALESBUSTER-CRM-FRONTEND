@@ -9,7 +9,10 @@ import {
   clearCheckoutDrafts,
 } from "../services/cashfreeCheckout.js";
 
-export default function BillingCheckout({ defaultTab = "plans", lockedTab = null }) {
+export default function BillingCheckout({
+  defaultTab = "plans",
+  lockedTab = null,
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -18,12 +21,12 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
   const backLabel = backPath.startsWith("/performance")
     ? "Back to Team Performance"
     : location.state?.checkoutSource === "addons"
-    ? "Back to Add-ons"
-    : backPath.startsWith("/billing/addons")
-    ? "Back to Add-ons"
-    : backPath === "/billing"
-    ? "Back to Billing & Plans"
-    : "Back";
+      ? "Back to Add-ons"
+      : backPath.startsWith("/billing/addons")
+        ? "Back to Add-ons"
+        : backPath === "/billing"
+          ? "Back to Billing & Plans"
+          : "Back";
 
   const tabParam = searchParams.get("tab");
   const addonParam = searchParams.get("addon");
@@ -31,7 +34,9 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
 
   const resolvedTab = lockedTab || tabParam || defaultTab;
   const resolvedSelection = addonParam || planParam || null;
-  const hasExplicitIntent = Boolean(lockedTab || tabParam || addonParam || planParam || defaultTab !== "plans");
+  const hasExplicitIntent = Boolean(
+    lockedTab || tabParam || addonParam || planParam || defaultTab !== "plans",
+  );
 
   const headerMeta = {
     plans: {
@@ -70,7 +75,7 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
   return (
     <div className="min-h-screen w-full max-w-none bg-[#F3F7FC] p-3 sm:p-5 xl:px-8 xl:py-6 space-y-5 animate-fadeIn">
       {/* Unified Single Top Header */}
-      <div className="mx-auto max-w-6xl space-y-3">
+      <div className="mx-auto  space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -106,7 +111,7 @@ export default function BillingCheckout({ defaultTab = "plans", lockedTab = null
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto ">
         <SubscriptionCheckoutFlow
           initialTab={resolvedTab}
           lockedTab={lockedTab}

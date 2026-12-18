@@ -14,8 +14,6 @@ import {
   ChevronRight,
   AlertCircle,
   MessageSquare,
-  CreditCard,
-  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSupportModal } from "../context/SupportModalContext.jsx";
@@ -29,7 +27,6 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
   const { openInstantAiSupport, openReportIssue } = useSupportModal();
   const { unreadCount = 0 } = useNotifications();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isHelpSubmenuOpen, setIsHelpSubmenuOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const profileMenuRef = useRef(null);
 
@@ -63,7 +60,6 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
   // Close menu on route change
   useEffect(() => {
     setIsProfileMenuOpen(false);
-    setIsHelpSubmenuOpen(false);
   }, [location.pathname]);
 
   // Get dynamic title based on path
@@ -76,7 +72,7 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
     if (path.startsWith("/services")) return "Service Offerings & Workflows";
     if (path.startsWith("/ai-followups")) return "AI Follow-ups";
     if (path.startsWith("/followups")) return "Follow-Up Agenda";
-    if (path.startsWith("/performance")) return "Sales Leaderboard";
+    if (path.startsWith("/performance")) return "Sales Insights";
     if (path.startsWith("/call-recordings")) return "Call Recording Management";
     if (path.startsWith("/bi-analyst")) return "BI Analyst";
     if (path.startsWith("/organization")) return "Organization Profile";
@@ -234,105 +230,11 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
                     <span>Settings</span>
                   </button>
 
-                  {isManager && (
-                    <>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          navigate("/billing");
-                        }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                      >
-                        <CreditCard className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                        <span>Billing &amp; Plans</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          navigate("/addon-schedule");
-                        }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                      >
-                        <CalendarDays className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                        <span>My Add-on Schedule</span>
-                      </button>
-                    </>
-                  )}
                 </div>
 
                 <div className="my-1 border-t border-slate-200/80 dark:border-slate-800" />
 
                 <div className="space-y-0.5">
-                  {/* Help & Support */}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    aria-expanded={isHelpSubmenuOpen}
-                    onClick={() => setIsHelpSubmenuOpen((prev) => !prev)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                  >
-                    <span className="flex items-center gap-3">
-                      <LifeBuoy className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                      <span>Help &amp; Support</span>
-                    </span>
-                    <ChevronRight
-                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 ${
-                        isHelpSubmenuOpen ? "rotate-90" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {isHelpSubmenuOpen && (
-                    <div className="ml-4 space-y-0.5 border-l border-slate-200 pl-2.5 py-1 dark:border-slate-800">
-                      {!isSalesPerson && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setIsProfileMenuOpen(false);
-                            setIsHelpSubmenuOpen(false);
-                            navigate("/support");
-                          }}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                        >
-                          <MessageSquare className="h-3.5 w-3.5 shrink-0 text-blue-500" />
-                          <span>Support Center</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          setIsHelpSubmenuOpen(false);
-                          openInstantAiSupport();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                      >
-                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-blue-500" />
-                        <span>Instant AI Support</span>
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          setIsHelpSubmenuOpen(false);
-                          openReportIssue();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                      >
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                        <span>Report an Issue</span>
-                      </button>
-                    </div>
-                  )}
-
                   {/* Log out */}
                   <button
                     type="button"

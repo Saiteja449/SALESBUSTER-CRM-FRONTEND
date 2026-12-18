@@ -39,10 +39,21 @@ import {
   ExternalLink,
 } from "lucide-react";
 import axios from "axios";
-import { API_BASE_URL, BACKEND_URL, ENABLE_AI_AUDIO_ANALYSIS } from "../utils/constants.js";
+import {
+  API_BASE_URL,
+  BACKEND_URL,
+  ENABLE_AI_AUDIO_ANALYSIS,
+} from "../utils/constants.js";
 import { useLeads } from "../context/LeadsContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { formatDate, formatTime, formatDateTime, getServiceColor, getRepName, getLocalTodayDateString } from "../utils/helpers.js";
+import {
+  formatDate,
+  formatTime,
+  formatDateTime,
+  getServiceColor,
+  getRepName,
+  getLocalTodayDateString,
+} from "../utils/helpers.js";
 import { socket } from "../utils/socket.js";
 import DatePicker from "../components/DatePicker.jsx";
 import RecordingsSidebar from "../components/leads/RecordingsSidebar.jsx";
@@ -74,7 +85,9 @@ export default function LeadDetails() {
   const [fetchAttempted, setFetchAttempted] = useState(false);
 
   const contextLead = useMemo(() => {
-    return leads.find((l) => String(l.id) === String(id) || String(l._id) === String(id));
+    return leads.find(
+      (l) => String(l.id) === String(id) || String(l._id) === String(id),
+    );
   }, [leads, id]);
 
   const currentLead = contextLead || fetchedLead;
@@ -118,9 +131,9 @@ export default function LeadDetails() {
   const isManagerRole = Boolean(
     isManager ||
     ["sales manager", "super_admin", "admin", "super admin"].includes(
-      (currentUser?.role || "").toLowerCase()
+      (currentUser?.role || "").toLowerCase(),
     ) ||
-    currentUser?.isOrgOwner
+    currentUser?.isOrgOwner,
   );
 
   // Active Workspace Tab
@@ -189,9 +202,14 @@ export default function LeadDetails() {
     if (!rec || !target) return false;
     const recId = rec._id || rec.id;
     const targetRecId = target.recordingId || target._id || target.id;
-    if (recId && targetRecId && String(recId) === String(targetRecId)) return true;
+    if (recId && targetRecId && String(recId) === String(targetRecId))
+      return true;
 
-    if (rec.callEventId && target.callEventId && String(rec.callEventId) === String(target.callEventId)) {
+    if (
+      rec.callEventId &&
+      target.callEventId &&
+      String(rec.callEventId) === String(target.callEventId)
+    ) {
       return true;
     }
 
@@ -199,14 +217,20 @@ export default function LeadDetails() {
     if (
       rec.url &&
       targetUrl &&
-      (rec.url === targetUrl || rec.url.includes(targetUrl) || targetUrl.includes(rec.url))
+      (rec.url === targetUrl ||
+        rec.url.includes(targetUrl) ||
+        targetUrl.includes(rec.url))
     ) {
       return true;
     }
 
     const targetName = target.recordingName || target.name;
     if (rec.name && targetName && rec.name === targetName) {
-      if (!rec.salespersonId || !target.salespersonId || String(rec.salespersonId) === String(target.salespersonId)) {
+      if (
+        !rec.salespersonId ||
+        !target.salespersonId ||
+        String(rec.salespersonId) === String(target.salespersonId)
+      ) {
         return true;
       }
     }
@@ -215,7 +239,9 @@ export default function LeadDetails() {
   };
 
   const allLeadRecordings = useMemo(() => {
-    const recs = Array.isArray(currentLead?.recordings) ? [...currentLead.recordings] : [];
+    const recs = Array.isArray(currentLead?.recordings)
+      ? [...currentLead.recordings]
+      : [];
     if (Array.isArray(currentLead?.callHistory)) {
       currentLead.callHistory.forEach((ch, idx) => {
         if (ch.recordingUrl || ch.recordingId) {
@@ -225,7 +251,9 @@ export default function LeadDetails() {
               _id: ch.recordingId || `ch-rec-${ch.calledAt || idx}`,
               id: ch.recordingId || `ch-rec-${ch.calledAt || idx}`,
               callEventId: ch.callEventId,
-              name: ch.recordingName || `Call Recording (${ch.salespersonName || "Rep"})`,
+              name:
+                ch.recordingName ||
+                `Call Recording (${ch.salespersonName || "Rep"})`,
               url: ch.recordingUrl,
               salespersonId: ch.salespersonId,
               salespersonName: ch.salespersonName || "Sales Representative",
@@ -294,7 +322,9 @@ export default function LeadDetails() {
   };
 
   const callTimeline = useMemo(() => {
-    let history = Array.isArray(currentLead?.callHistory) ? [...currentLead.callHistory] : [];
+    let history = Array.isArray(currentLead?.callHistory)
+      ? [...currentLead.callHistory]
+      : [];
 
     const recordings = allLeadRecordings;
 
@@ -308,20 +338,36 @@ export default function LeadDetails() {
         const matchingRecs = recordings.filter((r) => {
           const rKey = String(r._id || r.id || r.url);
           if (usedRecKeys.has(rKey)) return false;
-          if (repIdStr && r.salespersonId && String(r.salespersonId) === repIdStr) return true;
-          if (repNameLower && r.salespersonName && r.salespersonName.trim().toLowerCase() === repNameLower) return true;
+          if (
+            repIdStr &&
+            r.salespersonId &&
+            String(r.salespersonId) === repIdStr
+          )
+            return true;
+          if (
+            repNameLower &&
+            r.salespersonName &&
+            r.salespersonName.trim().toLowerCase() === repNameLower
+          )
+            return true;
           return false;
         });
 
         for (let i = 0; i < count; i++) {
           const pairedRec = matchingRecs[i] || null;
           if (pairedRec) {
-            usedRecKeys.add(String(pairedRec._id || pairedRec.id || pairedRec.url));
+            usedRecKeys.add(
+              String(pairedRec._id || pairedRec.id || pairedRec.url),
+            );
           }
           history.push({
             salespersonId: rep.salespersonId,
             salespersonName: rep.salespersonName || "Sales Representative",
-            calledAt: pairedRec?.uploadedAt || (i === 0 ? (rep.lastCalledAt || currentLead.lastCallAt || null) : null),
+            calledAt:
+              pairedRec?.uploadedAt ||
+              (i === 0
+                ? rep.lastCalledAt || currentLead.lastCallAt || null
+                : null),
             callType: "outgoing",
             status: "connected",
             duration: pairedRec?.duration || 0,
@@ -359,7 +405,7 @@ export default function LeadDetails() {
     // Also include any standalone recordings from allLeadRecordings that weren't in callHistory
     recordings.forEach((rec) => {
       const alreadyLinked = enriched.some(
-        (c) => c.recording && isMatchingRecording(rec, c.recording)
+        (c) => c.recording && isMatchingRecording(rec, c.recording),
       );
       if (!alreadyLinked) {
         enriched.push({
@@ -377,8 +423,15 @@ export default function LeadDetails() {
     });
 
     // Sort descending by calledAt (newest call first)
-    return enriched.sort((a, b) => new Date(b.calledAt || 0) - new Date(a.calledAt || 0));
-  }, [currentLead?.callHistory, currentLead?.repCallCounts, currentLead?.lastCallAt, allLeadRecordings]);
+    return enriched.sort(
+      (a, b) => new Date(b.calledAt || 0) - new Date(a.calledAt || 0),
+    );
+  }, [
+    currentLead?.callHistory,
+    currentLead?.repCallCounts,
+    currentLead?.lastCallAt,
+    allLeadRecordings,
+  ]);
 
   const todayStr = useMemo(() => getLocalTodayDateString(), []);
 
@@ -474,7 +527,8 @@ export default function LeadDetails() {
         type: "none",
         label: "No Follow-up Scheduled",
         icon: <Calendar className="w-4 h-4 text-brand-primary/50" />,
-        badgeClass: "bg-brand-secondary/30 text-brand-primary/70 border-brand-secondary",
+        badgeClass:
+          "bg-brand-secondary/30 text-brand-primary/70 border-brand-secondary",
       };
     }
 
@@ -489,7 +543,8 @@ export default function LeadDetails() {
         date: fwDate,
         time: lead.followupTime || lead.appointmentTime || "",
         icon: <AlertTriangle className="w-4 h-4 text-red-500" />,
-        badgeClass: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30 font-bold",
+        badgeClass:
+          "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30 font-bold",
       };
     }
 
@@ -500,7 +555,8 @@ export default function LeadDetails() {
         date: fwDate,
         time: lead.followupTime || lead.appointmentTime || "",
         icon: <Clock className="w-4 h-4 text-amber-500" />,
-        badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-bold",
+        badgeClass:
+          "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-bold",
       };
     }
 
@@ -510,7 +566,8 @@ export default function LeadDetails() {
       date: fwDate,
       time: lead.followupTime || lead.appointmentTime || "",
       icon: <Calendar className="w-4 h-4 text-blue-600" />,
-      badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 font-semibold",
+      badgeClass:
+        "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 font-semibold",
     };
   };
 
@@ -519,7 +576,9 @@ export default function LeadDetails() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
         <div className="w-8 h-8 border-3 border-pilot-blue border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold text-brand-primary/60">Loading lead details...</p>
+        <p className="text-xs font-semibold text-brand-primary/60">
+          Loading lead details...
+        </p>
       </div>
     );
   }
@@ -536,7 +595,9 @@ export default function LeadDetails() {
             Lead Record Not Found
           </h2>
           <p className="text-xs text-brand-primary/60 mt-1 max-w-sm mx-auto">
-            The customer lead you requested could not be located in your organization's directory. It may have been reassigned, deleted, or the ID is invalid.
+            The customer lead you requested could not be located in your
+            organization's directory. It may have been reassigned, deleted, or
+            the ID is invalid.
           </p>
         </div>
         <button
@@ -552,7 +613,7 @@ export default function LeadDetails() {
   }
 
   const leadFollowups = followups.filter(
-    (f) => String(f.leadId) === String(currentLead.id || currentLead._id)
+    (f) => String(f.leadId) === String(currentLead.id || currentLead._id),
   );
 
   const combinedHistory = leadFollowups
@@ -570,7 +631,8 @@ export default function LeadDetails() {
         scheduledDate: f.date,
         scheduledTime: f.time || "",
         notes: f.notes || "",
-        author: f.author || getRepName(currentLead.assignedTo, allUsers) || "System",
+        author:
+          f.author || getRepName(currentLead.assignedTo, allUsers) || "System",
         createdAt: creationDateStr,
       };
     })
@@ -583,7 +645,9 @@ export default function LeadDetails() {
   });
 
   const fwStatus = getFollowUpStatus(currentLead);
-  const serviceColor = getServiceColor(currentLead.service || "General Enquiry");
+  const serviceColor = getServiceColor(
+    currentLead.service || "General Enquiry",
+  );
 
   // Reassign directly (Managers only)
   const handleAssigneeChange = async (e) => {
@@ -592,7 +656,7 @@ export default function LeadDetails() {
       await updateLead(
         currentLead.id || currentLead._id,
         { assignedTo: nextAssignee },
-        currentUser?.name || "System"
+        currentUser?.name || "System",
       );
     } catch (error) {
       console.error(error);
@@ -605,8 +669,14 @@ export default function LeadDetails() {
     e.preventDefault();
 
     if (formData.status === "Follow Up") {
-      if (!formData.nextFollowUp || !followupType || !formData.comments.trim()) {
-        alert("Please supply a valid Follow Up Date, Channel Type, and Comments.");
+      if (
+        !formData.nextFollowUp ||
+        !followupType ||
+        !formData.comments.trim()
+      ) {
+        alert(
+          "Please supply a valid Follow Up Date, Channel Type, and Comments.",
+        );
         return;
       }
     }
@@ -628,7 +698,11 @@ export default function LeadDetails() {
     setIsSubmittingUpdate(true);
 
     try {
-      await updateLead(currentLead.id || currentLead._id, updatedFields, authorName);
+      await updateLead(
+        currentLead.id || currentLead._id,
+        updatedFields,
+        authorName,
+      );
 
       if (formData.status === "Follow Up") {
         addFollowup({
@@ -639,7 +713,8 @@ export default function LeadDetails() {
           time: formData.appointmentTime || "11:00 AM",
           priority: formData.importantLead ? "High" : "Medium",
           notes:
-            formData.comments || `Routine followup scheduled via ${followupType}`,
+            formData.comments ||
+            `Routine followup scheduled via ${followupType}`,
           author: authorName,
         });
       }
@@ -661,7 +736,7 @@ export default function LeadDetails() {
       await updateLead(
         currentLead.id || currentLead._id,
         { notes: notesText },
-        currentUser?.name || "System"
+        currentUser?.name || "System",
       );
       setEditingNotes(false);
     } catch (error) {
@@ -744,7 +819,7 @@ export default function LeadDetails() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-5 max-w-7xl mx-auto w-full">
+    <div className="p-4 md:p-6 space-y-5  mx-auto w-full">
       {/* ── Back Navigation ────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <button
@@ -768,7 +843,9 @@ export default function LeadDetails() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-brand-secondary/40">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow-xs">
-              {currentLead.name ? currentLead.name.substring(0, 1).toUpperCase() : "L"}
+              {currentLead.name
+                ? currentLead.name.substring(0, 1).toUpperCase()
+                : "L"}
             </div>
 
             <div className="min-w-0">
@@ -799,9 +876,11 @@ export default function LeadDetails() {
                   Source: {currentLead.source || "Direct Entry"}
                 </span>
 
-                {(currentLead.appointmentDate || currentLead.tags?.includes("Demo Booked")) && (
+                {(currentLead.appointmentDate ||
+                  currentLead.tags?.includes("Demo Booked")) && (
                   <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                    📅 Demo Booked: {currentLead.appointmentDate} {currentLead.appointmentTime || ""}
+                    📅 Demo Booked: {currentLead.appointmentDate}{" "}
+                    {currentLead.appointmentTime || ""}
                   </span>
                 )}
               </div>
@@ -874,7 +953,9 @@ export default function LeadDetails() {
                   {currentLead.email}
                 </a>
               ) : (
-                <span className="text-brand-primary/50 block mt-0.5">Not provided</span>
+                <span className="text-brand-primary/50 block mt-0.5">
+                  Not provided
+                </span>
               )}
             </div>
           </div>
@@ -887,7 +968,9 @@ export default function LeadDetails() {
                 Company / Org
               </span>
               <span className="font-semibold text-brand-primary truncate block mt-0.5">
-                {currentLead.company || currentLead.aiQualification?.company || "Not provided"}
+                {currentLead.company ||
+                  currentLead.aiQualification?.company ||
+                  "Not provided"}
               </span>
             </div>
           </div>
@@ -906,7 +989,8 @@ export default function LeadDetails() {
                       (u) =>
                         u.id === currentLead.assignedTo ||
                         u._id === currentLead.assignedTo ||
-                        u.name?.toLowerCase() === String(currentLead.assignedTo).toLowerCase()
+                        u.name?.toLowerCase() ===
+                          String(currentLead.assignedTo).toLowerCase(),
                     )?.id ||
                     currentLead.assignedTo ||
                     "Unassigned"
@@ -916,12 +1000,23 @@ export default function LeadDetails() {
                   className="bg-brand-light border border-brand-secondary text-xs font-bold text-brand-primary rounded-lg px-2 py-1 mt-0.5 focus:outline-none focus:border-blue-500 cursor-pointer w-full"
                 >
                   <option value="Unassigned">Unassigned</option>
-                  {allUsers.filter((u) => (!u.seatAccessPaused && u.status !== "inactive") ||
-                    String(u.id || u._id) === String(currentLead.assignedTo)).map((u) => (
-                    <option key={u.id || u._id} value={u.id || u._id} disabled={u.seatAccessPaused || u.status === "inactive"}>
-                      {u.name}{u.seatAccessPaused ? " (Access paused)" : ""}
-                    </option>
-                  ))}
+                  {allUsers
+                    .filter(
+                      (u) =>
+                        (!u.seatAccessPaused && u.status !== "inactive") ||
+                        String(u.id || u._id) ===
+                          String(currentLead.assignedTo),
+                    )
+                    .map((u) => (
+                      <option
+                        key={u.id || u._id}
+                        value={u.id || u._id}
+                        disabled={u.seatAccessPaused || u.status === "inactive"}
+                      >
+                        {u.name}
+                        {u.seatAccessPaused ? " (Access paused)" : ""}
+                      </option>
+                    ))}
                 </select>
               ) : (
                 <span className="font-semibold text-brand-primary truncate block mt-0.5">
@@ -1126,7 +1221,8 @@ export default function LeadDetails() {
                     </span>
                   </h3>
                   <p className="text-xs text-brand-primary/60 mt-0.5">
-                    How many times each sales representative has called this lead (synced via Mobile App)
+                    How many times each sales representative has called this
+                    lead (synced via Mobile App)
                   </p>
                 </div>
               </div>
@@ -1142,9 +1238,13 @@ export default function LeadDetails() {
             {repCallSummary.length === 0 ? (
               <div className="p-6 text-center rounded-xl bg-bg-main/50 border border-dashed border-brand-secondary/60">
                 <Phone className="w-8 h-8 text-brand-primary/30 mx-auto mb-2" />
-                <p className="text-xs font-bold text-brand-primary">No calls logged yet for this lead</p>
+                <p className="text-xs font-bold text-brand-primary">
+                  No calls logged yet for this lead
+                </p>
                 <p className="text-[11px] text-brand-primary/60 mt-1 max-w-md mx-auto">
-                  When representatives make calls or upload audio recordings through the SalesBuster Mobile App, each call attempt will be tracked and displayed here per sales rep.
+                  When representatives make calls or upload audio recordings
+                  through the SalesBuster Mobile App, each call attempt will be
+                  tracked and displayed here per sales rep.
                 </p>
               </div>
             ) : (
@@ -1169,7 +1269,9 @@ export default function LeadDetails() {
                             </span>
                             <span className="text-[11px] text-brand-primary/60 flex items-center gap-1 mt-0.5">
                               <Clock className="w-3 h-3 text-brand-primary/40 shrink-0" />
-                              {rep.lastCalledAt ? formatDateTime(rep.lastCalledAt) : "Date unrecorded"}
+                              {rep.lastCalledAt
+                                ? formatDateTime(rep.lastCalledAt)
+                                : "Date unrecorded"}
                             </span>
                           </div>
                         </div>
@@ -1182,32 +1284,46 @@ export default function LeadDetails() {
                       <div className="pt-2 border-t border-brand-secondary/40 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-brand-primary/70 font-medium flex items-center gap-1">
                           <Mic className="w-3 h-3 text-blue-500" />
-                          {rep.recordingsCount} {rep.recordingsCount === 1 ? "recording" : "recordings"}
+                          {rep.recordingsCount}{" "}
+                          {rep.recordingsCount === 1
+                            ? "recording"
+                            : "recordings"}
                         </span>
 
-                        {rep.recordingsCount > 0 && ENABLE_AI_AUDIO_ANALYSIS && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const repRecs = allLeadRecordings.filter(
-                                (r) =>
-                                  (r.salespersonId && String(r.salespersonId) === String(rep.salespersonId)) ||
-                                  (r.salespersonName && r.salespersonName === rep.salespersonName)
-                              );
-                              if (repRecs.length === 1) {
-                                setSelectedRecordingId(repRecs[0]._id || repRecs[0].id || repRecs[0].url);
-                              } else {
-                                setSelectedRecordingId(null);
-                              }
-                              setRecordingsRepFilter(rep.salespersonId || rep.salespersonName);
-                              setIsRecordingsSidebarOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-colors cursor-pointer"
-                          >
-                            <FileAudio className="w-3 h-3" />
-                            <span>Listen</span>
-                          </button>
-                        )}
+                        {rep.recordingsCount > 0 &&
+                          ENABLE_AI_AUDIO_ANALYSIS && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const repRecs = allLeadRecordings.filter(
+                                  (r) =>
+                                    (r.salespersonId &&
+                                      String(r.salespersonId) ===
+                                        String(rep.salespersonId)) ||
+                                    (r.salespersonName &&
+                                      r.salespersonName ===
+                                        rep.salespersonName),
+                                );
+                                if (repRecs.length === 1) {
+                                  setSelectedRecordingId(
+                                    repRecs[0]._id ||
+                                      repRecs[0].id ||
+                                      repRecs[0].url,
+                                  );
+                                } else {
+                                  setSelectedRecordingId(null);
+                                }
+                                setRecordingsRepFilter(
+                                  rep.salespersonId || rep.salespersonName,
+                                );
+                                setIsRecordingsSidebarOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-colors cursor-pointer"
+                            >
+                              <FileAudio className="w-3 h-3" />
+                              <span>Listen</span>
+                            </button>
+                          )}
                       </div>
                     </div>
                   ))}
@@ -1222,7 +1338,8 @@ export default function LeadDetails() {
                         Call History (Chronological)
                       </h4>
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                        {callTimeline.length} {callTimeline.length === 1 ? "call" : "calls"}
+                        {callTimeline.length}{" "}
+                        {callTimeline.length === 1 ? "call" : "calls"}
                       </span>
                     </div>
                     <span className="text-[10px] text-brand-primary/50 font-medium">
@@ -1233,12 +1350,16 @@ export default function LeadDetails() {
                   <div className="space-y-2">
                     {callTimeline.map((call, cIdx) => {
                       const callNumber = callTimeline.length - cIdx;
-                      const isConnected = call.status === "connected" || (call.duration > 0);
-                      const isMissed = call.status === "missed" || call.callType === "missed";
+                      const isConnected =
+                        call.status === "connected" || call.duration > 0;
+                      const isMissed =
+                        call.status === "missed" || call.callType === "missed";
 
                       return (
                         <div
-                          key={call.id || call._id || `${call.calledAt}-${cIdx}`}
+                          key={
+                            call.id || call._id || `${call.calledAt}-${cIdx}`
+                          }
                           className="p-3 rounded-xl bg-bg-main border border-brand-secondary/50 hover:border-blue-500/30 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs"
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -1253,8 +1374,8 @@ export default function LeadDetails() {
                                 isConnected
                                   ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                   : isMissed
-                                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
                               }`}
                             >
                               {isMissed ? (
@@ -1268,7 +1389,8 @@ export default function LeadDetails() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-bold text-brand-primary text-xs truncate">
-                                  {call.salespersonName || "Sales Representative"}
+                                  {call.salespersonName ||
+                                    "Sales Representative"}
                                 </span>
 
                                 <span
@@ -1276,11 +1398,13 @@ export default function LeadDetails() {
                                     isConnected
                                       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                                       : isMissed
-                                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                                      : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
+                                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                                        : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
                                   }`}
                                 >
-                                  {call.callType || "Call"} • {call.status || (isConnected ? "Connected" : "Completed")}
+                                  {call.callType || "Call"} •{" "}
+                                  {call.status ||
+                                    (isConnected ? "Connected" : "Completed")}
                                 </span>
 
                                 {call.duration > 0 && (
@@ -1292,7 +1416,11 @@ export default function LeadDetails() {
 
                               <div className="text-[11px] text-brand-primary/60 flex items-center gap-1.5 mt-0.5">
                                 <Clock className="w-3 h-3 text-brand-primary/40 shrink-0" />
-                                <span>{call.calledAt ? formatDateTime(call.calledAt) : "Date unrecorded"}</span>
+                                <span>
+                                  {call.calledAt
+                                    ? formatDateTime(call.calledAt)
+                                    : "Date unrecorded"}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -1394,7 +1522,7 @@ export default function LeadDetails() {
                 !["_id", "__v", "id"].includes(k) &&
                 v !== undefined &&
                 v !== null &&
-                v !== ""
+                v !== "",
             ) && (
               <div className="bg-brand-light border border-blue-500/30 rounded-2xl shadow-xs overflow-hidden">
                 <div className="p-4 border-b border-blue-500/20 bg-blue-500/5 flex items-center justify-between">
@@ -1411,13 +1539,15 @@ export default function LeadDetails() {
 
                 <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
                   {/* Service Intent */}
-                  {(currentLead.aiQualification?.intent || currentLead.service) && (
+                  {(currentLead.aiQualification?.intent ||
+                    currentLead.service) && (
                     <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20">
                       <span className="text-[10px] uppercase font-bold text-blue-600 block mb-1">
                         Service Intent
                       </span>
                       <span className="text-xs md:text-sm font-bold text-blue-700 dark:text-blue-300">
-                        {currentLead.service || currentLead.aiQualification?.intent}
+                        {currentLead.service ||
+                          currentLead.aiQualification?.intent}
                       </span>
                     </div>
                   )}
@@ -1475,7 +1605,8 @@ export default function LeadDetails() {
                   {qualificationFields &&
                     qualificationFields.map((f) => {
                       const val = currentLead.aiQualification?.[f.key];
-                      if (val === undefined || val === null || val === "") return null;
+                      if (val === undefined || val === null || val === "")
+                        return null;
                       return (
                         <div
                           key={f.key}
@@ -1564,16 +1695,21 @@ export default function LeadDetails() {
                 No activity records found
               </p>
               <p className="text-xs text-brand-primary/60 mt-1 max-w-sm mx-auto">
-                No follow-ups or activity logs match your current filter. Click "Schedule New" to add a task.
+                No follow-ups or activity logs match your current filter. Click
+                "Schedule New" to add a task.
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               {filteredHistory.map((item) => {
                 const isOverdueItem =
-                  !item.done && item.scheduledDate && item.scheduledDate < todayStr;
+                  !item.done &&
+                  item.scheduledDate &&
+                  item.scheduledDate < todayStr;
                 const isTodayItem =
-                  !item.done && item.scheduledDate && item.scheduledDate === todayStr;
+                  !item.done &&
+                  item.scheduledDate &&
+                  item.scheduledDate === todayStr;
 
                 return (
                   <div
@@ -1591,10 +1727,16 @@ export default function LeadDetails() {
                         {/* Checkbox to toggle done */}
                         <button
                           type="button"
-                          onClick={() => toggleFollowupDone(item.id, !item.done)}
+                          onClick={() =>
+                            toggleFollowupDone(item.id, !item.done)
+                          }
                           className="mt-0.5 text-brand-primary/50 hover:text-emerald-600 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-                          title={item.done ? "Mark as pending" : "Mark as completed"}
-                          aria-label={item.done ? "Mark as pending" : "Mark as completed"}
+                          title={
+                            item.done ? "Mark as pending" : "Mark as completed"
+                          }
+                          aria-label={
+                            item.done ? "Mark as pending" : "Mark as completed"
+                          }
                         >
                           {item.done ? (
                             <CheckSquare className="w-5 h-5 text-emerald-500" />
@@ -1607,10 +1749,13 @@ export default function LeadDetails() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
                               className={`text-xs font-bold ${
-                                item.done ? "line-through text-brand-primary/60" : "text-brand-primary"
+                                item.done
+                                  ? "line-through text-brand-primary/60"
+                                  : "text-brand-primary"
                               }`}
                             >
-                              {item.type} {item.isFollowup ? "Follow-up" : "Log"}
+                              {item.type}{" "}
+                              {item.isFollowup ? "Follow-up" : "Log"}
                             </span>
 
                             <span
@@ -1656,14 +1801,18 @@ export default function LeadDetails() {
                               <span className="flex items-center gap-1">
                                 <Calendar className="w-3.5 h-3.5" />
                                 Scheduled: {formatDate(item.scheduledDate)}{" "}
-                                {item.scheduledTime ? `at ${item.scheduledTime}` : ""}
+                                {item.scheduledTime
+                                  ? `at ${item.scheduledTime}`
+                                  : ""}
                               </span>
                             )}
                             <span className="flex items-center gap-1">
                               <User className="w-3.5 h-3.5 text-blue-500" />
                               By: {item.author}
                             </span>
-                            <span>Recorded: {formatDateTime(item.createdAt)}</span>
+                            <span>
+                              Recorded: {formatDateTime(item.createdAt)}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -1684,7 +1833,8 @@ export default function LeadDetails() {
               Update Lead Status & Engagement Schedule
             </h3>
             <p className="text-xs text-brand-primary/60">
-              Advance the customer across pipeline stages and log follow-up milestones
+              Advance the customer across pipeline stages and log follow-up
+              milestones
             </p>
           </div>
 
@@ -1761,7 +1911,9 @@ export default function LeadDetails() {
                     <option value="WhatsApp">WhatsApp Message</option>
                     <option value="Email">Email Communication</option>
                     <option value="Meeting">Direct Meeting</option>
-                    <option value="Consultation">Consultation Assessment</option>
+                    <option value="Consultation">
+                      Consultation Assessment
+                    </option>
                   </select>
                 </div>
               )}
@@ -1858,7 +2010,10 @@ export default function LeadDetails() {
         >
           <div className="bg-bg-card border border-border-main rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-[90vh]">
             <div className="flex justify-between items-center p-5 border-b border-border-main">
-              <h3 id="schedule-modal-title" className="font-bold text-text-primary text-base">
+              <h3
+                id="schedule-modal-title"
+                className="font-bold text-text-primary text-base"
+              >
                 Schedule Follow-up Task
               </h3>
               <button
@@ -1872,7 +2027,11 @@ export default function LeadDetails() {
             </div>
 
             <div className="p-5 overflow-y-auto">
-              <form id="schedule-form" onSubmit={handleSaveFollowup} className="space-y-4">
+              <form
+                id="schedule-form"
+                onSubmit={handleSaveFollowup}
+                className="space-y-4"
+              >
                 <div>
                   <label
                     htmlFor="fw-task-type"
@@ -1892,7 +2051,9 @@ export default function LeadDetails() {
                     <option value="WhatsApp">WhatsApp Message</option>
                     <option value="Email">Email Communication</option>
                     <option value="Meeting">Direct Meeting</option>
-                    <option value="Consultation">Consultation Assessment</option>
+                    <option value="Consultation">
+                      Consultation Assessment
+                    </option>
                   </select>
                 </div>
 
@@ -2001,7 +2162,10 @@ export default function LeadDetails() {
         >
           <div className="bg-bg-card border border-border-main rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-[90vh]">
             <div className="flex justify-between items-center p-5 border-b border-border-main">
-              <h3 id="activity-modal-title" className="font-bold text-text-primary text-base">
+              <h3
+                id="activity-modal-title"
+                className="font-bold text-text-primary text-base"
+              >
                 Log Completed Interaction
               </h3>
               <button
@@ -2015,7 +2179,11 @@ export default function LeadDetails() {
             </div>
 
             <div className="p-5 overflow-y-auto">
-              <form id="activity-form" onSubmit={handleSaveActivity} className="space-y-4">
+              <form
+                id="activity-form"
+                onSubmit={handleSaveActivity}
+                className="space-y-4"
+              >
                 <div>
                   <label
                     htmlFor="act-type"
