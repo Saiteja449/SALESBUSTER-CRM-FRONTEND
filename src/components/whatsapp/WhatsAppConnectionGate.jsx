@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Loader2, Lock, AlertCircle, Info, X } from "lucide-react";
+import { Lock, AlertCircle, Info, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { API_ENDPOINTS } from "../../utils/constants.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -64,9 +64,24 @@ export default function WhatsAppConnectionGate({
 
   if (checking) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-text-secondary gap-3">
-        <Loader2 className="w-7 h-7 animate-spin text-emerald-500" />
-        <p className="text-sm font-medium">Checking WhatsApp connection...</p>
+      <div
+        className="min-h-[65vh] flex flex-col items-center justify-center p-6 text-center"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-[#25D366] flex items-center justify-center mb-5 shadow-xs">
+          <FaWhatsapp className="w-9 h-9" aria-hidden="true" />
+        </div>
+        <div
+          className="w-10 h-10 rounded-full border-[3.5px] border-emerald-100 dark:border-emerald-950 border-t-emerald-500 animate-spin mb-5"
+          aria-hidden="true"
+        />
+        <h2 className="text-xl font-extrabold text-slate-900 dark:text-text-primary tracking-tight">
+          Checking WhatsApp connection...
+        </h2>
+        <p className="mt-1.5 text-sm font-medium text-slate-500 dark:text-text-secondary">
+          Please wait while we verify your WhatsApp status.
+        </p>
       </div>
     );
   }
@@ -154,7 +169,7 @@ export default function WhatsAppConnectionGate({
             <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={() => navigate(`/channels?returnTo=${returnTo}`)}
+                onClick={() => navigate(`/settings/channels?returnTo=${returnTo}`)}
                 className="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-[#0B8A75] hover:bg-[#097361] text-white transition cursor-pointer shadow-xs flex items-center justify-center gap-2"
               >
                 <FaWhatsapp className="w-4 h-4" />

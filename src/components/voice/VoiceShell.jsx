@@ -1,15 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import {
   X,
-  FileText,
-  Clock,
-  ExternalLink,
-  Signal,
-  Building2,
-  Sparkles,
-  Bot,
-  AudioWaveform,
+  Clock, Signal, Lightbulb, ChevronRight,
 } from "lucide-react";
+import "./VoiceShell.css";
 import VoiceOrbCanvas from "./VoiceOrbCanvas.jsx";
 import VoiceControls from "./VoiceControls.jsx";
 import VoiceSettingsPopover from "./VoiceSettingsPopover.jsx";
@@ -31,7 +25,7 @@ export default function VoiceShell({
   onClose,
   onMinimize,
   status = "idle",
-  toolDetails = null,
+  sessionStartedAt = null,
   inputVolume = 0,
   outputVolume = 0,
   liveTranscript = "",
@@ -60,26 +54,18 @@ export default function VoiceShell({
 
   const containerRef = useRef(null);
 
-  // Rotate hint every 5s if idle or listening
+  const active = isOpen && !summaryData && !["idle", "error", "connecting"].includes(status);
   useEffect(() => {
-    if (!isOpen) return;
-    const interval = setInterval(() => {
-      setHintIndex((prev) => (prev + 1) % SUGGESTED_HINTS.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [isOpen]);
-
-  // Session timer
-  useEffect(() => {
-    if (!isOpen || status === "idle") return;
-    const startTime = Date.now();
-    const timer = setInterval(() => {
-      setElapsedSec(Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [isOpen, status]);
+    if (!active) {
+      setElapsedSec(0);
+      return;
+    }
+    const start = sessionStartedAt ? new Date(sessionStartedAt).getTime() : Date.now();
+    const tick = () => setElapsedSec(Math.max(0, Math.floor((Date.now() - start) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [active, sessionStartedAt]);
 
   // Keyboard shortcuts (Space = mute, I = interrupt, Esc = minimize/close, ? = help)
   useEffect(() => {
@@ -89,7 +75,7 @@ export default function VoiceShell({
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
 
-      if (e.code === "Space") {
+      if (e.code === "Space" && tag !== "button" && !e.repeat) {
         e.preventDefault();
         onToggleMute?.();
       } else if (e.key === "Escape") {
@@ -123,46 +109,17 @@ export default function VoiceShell({
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
-  // Format Call-in-progress timer (MM:SS)
-  const formatCallTimer = (sec) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
-  };
-
-  const isSpeaking = status === "speaking";
-  const isTool = status === "tool_running";
-  const isProcessing = status === "processing";
-  const isConnecting = status === "connecting" || status === "reconnecting";
-
-  // Center status label
-  let liveStatusTitle = "Live • Listening...";
-  let liveStatusColor = "bg-emerald-500";
-  let liveStatusSubtitle = "Speak naturally — I'm here to help!";
-
-  if (isMuted) {
-    liveStatusTitle = "Microphone Muted";
-    liveStatusColor = "bg-rose-500";
-    liveStatusSubtitle = "Unmute or press Space to continue speaking";
-  } else if (isConnecting) {
-    liveStatusTitle = "Connecting to SalesBuster AI...";
-    liveStatusColor = "bg-blue-500 animate-pulse";
-    liveStatusSubtitle = "Establishing secure real-time audio channel";
-  } else if (isProcessing) {
-    liveStatusTitle = "Thinking...";
-    liveStatusColor = "bg-blue-500 animate-pulse";
-    liveStatusSubtitle = "Analyzing your query...";
-  } else if (isTool) {
-    liveStatusTitle = toolDetails?.friendlyLabel || "Querying CRM Database...";
-    liveStatusColor = "bg-amber-500 animate-spin";
-    liveStatusSubtitle = "Checking pipeline & sales records";
-  } else if (isSpeaking) {
-    liveStatusTitle = "Analyst Speaking...";
-    liveStatusColor = "bg-blue-500 animate-ping";
-    liveStatusSubtitle = liveTranscript ? `"${liveTranscript}"` : "Click the center orb to interrupt";
-  } else if (liveTranscript) {
-    liveStatusSubtitle = `"${liveTranscript}"`;
-  }
+  const mode = isMuted ? "muted" : status;
+  const connecting = ["idle", "connecting", "reconnecting"].includes(status);
+  const [title, subtitle, hint] = {
+    processing: ["Thinking...", "Analyzing your query...", 1],
+    speaking: ["Analyst Speaking...", "Let me share the information with you.", 2],
+    tool_running: ["Querying CRM Database...", "Fetching relevant information", 4],
+    muted: ["Microphone Muted", "Unmute or press Space to continue speaking", 0],
+    connecting: ["Connecting...", "Starting your voice session", 0],
+    reconnecting: ["Reconnecting...", "Restoring your voice session", 0],
+    idle: ["Getting ready...", "Starting your voice session", 0],
+  }[mode] || ["Live • Listening...", "Speak naturally — I'm here to help!", 0];
 
   return (
     <div
@@ -173,46 +130,21 @@ export default function VoiceShell({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#eef3ff]/90 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
         onClick={onMinimize || onClose}
       />
 
       {/* Main Pixel-Perfect Card Container */}
       <div
         ref={containerRef}
-        className="relative w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-[32px] border border-slate-200/80 shadow-2xl overflow-hidden flex flex-col justify-between p-6 sm:p-8 min-h-[500px] z-10 animate-in zoom-in-95 duration-200"
+        data-mode={mode}
+        className="voice-shell relative w-full max-w-[640px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[24px] border border-slate-200 bg-white text-[#0b1534] z-10"
       >
-        {/* Layered Wavy Gradient Hills Backdrop (Bottom) */}
-        <div className="absolute inset-x-0 bottom-0 pointer-events-none overflow-hidden h-44 opacity-75 z-0">
-          <svg
-            viewBox="0 0 1200 240"
-            className="w-full h-full"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M0,130 C240,190 480,90 720,140 C960,190 1080,110 1200,130 L1200,240 L0,240 Z"
-              fill="url(#wave-grad-1)"
-              opacity="0.6"
-            />
-            <path
-              d="M0,165 C300,110 600,210 900,150 C1050,120 1140,175 1200,165 L1200,240 L0,240 Z"
-              fill="url(#wave-grad-2)"
-              opacity="0.85"
-            />
-            <defs>
-              <linearGradient id="wave-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#DBEAFE" />
-                <stop offset="50%" stopColor="#DBEAFE" />
-                <stop offset="100%" stopColor="#EFF6FF" />
-              </linearGradient>
-              <linearGradient id="wave-grad-2" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#EFF6FF" />
-                <stop offset="50%" stopColor="#F5F3FF" />
-                <stop offset="100%" stopColor="#FAF5FF" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
+        <svg aria-hidden="true" viewBox="0 0 640 90" preserveAspectRatio="none" className="voice-hills">
+          <path d="M0 14 Q65 45 136 30 T315 36 C500 70 555 -18 640 9 V90 H0Z" opacity=".45"/>
+          <path d="M0 12 C115 24 120 101 377 58 S534 60 640 4 V90 H0Z" opacity=".55"/>
+          <path d="M0 48 Q62 35 175 80 T490 76 Q568 33 640 57 V90 H0Z" opacity=".6"/>
+        </svg>
 
         {/* Post-Session Summary View */}
         {summaryData ? (
@@ -235,53 +167,22 @@ export default function VoiceShell({
           </div>
         ) : (
           <>
-            {/* 1. Top Header Row */}
-            <div className="relative z-10 flex items-center justify-between pb-4">
-              {/* Left: Audio waveform logo + Brand Title */}
+            <div className="voice-top">
               <div className="flex items-center gap-3">
-                {/* 5-bar Sound Wave Logo Icon */}
-                <div className="flex items-center gap-0.5 h-6 text-blue-600">
-                  <span className="w-1 h-3.5 bg-blue-500 rounded-full" />
-                  <span className="w-1 h-5 bg-blue-600 rounded-full" />
-                  <span className="w-1 h-6 bg-blue-600 rounded-full" />
-                  <span className="w-1 h-4 bg-blue-500 rounded-full" />
-                  <span className="w-1 h-2.5 bg-blue-400 rounded-full" />
+                <div className="voice-brand" aria-hidden="true">
+                  {[13,21,30,19,11].map(height => <i key={height} style={{height}} />)}
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900 tracking-tight leading-tight">
-                    SalesBuster AI
-                  </h2>
-                  <p className="text-[11px] font-normal text-slate-500 leading-tight">
-                    Live Sales Assistant
-                  </p>
+                  <h2 className="text-base font-bold tracking-tight leading-5">SalesBuster AI</h2>
+                  <p className="text-[11px] text-slate-600 leading-[14px]">Live Sales Assistant</p>
                 </div>
               </div>
-
-              {/* Center: Connected Pill Badge with Signal bars */}
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Connected</span>
-                <Signal className="w-3.5 h-3.5 text-emerald-600 stroke-[2.2] ml-0.5" />
+              <div className="voice-connection">
+                <i />{connecting ? status === "reconnecting" ? "Reconnecting" : "Connecting" : "Connected"}<Signal size={16}/>
               </div>
-
-              {/* Right: Timer pill, Transcript icon button, Close button */}
-              <div className="flex items-center gap-2">
-                {/* Timer Badge */}
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 border border-slate-200/70 text-slate-700 text-xs font-semibold">
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
-                  <span className="font-mono">{formatTimer(elapsedSec)}</span>
-                </div>
-
-                {/* Close Button */}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close voice modal"
-                  title="Close"
-                  className="w-8 h-8 rounded-lg bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/70 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4 stroke-[2.2]" />
-                </button>
+              <div className="flex gap-3 items-center justify-self-end">
+                <div className="voice-time"><Clock size={15}/>{formatTimer(elapsedSec)}</div>
+                <button type="button" onClick={onClose} aria-label="Close voice modal"><X size={20}/></button>
               </div>
             </div>
 
@@ -297,60 +198,18 @@ export default function VoiceShell({
               </div>
             )}
 
-            {/* 2. Middle Row: 3-Column Floating Cards & Hero Waveform */}
-            <div className="relative z-10 flex flex-col  items-center justify-between gap-4 sm:gap-6 my-auto py-2">
-             
-
-              {/* Center Column: Hero Waveform & Glowing Microphone Orb */}
-              <div className="flex-1 w-full flex flex-col items-center justify-center px-2 order-1 lg:order-2">
-                <VoiceOrbCanvas
-                  status={status}
-                  inputVolume={inputVolume}
-                  outputVolume={outputVolume}
-                  isMuted={isMuted}
-                  onInterrupt={onInterrupt}
-                />
-
-                {/* Status Line: Green dot + Live • Listening... */}
-                <div className="flex items-center justify-center gap-2 mt-1">
-                  <span className={`w-2.5 h-2.5 rounded-full ${liveStatusColor}`} />
-                  <span className="text-sm font-bold text-slate-900 tracking-tight">
-                    {liveStatusTitle}
-                  </span>
-                </div>
-
-                {/* Subtitle / Live speech caption */}
-                <p className="text-xs sm:text-sm text-slate-500 font-normal text-center mt-1 max-w-lg truncate">
-                  {liveStatusSubtitle}
-                </p>
-              </div>
-
-              {/* Right Column: Try Saying Suggestion Card */}
-              <div className="w-full lg:w-64 bg-blue-50/80 backdrop-blur-sm border border-blue-100/90 rounded-2xl p-3.5 shadow-sm shrink-0 relative flex items-start gap-3 order-3">
-                {/* Robot Assistant Avatar */}
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <Bot className="w-5 h-5 stroke-[2.2]" />
-                </div>
-
-                {/* Prompt Info */}
-                <div className="flex-1 min-w-0 pr-4">
-                  <span className="text-[11px] font-medium text-slate-500 block leading-tight">
-                    Try saying:
-                  </span>
-                  <p className="text-xs font-semibold text-blue-950 mt-0.5 line-clamp-2 leading-snug">
-                    "{SUGGESTED_HINTS[hintIndex]}"
-                  </p>
-                </div>
-
-                {/* Sparkle/Sound accent in top-right */}
-                <div className="absolute top-2.5 right-2.5 text-blue-500">
-                  <Sparkles className="w-3.5 h-3.5 opacity-80" />
-                </div>
-              </div>
+            <div className="voice-main">
+              <VoiceOrbCanvas status={mode} inputVolume={inputVolume} outputVolume={outputVolume} onInterrupt={onInterrupt}/>
+              <h3 role="status"><i/>{title}</h3>
+              <p title={liveTranscript || undefined}>{subtitle}</p>
+              <button type="button" className="voice-hint" aria-label="Show next suggested question"
+                onClick={() => setHintIndex(i => (i + 1) % SUGGESTED_HINTS.length)}>
+                <span><Lightbulb size={23} strokeWidth={1.5}/></span>
+                <span><small>Try asking:</small>"{SUGGESTED_HINTS[(hint + hintIndex) % SUGGESTED_HINTS.length]}"</span>
+                <ChevronRight size={21}/>
+              </button>
             </div>
-
-            {/* 3. Bottom Controls Row */}
-            <div className="relative z-10 pt-2">
+            <div className="relative">
               <VoiceControls
                 isMuted={isMuted}
                 onToggleMute={onToggleMute}

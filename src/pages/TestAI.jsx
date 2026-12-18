@@ -239,7 +239,7 @@ export default function TestAI() {
   ];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] overflow-hidden p-3 sm:p-5 gap-3 max-w-[1600px] mx-auto w-full">
+    <div className="flex flex-col h-[calc(100vh-80px)] overflow-hidden gap-3 max-w-[1600px] mx-auto w-full">
       {/* ── Top Configuration & Context Banner ── */}
       <div className="rounded-2xl border border-border-main bg-bg-card p-3 sm:p-4 shadow-xs shrink-0 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-3">

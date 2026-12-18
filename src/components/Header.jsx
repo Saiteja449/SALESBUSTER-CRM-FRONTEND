@@ -79,10 +79,37 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
     if (path.startsWith("/billing")) return "Billing & Payments";
     if (path.startsWith("/addon-schedule")) return "My Add-on Schedule";
     if (path.startsWith("/notifications")) return "Alerts Panel";
+    if (path === "/settings/call-recordings") return "Call Recording Access";
     if (path.startsWith("/settings")) return "Settings";
     if (path.startsWith("/support")) return "Help & Support";
     if (path.startsWith("/salesperson")) return "Representative Details";
     return "SalesBuster CRM";
+  };
+
+  const handleHeaderBack = () => {
+    // Preserve the user's actual in-app path when there is browser history.
+    // Deep links have no useful previous app route, so use a page-specific parent.
+    if (typeof window.history.state?.idx === "number" && window.history.state.idx > 0) {
+      navigate(-1);
+      return;
+    }
+
+    const path = location.pathname;
+    let fallbackPath = "/dashboard";
+    if (path.startsWith("/whatsapp/campaigns/create")) {
+      fallbackPath = "/whatsapp/campaigns";
+    } else if (path.startsWith("/whatsapp/templates/create")) {
+      fallbackPath = "/whatsapp/templates";
+    } else if (path.startsWith("/whatsapp/templates")) {
+      fallbackPath = "/whatsapp/campaigns";
+    } else if (path === "/billing") {
+      fallbackPath = "/settings/subscription";
+    } else if (path.startsWith("/billing/") || path === "/payment/status") {
+      fallbackPath = "/billing";
+    } else if (path.startsWith("/organization")) {
+      fallbackPath = "/settings";
+    }
+    navigate(fallbackPath);
   };
 
   const displayName = currentUser?.name || "User";
@@ -105,9 +132,9 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
           {!showNavigationToggle && (
             <button
               type="button"
-              onClick={() => navigate("/dashboard")}
-              aria-label="Back to Dashboard"
-              title="Back to Dashboard"
+              onClick={handleHeaderBack}
+              aria-label="Go back"
+              title="Go back"
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
             >
               <ArrowLeft className="h-5 w-5" />

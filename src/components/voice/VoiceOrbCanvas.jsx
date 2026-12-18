@@ -1,198 +1,40 @@
-import { useEffect, useRef } from "react";
-import { Mic } from "lucide-react";
+import { Mic, MicOff } from "lucide-react";
 
-/**
- * Pixel-Perfect Horizontal Audio Waveform with Center Glowing Microphone Orb
- * Matches reference design:
- * - Left side: blue audio bars reacting to volume
- * - Center: glowing radial blue gradient orb with white microphone icon & concentric ripple rings
- * - Right side: purple/violet audio bars reacting to volume
- */
-export default function VoiceOrbCanvas({
-  status = "idle",
-  inputVolume = 0,
-  outputVolume = 0,
-  isMuted = false,
-  onInterrupt,
-}) {
-  const canvasRef = useRef(null);
-  const smoothedVolRef = useRef(0.06);
+const levels = [4, 5, 15, 8, 18, 16, 23, 32, 39, 44, 31, 15, 9];
 
-  const isSpeaking = status === "speaking";
-  const isListening = status === "listening" && !isMuted;
-  const isTool = status === "tool_running";
-  const isProcessing = status === "processing";
-  const isConnecting = status === "connecting" || status === "reconnecting";
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    let animId;
-    let phase = 0;
-
-    const numBarsPerSide = 18;
-    const barWidth = 4;
-    const barGap = 4.5;
-    const centerOrbRadius = 42; // Space for the center orb
-
-    const render = () => {
-      if (document.hidden) {
-        animId = requestAnimationFrame(render);
-        return;
-      }
-
-      phase += 0.05;
-      const width = canvas.width;
-      const height = canvas.height;
-      const centerY = height / 2;
-      const centerX = width / 2;
-
-      ctx.clearRect(0, 0, width, height);
-
-      // Determine active volume
-      const targetVol = isSpeaking
-        ? outputVolume
-        : isListening
-        ? inputVolume
-        : isTool || isProcessing
-        ? 0.22
-        : isConnecting
-        ? 0.12
-        : 0.05;
-
-      // Damped volume smoothing (fast attack 60ms, smooth decay 220ms)
-      const currentVol = smoothedVolRef.current;
-      const attackFactor = 0.35;
-      const releaseFactor = 0.1;
-      const factor = targetVol > currentVol ? attackFactor : releaseFactor;
-      smoothedVolRef.current = currentVol + (targetVol - currentVol) * factor;
-      const vol = Math.max(0.06, Math.min(1.0, smoothedVolRef.current));
-
-      // 1. Draw Left Waveform (Blue bars: #3B82F6 -> #2563EB)
-      for (let i = 0; i < numBarsPerSide; i++) {
-        // Position outwards from center orb
-        const distanceFromCenter = i; // 0 closest to orb, 17 furthest left
-        const x = centerX - centerOrbRadius - 12 - (distanceFromCenter * (barWidth + barGap));
-
-        // Taper: taller near the orb, gently tapering down towards the edge
-        const taper = Math.sin(((numBarsPerSide - distanceFromCenter) / numBarsPerSide) * (Math.PI / 2));
-        const wave = Math.sin(phase + i * 0.45) * 0.3 + 0.7;
-        const barHeight = Math.max(
-          6,
-          vol * 65 * taper * wave + (isListening || isSpeaking ? 6 : 4)
-        );
-
-        ctx.fillStyle = isMuted
-          ? "#94A3B8"
-          : `rgba(59, 130, 246, ${Math.min(1, 0.45 + taper * 0.55)})`;
-        ctx.beginPath();
-        if (ctx.roundRect) {
-          ctx.roundRect(x - barWidth, centerY - barHeight / 2, barWidth, barHeight, 2.5);
-        } else {
-          ctx.rect(x - barWidth, centerY - barHeight / 2, barWidth, barHeight);
-        }
-        ctx.fill();
-      }
-
-      // 2. Draw Right Waveform (Purple/Violet bars: #1D4ED8 -> #1E40AF)
-      for (let i = 0; i < numBarsPerSide; i++) {
-        // Position outwards from center orb to the right
-        const distanceFromCenter = i; // 0 closest to orb, 17 furthest right
-        const x = centerX + centerOrbRadius + 12 + (distanceFromCenter * (barWidth + barGap));
-
-        // Taper: taller near the orb, tapering down towards the right edge
-        const taper = Math.sin(((numBarsPerSide - distanceFromCenter) / numBarsPerSide) * (Math.PI / 2));
-        const wave = Math.cos(phase + i * 0.45) * 0.3 + 0.7;
-        const barHeight = Math.max(
-          6,
-          vol * 65 * taper * wave + (isListening || isSpeaking ? 6 : 4)
-        );
-
-        ctx.fillStyle = isMuted
-          ? "#94A3B8"
-          : `rgba(147, 51, 234, ${Math.min(1, 0.45 + taper * 0.55)})`;
-        ctx.beginPath();
-        if (ctx.roundRect) {
-          ctx.roundRect(x, centerY - barHeight / 2, barWidth, barHeight, 2.5);
-        } else {
-          ctx.rect(x, centerY - barHeight / 2, barWidth, barHeight);
-        }
-        ctx.fill();
-      }
-
-      animId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => cancelAnimationFrame(animId);
-  }, [status, inputVolume, outputVolume, isMuted, isSpeaking, isListening, isTool, isProcessing, isConnecting]);
-
+export default function VoiceOrbCanvas({ status, inputVolume, outputVolume, onInterrupt }) {
+  const speaking = status === "speaking";
+  const thinking = ["processing", "connecting", "reconnecting", "idle"].includes(status);
+  const querying = status === "tool_running";
+  const muted = status === "muted";
+  const volume = Math.min(1, Math.max(0, (speaking ? outputVolume : inputVolume) || 0));
+  const wave = (right) => !querying && !muted && (
+    <div aria-hidden="true" className={right ? "vs-wave right-wave" : "vs-wave"}>
+      {levels.slice(thinking ? 4 : 0).map((height, i) => (
+        <i key={i} style={{
+          height: thinking ? 6 : height * (speaking ? 1.3 : 1) * (1 + volume * 0.65),
+          animationDelay: `-${i * 0.13}s`,
+        }}/>
+      ))}
+    </div>
+  );
+  const mic = muted ? <MicOff size={40}/> : <Mic size={44} strokeWidth={1.8}/>;
   return (
-    <div className="relative flex items-center justify-center w-full my-2">
-      {/* Background HTML5 Canvas for dynamic left/right wave bars */}
-      <canvas
-        ref={canvasRef}
-        width={560}
-        height={130}
-        className="w-full max-w-[560px] h-[130px] block pointer-events-none"
-        aria-hidden="true"
-      />
-
-      {/* Center Hero Glowing Orb */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
-        {/* Outer Glow Ring 2 */}
-        <div
-          className={`absolute w-28 h-28 rounded-full pointer-events-none transition-all duration-500 ${
-            isMuted
-              ? "bg-slate-200/40"
-              : isSpeaking
-              ? "bg-blue-400/20 animate-pulse scale-110"
-              : isListening
-              ? "bg-blue-400/15 animate-ping duration-1000"
-              : "bg-blue-300/10"
-          }`}
-        />
-
-        {/* Outer Glow Ring 1 */}
-        <div
-          className={`absolute w-22 h-22 rounded-full pointer-events-none transition-all duration-300 ${
-            isMuted
-              ? "bg-slate-200/60"
-              : isSpeaking
-              ? "bg-blue-400/30 scale-105"
-              : "bg-blue-400/20"
-          }`}
-        />
-
-        {/* Center Orb Button */}
-        <button
-          type="button"
-          onClick={() => {
-            if (isSpeaking && onInterrupt) {
-              onInterrupt();
-            }
-          }}
-          disabled={!isSpeaking}
-          title={isSpeaking ? "Click to interrupt assistant" : undefined}
-          aria-label={isSpeaking ? "Interrupt assistant" : "Live voice microphone"}
-          className={`relative z-10 w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-transform ${
-            isMuted
-              ? "bg-slate-400 text-white shadow-slate-300"
-              : "bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-blue-500/40 hover:scale-105 active:scale-95 cursor-pointer"
-          }`}
-        >
-          <Mic className="w-7 h-7 text-white stroke-[2.2]" />
-
-          {/* Micro-indicator if speaking to show tap to interrupt */}
-          {isSpeaking && (
-            <span className="absolute -bottom-1 px-1.5 py-0.5 rounded-full bg-slate-900/80 text-[9px] text-white font-medium whitespace-nowrap shadow-sm">
-              Tap to interrupt
-            </span>
-          )}
-        </button>
-      </div>
+    <div className="vs-stage">
+      {wave(false)}
+      {thinking || querying ? (
+        <div className="vs-ring" aria-hidden="true">
+          <svg viewBox="0 0 52 52" width="52" height="52" fill="currentColor">
+            {querying ? <>
+              <ellipse cx="26" cy="14" rx="18" ry="8"/>
+              {[17,29].map(y => <path key={y} transform={`translate(8 ${y})`} d="M0 1 Q18 15 36 1 V9 Q18 24 0 9Z"/>)}
+            </> : <path d="M25 7 Q27 18 36 20 Q27 22 25 33 Q22 22 12 20 Q22 18 25 7 M38 26 Q40 32 46 34 Q40 35 38 42 Q36 35 30 34 Q36 32 38 26"/>}
+          </svg>
+        </div>
+      ) : speaking && onInterrupt ? (
+        <button type="button" className="vs-mic" onClick={onInterrupt} title="Interrupt assistant (I)" aria-label="Interrupt assistant">{mic}</button>
+      ) : <div className="vs-mic" aria-hidden="true">{mic}</div>}
+      {wave(true)}
     </div>
   );
 }

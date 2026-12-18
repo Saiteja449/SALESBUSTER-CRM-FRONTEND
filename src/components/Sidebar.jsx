@@ -93,7 +93,7 @@ export default function Sidebar({
         ...(!isSalesPerson && isOrgOwner
           ? [
               {
-                text: " Automations",
+                text: "Automations",
                 icon: <FaWhatsapp className="w-5 h-5 text-emerald-500" />,
                 path: "/whatsapp/automations",
               },
