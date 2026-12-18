@@ -38,95 +38,183 @@ export function SunGlowIcon({ className = "w-11 h-11" }) {
   );
 }
 
+
 export function ManagerTeamIllustration({ className = "w-56 h-24" }) {
   return (
     <svg
       viewBox="0 0 260 110"
       fill="none"
       className={className}
+      xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="mgrWave1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#BFDBFE" stopOpacity="0.4" />
+        <linearGradient id="managerBg" x1="0" y1="0" x2="260" y2="110">
+          <stop offset="0%" stopColor="#EFF6FF" />
+          <stop offset="100%" stopColor="#DBEAFE" />
         </linearGradient>
-        <linearGradient id="mgrBar" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3B82F6" />
+
+        <linearGradient id="managerSuit" x1="0" y1="65" x2="0" y2="110">
+          <stop offset="0%" stopColor="#3159B8" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+
+        <linearGradient id="managerChart" x1="0" y1="20" x2="0" y2="110">
+          <stop offset="0%" stopColor="#2563EB" />
           <stop offset="100%" stopColor="#93C5FD" />
         </linearGradient>
+
+        <clipPath id="managerClip">
+          <rect width="260" height="110" rx="16" />
+        </clipPath>
       </defs>
-      {/* Background wave */}
-      <path
-        d="M15 110 C40 60, 95 48, 145 70 C190 90, 225 45, 260 35 L260 110 Z"
-        fill="url(#mgrWave1)"
-      />
-      {/* Rising Bar Chart on Right */}
-      <rect x="192" y="76" width="10" height="34" rx="2.5" fill="url(#mgrBar)" opacity="0.7" />
-      <rect x="206" y="62" width="10" height="48" rx="2.5" fill="url(#mgrBar)" opacity="0.8" />
-      <rect x="220" y="48" width="10" height="62" rx="2.5" fill="url(#mgrBar)" opacity="0.9" />
-      <rect x="234" y="34" width="10" height="76" rx="2.5" fill="url(#mgrBar)" />
-      {/* Upward Trend Arrow */}
-      <path
-        d="M188 52 L212 36 L220 42 L244 18"
-        stroke="#2563EB"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M234 18 L245 17 L244 28"
-        stroke="#2563EB"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
 
-      {/* Left Team Member (Woman) */}
-      <path d="M52 110 C52 86, 62 78, 74 78 C86 78, 96 86, 96 110 Z" fill="#3B82F6" />
-      <path d="M68 78 L74 92 L80 78 Z" fill="#EFF6FF" />
-      {/* Hair back */}
-      <path d="M60 54 C60 40, 88 40, 88 54 L90 72 C85 75, 63 75, 58 72 Z" fill="#1E293B" />
-      {/* Head */}
-      <circle cx="74" cy="57" r="11" fill="#FDBA74" />
-      {/* Hair front */}
-      <path d="M63 54 C64 44, 84 44, 85 54 C80 49, 68 49, 63 54 Z" fill="#1E293B" />
-      {/* Eyes & Smile */}
-      <circle cx="70" cy="57" r="1.2" fill="#1E293B" />
-      <circle cx="78" cy="57" r="1.2" fill="#1E293B" />
-      <path d="M71 62 Q74 64.5 77 62" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
+      <g clipPath="url(#managerClip)">
+        {/* Background */}
+        <rect width="260" height="110" fill="url(#managerBg)" />
 
-      {/* Right Team Member (Man) */}
-      <path d="M148 110 C148 86, 158 78, 170 78 C182 78, 192 86, 192 110 Z" fill="#2563EB" />
-      <path d="M164 78 L170 90 L176 78 Z" fill="#DBEAFE" />
-      {/* Head */}
-      <circle cx="170" cy="57" r="11" fill="#FDBA74" />
-      <path d="M159 54 C159 42, 181 42, 181 54 C178 48, 162 48, 159 54 Z" fill="#0F172A" />
-      <circle cx="166" cy="57" r="1.2" fill="#1E293B" />
-      <circle cx="174" cy="57" r="1.2" fill="#1E293B" />
-      <path d="M167 62 Q170 64.5 173 62" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
+        <circle cx="225" cy="18" r="42" fill="#FFFFFF" opacity=".25" />
+        <circle cx="35" cy="105" r="55" fill="#FFFFFF" opacity=".2" />
 
-      {/* Center Manager (Suit & Tie) */}
-      <path d="M92 110 C92 78, 106 68, 122 68 C138 68, 152 78, 152 110 Z" fill="#1E3A8A" />
-      {/* Shirt & Tie */}
-      <path d="M113 68 L122 96 L131 68 Z" fill="#FFFFFF" />
-      <path d="M120 71 L124 71 L125 90 L122 95 L119 90 Z" fill="#3B82F6" />
-      {/* Neck */}
-      <rect x="117" y="61" width="10" height="9" rx="3" fill="#FDBA74" />
-      {/* Head */}
-      <circle cx="122" cy="46" r="14" fill="#FDBA74" />
-      {/* Hair */}
-      <path
-        d="M108 44 C107 28, 137 26, 136 44 C132 36, 114 36, 108 44 Z"
-        fill="#0F172A"
-      />
-      {/* Eyes & Smile */}
-      <circle cx="117" cy="46" r="1.5" fill="#1E293B" />
-      <circle cx="127" cy="46" r="1.5" fill="#1E293B" />
-      <path d="M118 52 Q122 55 126 52" stroke="#9A3412" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Growth chart */}
+        <g opacity=".9">
+          <rect x="188" y="79" width="10" height="31" rx="3" fill="url(#managerChart)" opacity=".65" />
+          <rect x="202" y="66" width="10" height="44" rx="3" fill="url(#managerChart)" opacity=".75" />
+          <rect x="216" y="51" width="10" height="59" rx="3" fill="url(#managerChart)" opacity=".85" />
+          <rect x="230" y="36" width="10" height="74" rx="3" fill="url(#managerChart)" />
+
+          <path
+            d="M183 57 L207 40 L218 46 L246 15"
+            stroke="#2563EB"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M234 16 L247 14 L245 28"
+            stroke="#2563EB"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+
+        {/* Left team member */}
+        <g>
+          {/* Hair */}
+          <path
+            d="M60 64 C57 49 61 34 76 34 C91 34 94 48 91 66 L88 81 L62 81 Z"
+            fill="#172033"
+          />
+
+          {/* Body */}
+          <path
+            d="M49 110 C50 87 58 77 74 77 C90 77 98 88 99 110 Z"
+            fill="#4285EA"
+          />
+
+          <path d="M66 78 L74 94 L82 78" fill="#EFF6FF" />
+
+          {/* Face */}
+          <ellipse cx="74" cy="53" rx="12" ry="13" fill="#FDBA74" />
+          <path
+            d="M62 49 C62 35 87 35 86 50 C80 43 69 43 62 49"
+            fill="#172033"
+          />
+
+          <circle cx="70" cy="53" r="1.3" fill="#263247" />
+          <circle cx="78" cy="53" r="1.3" fill="#263247" />
+          <path
+            d="M70 59 Q74 62 78 59"
+            stroke="#9A3412"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Right team member */}
+        <g>
+          {/* Body */}
+          <path
+            d="M143 110 C144 89 152 79 166 79 C181 79 190 89 191 110 Z"
+            fill="#2864D8"
+          />
+
+          <path d="M160 79 L167 94 L174 79" fill="#DBEAFE" />
+
+          {/* Face */}
+          <ellipse cx="167" cy="57" rx="11" ry="12" fill="#FDBA74" />
+
+          <path
+            d="M156 54 C156 42 178 42 178 54 C173 48 162 48 156 54"
+            fill="#172033"
+          />
+
+          <circle cx="163" cy="57" r="1.2" fill="#263247" />
+          <circle cx="171" cy="57" r="1.2" fill="#263247" />
+          <path
+            d="M163 62 Q167 65 171 62"
+            stroke="#9A3412"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Center Manager */}
+        <g>
+          {/* Neck */}
+          <rect x="117" y="62" width="11" height="12" rx="4" fill="#FDBA74" />
+
+          {/* Suit */}
+          <path
+            d="M89 110 C90 83 102 70 122 70 C143 70 155 84 155 110 Z"
+            fill="url(#managerSuit)"
+          />
+
+          {/* Shirt */}
+          <path
+            d="M111 70 L122 101 L133 70 L128 68 L116 68 Z"
+            fill="#FFFFFF"
+          />
+
+          {/* Tie */}
+          <path
+            d="M119 73 L125 73 L127 78 L124 96 L122 100 L119 96 L117 78 Z"
+            fill="#3B82F6"
+          />
+
+          {/* Head */}
+          <ellipse cx="122" cy="48" rx="14" ry="15" fill="#FDBA74" />
+
+          {/* Hair */}
+          <path
+            d="M108 46 C106 30 117 27 127 29 C136 31 139 38 136 47 C131 39 115 38 108 46 Z"
+            fill="#172033"
+          />
+
+          {/* Face */}
+          <circle cx="117" cy="48" r="1.5" fill="#263247" />
+          <circle cx="127" cy="48" r="1.5" fill="#263247" />
+
+          <path
+            d="M118 54 Q122 58 126 54"
+            stroke="#9A3412"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Soft bottom highlight */}
+        <path
+          d="M0 105 Q80 99 130 105 T260 100 V110 H0 Z"
+          fill="#FFFFFF"
+          opacity=".12"
+        />
+      </g>
     </svg>
   );
 }
+
 
 export function TargetArrowIllustration({ className = "w-44 h-24" }) {
   return (
@@ -178,40 +266,168 @@ export function TargetArrowIllustration({ className = "w-44 h-24" }) {
   );
 }
 
+
 export function GoldCoinsIllustration({ className = "w-14 h-14" }) {
   return (
     <svg
       viewBox="0 0 64 64"
       fill="none"
       className={className}
+      xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="coinGold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FDE047" />
-          <stop offset="50%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#D97706" />
+        <linearGradient id="goldCoinBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#B7790B" />
+          <stop offset="25%" stopColor="#F59E0B" />
+          <stop offset="55%" stopColor="#FDE047" />
+          <stop offset="80%" stopColor="#E9A008" />
+          <stop offset="100%" stopColor="#B7790B" />
         </linearGradient>
-        <linearGradient id="coinTop" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FEF08A" />
-          <stop offset="100%" stopColor="#FBBF24" />
+
+        <linearGradient id="goldCoinTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFF7AE" />
+          <stop offset="45%" stopColor="#FDE047" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
+
+        <linearGradient id="goldCoinSide" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+
+        <filter id="coinShadow" x="-30%" y="-30%" width="160%" height="170%">
+          <feGaussianBlur stdDeviation="1.5" />
+        </filter>
       </defs>
-      {/* Back tall stack */}
-      <path d="M32 48 C32 51.3 40 54 50 54 C60 54 62 51.3 62 48 L62 22 L32 22 Z" fill="url(#coinGold)" />
-      <ellipse cx="47" cy="22" rx="15" ry="5.5" fill="url(#coinTop)" stroke="#D97706" strokeWidth="1" />
-      <ellipse cx="47" cy="28" rx="15" ry="5" fill="none" stroke="#B45309" strokeWidth="0.8" opacity="0.45" />
-      <ellipse cx="47" cy="34" rx="15" ry="5" fill="none" stroke="#B45309" strokeWidth="0.8" opacity="0.45" />
-      <ellipse cx="47" cy="40" rx="15" ry="5" fill="none" stroke="#B45309" strokeWidth="0.8" opacity="0.45" />
-      <ellipse cx="47" cy="46" rx="15" ry="5" fill="none" stroke="#B45309" strokeWidth="0.8" opacity="0.45" />
-      {/* Front shorter stack */}
-      <path d="M8 52 C8 55.3 15 58 23 58 C31 58 38 55.3 38 52 L38 36 L8 36 Z" fill="url(#coinGold)" />
-      <ellipse cx="23" cy="36" rx="15" ry="5.5" fill="url(#coinTop)" stroke="#D97706" strokeWidth="1" />
-      <ellipse cx="23" cy="42" rx="15" ry="5" fill="none" stroke="#B45309" strokeWidth="0.8" opacity="0.45" />
-      <ellipse cx="23" cy="48" rx="15" ry="5" fill="none" stroke="#B45309" strokeWidth="0.8" opacity="0.45" />
+
+      {/* Soft shadow */}
+      <ellipse
+        cx="33"
+        cy="58"
+        rx="25"
+        ry="3"
+        fill="#92400E"
+        opacity=".15"
+        filter="url(#coinShadow)"
+      />
+
+      {/* Back coin stack */}
+      <g>
+        <path
+          d="M34 22 H62 V48 C62 51.5 55.7 54 48 54 C40.3 54 34 51.5 34 48 Z"
+          fill="url(#goldCoinBody)"
+        />
+
+        {[29, 35, 41, 47].map((y, i) => (
+          <ellipse
+            key={y}
+            cx="48"
+            cy={y}
+            rx="14"
+            ry="4.8"
+            stroke="#A16207"
+            strokeWidth=".9"
+            opacity=".65"
+            fill="none"
+          />
+        ))}
+
+        <ellipse
+          cx="48"
+          cy="22"
+          rx="14"
+          ry="5.5"
+          fill="url(#goldCoinTop)"
+          stroke="#D97706"
+          strokeWidth="1"
+        />
+
+        <ellipse
+          cx="48"
+          cy="22"
+          rx="10.5"
+          ry="3.5"
+          stroke="#FFF7AE"
+          strokeWidth=".8"
+          opacity=".85"
+        />
+
+        <path
+          d="M38 22 Q48 17 58 22"
+          stroke="white"
+          strokeWidth="1"
+          opacity=".6"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* Front coin stack */}
+      <g>
+        <path
+          d="M5 37 H37 V51 C37 55 29.8 58 21 58 C12.2 58 5 55 5 51 Z"
+          fill="url(#goldCoinBody)"
+        />
+
+        {[43, 49, 55].map((y) => (
+          <ellipse
+            key={y}
+            cx="21"
+            cy={y}
+            rx="16"
+            ry="5"
+            fill="none"
+            stroke="#A16207"
+            strokeWidth=".9"
+            opacity=".6"
+          />
+        ))}
+
+        <ellipse
+          cx="21"
+          cy="37"
+          rx="16"
+          ry="6"
+          fill="url(#goldCoinTop)"
+          stroke="#D97706"
+          strokeWidth="1"
+        />
+
+        <ellipse
+          cx="21"
+          cy="37"
+          rx="12"
+          ry="4"
+          fill="none"
+          stroke="#FFF7AE"
+          strokeWidth=".8"
+        />
+
+        {/* Coin shine */}
+        <path
+          d="M9 36 Q20 29 32 36"
+          stroke="white"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          opacity=".7"
+        />
+      </g>
+
+      {/* Floating shine */}
+      <path
+        d="M8 12 L9.5 16 L13 17.5 L9.5 19 L8 23 L6.5 19 L3 17.5 L6.5 16 Z"
+        fill="#FBBF24"
+      />
+
+      <path
+        d="M56 5 L57 8 L60 9 L57 10 L56 13 L55 10 L52 9 L55 8 Z"
+        fill="#FDE047"
+      />
     </svg>
   );
 }
+
+
 
 export function AiRobotIllustration({ className = "w-28 h-28" }) {
   return (
@@ -219,52 +435,124 @@ export function AiRobotIllustration({ className = "w-28 h-28" }) {
       viewBox="0 0 120 120"
       fill="none"
       className={className}
+      xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="botBody" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#DBEAFE" />
+        <linearGradient id="aiRobotShell" x1="24" y1="12" x2="91" y2="108">
+          <stop stopColor="#FFFFFF" />
+          <stop offset=".55" stopColor="#E6F1FF" />
+          <stop offset="1" stopColor="#BBD5FF" />
         </linearGradient>
-        <linearGradient id="botVisor" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#1E293B" />
-          <stop offset="100%" stopColor="#0F172A" />
+
+        <linearGradient id="aiRobotFace" x1="34" y1="28" x2="85" y2="65">
+          <stop stopColor="#263B66" />
+          <stop offset="1" stopColor="#101D38" />
         </linearGradient>
+
+        <linearGradient id="aiRobotBlue" x1="35" y1="70" x2="85" y2="115">
+          <stop stopColor="#60A5FA" />
+          <stop offset="1" stopColor="#2563EB" />
+        </linearGradient>
+
+        <radialGradient id="aiEyeGlow">
+          <stop stopColor="#FFFFFF" />
+          <stop offset=".35" stopColor="#67E8F9" />
+          <stop offset="1" stopColor="#38BDF8" />
+        </radialGradient>
+
+        <filter id="aiRobotShadow" x="-30%" y="-30%" width="160%" height="170%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
       </defs>
-      {/* Sparkles */}
-      <path d="M18 32 L20 26 L22 32 L28 34 L22 36 L20 42 L18 36 L12 34 Z" fill="#60A5FA" />
-      <path d="M100 22 L101.5 18 L103 22 L107 23.5 L103 25 L101.5 29 L100 25 L96 23.5 Z" fill="#818CF8" />
-      <circle cx="96" cy="44" r="2" fill="#38BDF8" />
+
+      {/* Ground shadow */}
+      <ellipse cx="60" cy="112" rx="28" ry="4"
+        fill="#3B82F6" opacity=".16" filter="url(#aiRobotShadow)" />
+
+      {/* Floating sparkles */}
+      <path d="M16 36 L19 28 L22 36 L30 39 L22 42 L19 50 L16 42 L8 39 Z"
+        fill="#60A5FA" />
+      <path d="M99 19 L101 13 L103 19 L109 21 L103 23 L101 29 L99 23 L93 21 Z"
+        fill="#818CF8" />
+      <circle cx="100" cy="48" r="2.5" fill="#38BDF8" />
+      <circle cx="23" cy="72" r="2" fill="#A5B4FC" />
+
       {/* Antenna */}
-      <line x1="60" y1="22" x2="60" y2="12" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="60" cy="10" r="4" fill="#3B82F6" />
-      {/* Ears */}
-      <rect x="21" y="38" width="8" height="16" rx="4" fill="#60A5FA" />
-      <rect x="91" y="38" width="8" height="16" rx="4" fill="#60A5FA" />
-      {/* Head */}
-      <rect x="27" y="22" width="66" height="48" rx="20" fill="url(#botBody)" stroke="#BFDBFE" strokeWidth="2" />
-      {/* Visor */}
-      <rect x="35" y="33" width="50" height="26" rx="11" fill="url(#botVisor)" />
-      {/* Glowing Eyes */}
-      <circle cx="49" cy="45" r="4.5" fill="#38BDF8" />
-      <circle cx="71" cy="45" r="4.5" fill="#38BDF8" />
-      <circle cx="47.5" cy="43.5" r="1.5" fill="#E0F2FE" />
-      <circle cx="69.5" cy="43.5" r="1.5" fill="#E0F2FE" />
-      {/* Smile */}
-      <path d="M54 53 Q60 57 66 53" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
-      {/* Body */}
-      <path d="M38 74 C38 69, 82 69, 82 74 L86 106 C86 112, 34 112, 34 106 Z" fill="url(#botBody)" stroke="#BFDBFE" strokeWidth="2" />
-      {/* Chest Badge */}
-      <rect x="49" y="82" width="22" height="14" rx="5" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.5" />
-      <circle cx="60" cy="89" r="3.5" fill="#3B82F6" />
-      {/* Waving Arm */}
-      <path d="M35 80 C22 76, 17 66, 20 58" stroke="#BFDBFE" strokeWidth="7" strokeLinecap="round" />
-      <circle cx="20" cy="56" r="4.5" fill="#60A5FA" />
-      {/* Right Arm */}
-      <path d="M85 80 C94 84, 96 92, 92 98" stroke="#BFDBFE" strokeWidth="7" strokeLinecap="round" />
+      <path d="M60 21 V13" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="60" cy="10" r="6" fill="#DBEAFE" />
+      <circle cx="60" cy="10" r="3.5" fill="#3B82F6" />
+
+      {/* Left ear */}
+      <rect x="19" y="40" width="12" height="23" rx="6" fill="#93C5FD" />
+      <rect x="22" y="45" width="6" height="12" rx="3" fill="#3B82F6" />
+
+      {/* Right ear */}
+      <rect x="89" y="40" width="12" height="23" rx="6" fill="#93C5FD" />
+      <rect x="92" y="45" width="6" height="12" rx="3" fill="#3B82F6" />
+
+      {/* Robot head */}
+      <rect x="27" y="23" width="66" height="51" rx="21"
+        fill="url(#aiRobotShell)" stroke="#BFDBFE" strokeWidth="2" />
+
+      {/* Top highlight */}
+      <path d="M42 27 Q60 19 78 27"
+        stroke="white" strokeWidth="3" strokeLinecap="round" opacity=".9" />
+
+      {/* Face screen */}
+      <rect x="34" y="34" width="52" height="30" rx="12"
+        fill="url(#aiRobotFace)" />
+
+      {/* Eyes */}
+      <ellipse cx="49" cy="46" rx="5" ry="6"
+        fill="url(#aiEyeGlow)" />
+      <ellipse cx="71" cy="46" rx="5" ry="6"
+        fill="url(#aiEyeGlow)" />
+
+      <circle cx="47.5" cy="44" r="1.5" fill="white" />
+      <circle cx="69.5" cy="44" r="1.5" fill="white" />
+
+      {/* Friendly smile */}
+      <path d="M53 55 Q60 61 67 55"
+        stroke="#67E8F9" strokeWidth="2.2"
+        strokeLinecap="round" />
+
+      {/* Neck */}
+      <rect x="53" y="70" width="14" height="7" rx="3"
+        fill="#93C5FD" />
+
+      {/* Robot body */}
+      <path d="M38 76 Q38 71 46 71 H74 Q82 71 82 76
+        L87 105 Q88 111 81 112 H39 Q32 111 33 105 Z"
+        fill="url(#aiRobotShell)" stroke="#BFDBFE" strokeWidth="2" />
+
+      {/* Chest blue panel */}
+      <rect x="44" y="82" width="32" height="20" rx="7"
+        fill="#DBEAFE" stroke="#93C5FD" strokeWidth="1.3" />
+
+      {/* AI symbol */}
+      <circle cx="60" cy="92" r="6.5" fill="#2563EB" />
+      <path d="M60 86.5 L61.8 90.5 L66 92 L61.8 93.5 L60 97.5 L58.2 93.5 L54 92 L58.2 90.5 Z"
+        fill="white" />
+
+      {/* Left waving arm */}
+      <path d="M36 81 Q24 77 20 65 Q17 59 21 54"
+        stroke="#C7DCFA" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="21" cy="53" r="5" fill="#60A5FA" />
+      <circle cx="21" cy="53" r="2" fill="#DBEAFE" />
+
+      {/* Right arm */}
+      <path d="M84 81 Q97 85 95 97"
+        stroke="#C7DCFA" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="95" cy="98" r="4" fill="#60A5FA" />
+
+      {/* Small side details */}
+      <circle cx="38" cy="76" r="2" fill="#60A5FA" />
+      <circle cx="82" cy="76" r="2" fill="#60A5FA" />
     </svg>
   );
 }
+
 
 export function WhatsAppBadgeIcon({ className = "w-9 h-9" }) {
   return (

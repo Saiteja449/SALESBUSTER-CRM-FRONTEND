@@ -102,8 +102,8 @@ export default function ManagerDashboard({
 
   const isWaConnected = Boolean(
     !waError &&
-      orgWaStatus &&
-      (orgWaStatus.status === "connected" || orgWaStatus.status === "syncing")
+    orgWaStatus &&
+    (orgWaStatus.status === "connected" || orgWaStatus.status === "syncing"),
   );
 
   const performers = stats.performersList || [];
@@ -175,7 +175,7 @@ export default function ManagerDashboard({
           />
         </div>
       </section>
-        <section aria-label="Account and AI Controls">
+      <section aria-label="Account and AI Controls">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* AI Wallet Credits */}
           <div className="relative overflow-hidden bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05),0_1px_3px_0_rgba(15,23,42,0.03)] flex flex-col justify-between min-h-[164px]">
@@ -190,10 +190,14 @@ export default function ManagerDashboard({
 
             <div className="my-2">
               <div className="text-[22px] font-bold text-[#111827] dark:text-text-primary tabular-nums leading-tight">
-                {walletBalance == null ? "—" : `₹${formatNumber(walletBalance)}`}
+                {walletBalance == null
+                  ? "—"
+                  : `₹${formatNumber(walletBalance)}`}
               </div>
               <div className="text-[11.5px] font-medium text-[#64748B] dark:text-text-secondary mt-0.5">
-                {walletBalance == null ? "Balance unavailable" : "Available AI wallet balance"}
+                {walletBalance == null
+                  ? "Balance unavailable"
+                  : "Available AI wallet balance"}
               </div>
             </div>
 
@@ -260,7 +264,6 @@ export default function ManagerDashboard({
             </div>
           </div>
 
-
           {/* Subscription Plan */}
           <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] p-4 shadow-[0_2px_12px_-2px_rgba(30,64,175,0.05),0_1px_3px_0_rgba(15,23,42,0.03)] flex flex-col justify-between min-h-[164px]">
             <div className="flex items-center gap-2">
@@ -277,16 +280,21 @@ export default function ManagerDashboard({
                 {planName}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${isFreeTrial
-                  ? "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
-                  : "bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300"
-                }`}>
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                    isFreeTrial
+                      ? "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                      : "bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300"
+                  }`}
+                >
                   <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                   {isFreeTrial ? "Free Trial" : "Active"}
                 </span>
                 {isFreeTrial && subscriptionSummary.daysRemaining != null && (
                   <span className="text-[10.5px] font-medium text-[#64748B] dark:text-text-secondary">
-                    {subscriptionSummary.daysRemaining} {subscriptionSummary.daysRemaining === 1 ? "day" : "days"} left
+                    {subscriptionSummary.daysRemaining}{" "}
+                    {subscriptionSummary.daysRemaining === 1 ? "day" : "days"}{" "}
+                    left
                   </span>
                 )}
               </div>
@@ -300,14 +308,129 @@ export default function ManagerDashboard({
               >
                 View Plan →
               </button>
-              <svg viewBox="0 0 120 80" className="w-24 h-12 shrink-0 -mb-1" aria-hidden="true">
-                <g transform="rotate(-10 60 40)">
-                  <rect x="8" y="17" width="98" height="52" rx="8" fill="#0F766E" />
-                  <rect x="13" y="12" width="98" height="52" rx="8" fill="#FACC15" stroke="#0F766E" strokeWidth="3" />
-                  <rect x="20" y="19" width="84" height="38" rx="6" fill="#FDE68A" stroke="#0F766E" strokeWidth="2" strokeDasharray="3 3" />
-                  <circle cx="62" cy="38" r="17" fill="#FFF7CC" stroke="#0F766E" strokeWidth="2" />
-                  <text x="62" y="46" textAnchor="middle" fontSize="25" fontWeight="700" fill="#0F766E">₹</text>
+
+              <svg
+                viewBox="0 0 120 80"
+                className="w-24 h-12 shrink-0 -mb-1"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient
+                    id="walletGold"
+                    x1="15"
+                    y1="10"
+                    x2="105"
+                    y2="70"
+                  >
+                    <stop offset="0%" stopColor="#FEF08A" />
+                    <stop offset="55%" stopColor="#FACC15" />
+                    <stop offset="100%" stopColor="#EAB308" />
+                  </linearGradient>
+
+                  <linearGradient
+                    id="walletCoin"
+                    x1="42"
+                    y1="18"
+                    x2="78"
+                    y2="58"
+                  >
+                    <stop offset="0%" stopColor="#FFFDE7" />
+                    <stop offset="100%" stopColor="#FDE68A" />
+                  </linearGradient>
+                </defs>
+
+                <g transform="rotate(-9 60 40)">
+                  {/* Back card */}
+                  <rect
+                    x="10"
+                    y="19"
+                    width="98"
+                    height="51"
+                    rx="9"
+                    fill="#0F766E"
+                  />
+
+                  {/* Main card */}
+                  <rect
+                    x="10"
+                    y="11"
+                    width="98"
+                    height="53"
+                    rx="9"
+                    fill="url(#walletGold)"
+                    stroke="#B45309"
+                    strokeWidth="1.5"
+                  />
+
+                  {/* Inner border */}
+                  <rect
+                    x="16"
+                    y="17"
+                    width="86"
+                    height="41"
+                    rx="6"
+                    stroke="#0F766E"
+                    strokeWidth="1.5"
+                    opacity=".65"
+                  />
+
+                  {/* Decorative lines */}
+                  <path
+                    d="M23 25 H39 M23 30 H33"
+                    stroke="#B45309"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    opacity=".5"
+                  />
+
+                  {/* Coin */}
+                  <circle cx="65" cy="38" r="19" fill="#B45309" opacity=".25" />
+                  <circle
+                    cx="63"
+                    cy="35"
+                    r="19"
+                    fill="url(#walletCoin)"
+                    stroke="#0F766E"
+                    strokeWidth="2.5"
+                  />
+
+                  <circle
+                    cx="63"
+                    cy="35"
+                    r="14.5"
+                    stroke="#D97706"
+                    strokeWidth="1"
+                    strokeDasharray="2 2"
+                  />
+
+                  <text
+                    x="63"
+                    y="43"
+                    textAnchor="middle"
+                    fontSize="25"
+                    fontWeight="700"
+                    fill="#0F766E"
+                  >
+                    ₹
+                  </text>
+
+                  {/* Shine */}
+                  <path
+                    d="M45 15 Q55 11 68 13"
+                    stroke="white"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    opacity=".8"
+                  />
                 </g>
+
+                {/* Sparkles */}
+                <path
+                  d="M110 10 L112 15 L117 17 L112 19 L110 24 L108 19 L103 17 L108 15 Z"
+                  fill="#F59E0B"
+                />
               </svg>
             </div>
           </div>
@@ -357,7 +480,7 @@ export default function ManagerDashboard({
             onViewAll={() => onNavigate("/followups")}
             onSelectTask={(item) =>
               onNavigate(
-                item?.leadId ? `/lead-details/${item.leadId}` : "/followups"
+                item?.leadId ? `/lead-details/${item.leadId}` : "/followups",
               )
             }
           />
