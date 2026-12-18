@@ -231,7 +231,7 @@ export default function InstagramConnectButton({
         },
         {
           scope:
-            "instagram_basic,instagram_manage_messages,pages_messaging,pages_show_list,pages_read_engagement,instagram_manage_comments,pages_manage_metadata",
+            "instagram_basic,instagram_manage_messages,pages_messaging,pages_show_list,pages_read_engagement,instagram_manage_comments,pages_manage_metadata,leads_retrieval,pages_manage_ads",
           return_scopes: true,
           // Re-prompts permissions / password and displays "Log into another account"
           auth_type: forceReauth ? "reauthenticate,rerequest" : "rerequest",
