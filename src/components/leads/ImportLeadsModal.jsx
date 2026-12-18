@@ -39,10 +39,27 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
     notes: "",
   });
 
-  const [batchTag, setBatchTag] = useState(
-    `Excel-Import-${new Date().toISOString().slice(0, 10)}`
-  );
+  const [batchTag, setBatchTag] = useState("");
+  const [source, setSource] = useState("");
   const [assignedTo, setAssignedTo] = useState("Unassigned");
+
+  const SOURCE_OPTIONS = [
+    "Excel Imports",
+    "Excel Import",
+    "Meta Ads",
+    "Google Ads",
+    "YouTube",
+    "Justdial",
+    "LinkedIn Ads",
+    "Website Form",
+    "Website Chat",
+    "Call",
+    "Manual Entry",
+    "Email",
+    "WhatsApp",
+    "Instagram",
+    "Mobile App",
+  ];
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -165,17 +182,8 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
         setFile(fileObj);
         const headers = Object.keys(rows[0] || {});
         setDetectedColumns(headers);
-        autoDetectColumns(headers);
+        setColumnMapping(mapping);
         setParsedRows(rows);
-
-        // Auto-suggest batch name from file name + date
-        try {
-          const cleanName = (fileObj.name || "leads")
-            .replace(/\.[^/.]+$/, "")
-            .replace(/[^a-zA-Z0-9_\-]/g, "_");
-          const dateStr = new Date().toISOString().slice(0, 10);
-          setBatchTag(`${cleanName}_${dateStr}`);
-        } catch (_) {}
       } catch (err) {
         console.error("Error parsing spreadsheet:", err);
         setError("Failed to parse spreadsheet. Please ensure it is a valid Excel or CSV file.");
@@ -240,6 +248,16 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
       return;
     }
 
+    if (!batchTag.trim()) {
+      setError("Please enter a Batch Name / Tag (mandatory).");
+      return;
+    }
+
+    if (!source) {
+      setError("Please select a Lead Source (mandatory).");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -260,6 +278,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
       const res = await axios.post(API_ENDPOINTS.LEADS.IMPORT_EXCEL, {
         leads: mappedLeads,
         batchTag: batchTag.trim(),
+        source,
         assignedTo,
         skipDuplicates,
       });
@@ -311,7 +330,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Bulk upload contacts into <span className="font-semibold text-blue-600 dark:text-blue-400">Old Leads</span> for WhatsApp Campaigns
+                Bulk upload contacts into <span className="font-semibold text-blue-600 dark:text-blue-400">Imported / Old Leads</span> for WhatsApp Campaigns
               </p>
             </div>
           </div>
@@ -724,26 +743,54 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                     </div>
                   </div>
 
-                  {/* Batch Settings */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  {/* Batch & Source Settings */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                          Batch Name / Label
+                          Batch Name / Tag *
                         </label>
-                        <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold bg-blue-500/10 px-1.5 py-0.5 rounded">
-                          Editable
+                        <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold bg-rose-500/10 px-1.5 py-0.5 rounded">
+                          Required
                         </span>
                       </div>
                       <input
                         type="text"
+                        required
                         value={batchTag}
                         onChange={(e) => setBatchTag(e.target.value)}
-                        placeholder="e.g. 500_leads_april9"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none font-medium text-slate-800 dark:text-slate-200"
+                        placeholder="e.g. april_expo_leads"
+                        className="w-full px-3 py-2 rounded-xl border border-blue-300 dark:border-blue-600 bg-white dark:bg-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none font-medium text-slate-800 dark:text-slate-200"
                       />
                       <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
-                        💡 Used in WhatsApp Campaigns dropdown to target strictly this batch.
+                        Used in Campaigns to target this batch.
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                          Lead Source *
+                        </label>
+                        <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold bg-rose-500/10 px-1.5 py-0.5 rounded">
+                          Required
+                        </span>
+                      </div>
+                      <select
+                        required
+                        value={source}
+                        onChange={(e) => setSource(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-blue-300 dark:border-blue-600 bg-white dark:bg-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 dark:text-slate-200"
+                      >
+                        <option value="">-- Select Lead Source --</option>
+                        {SOURCE_OPTIONS.map((src) => (
+                          <option key={src} value={src}>
+                            {src}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+                        Source assigned to all imported leads.
                       </p>
                     </div>
 
@@ -781,7 +828,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                     <div className="flex items-center gap-2 text-[11px] text-blue-700 dark:text-blue-300">
                       <ShieldCheck className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
                       <span>
-                        All leads will be marked as <strong>Old Leads</strong> with verified WhatsApp consent for broadcast campaigns.
+                        All leads will be placed in <strong>Imported / Old Leads</strong> with verified WhatsApp consent for broadcast campaigns.
                       </span>
                     </div>
                   </div>
@@ -805,7 +852,13 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
             {file && parsedRows.length > 0 && (
               <button
                 type="button"
-                disabled={loading || !columnMapping.phone || parsedRows.length > MAX_LEADS_LIMIT}
+                disabled={
+                  loading ||
+                  !columnMapping.phone ||
+                  !batchTag.trim() ||
+                  !source ||
+                  parsedRows.length > MAX_LEADS_LIMIT
+                }
                 onClick={handleImport}
                 className="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
               >
@@ -813,7 +866,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                 <span>
                   {loading
                     ? "Importing Leads..."
-                    : `Import ${parsedRows.length} Leads to Old Leads`}
+                    : `Import ${parsedRows.length} Leads`}
                 </span>
               </button>
             )}

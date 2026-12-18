@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Plus,
   CheckCircle2,
+  ArrowLeft,
   ArrowRight,
   Search,
   Trash2,
@@ -163,7 +164,9 @@ export default function WhatsAppTemplates() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6  mx-auto w-full">
+    <div className="p-4 md:p-6 space-y-6 max-w-[1280px] mx-auto w-full">
+     
+
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

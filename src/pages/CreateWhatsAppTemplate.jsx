@@ -362,7 +362,9 @@ export default function CreateWhatsAppTemplate() {
   return (
     <div className="min-h-full bg-bg-main">
       <div className="p-4 sm:p-6 space-y-4 max-w-[1280px] mx-auto w-full">
-        {/* Top Header & Breadcrumb */}
+       
+
+        {/* Top Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -377,15 +379,6 @@ export default function CreateWhatsAppTemplate() {
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate("/whatsapp/templates")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary hover:text-[#111827] transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Templates</span>
-          </button>
         </header>
 
         {/* Template Use Selector */}

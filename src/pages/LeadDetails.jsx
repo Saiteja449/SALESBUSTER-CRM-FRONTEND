@@ -821,7 +821,7 @@ export default function LeadDetails() {
   return (
     <div className="p-4 md:p-6 space-y-5  mx-auto w-full">
       {/* ── Back Navigation ────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-2">
         <button
           type="button"
           onClick={() => navigate("/leads")}
@@ -1089,37 +1089,6 @@ export default function LeadDetails() {
             <Calendar className="w-4 h-4" />
             <span>Schedule Follow-up</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setActivityOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-light border border-brand-secondary text-brand-primary hover:bg-brand-secondary/40 shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-pilot-blue focus-visible:outline-none"
-            aria-label="Log a completed activity or call note"
-          >
-            <ClipboardList className="w-4 h-4 text-blue-500" />
-            <span>Log Activity / Call</span>
-          </button>
-
-          {ENABLE_AI_AUDIO_ANALYSIS && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedRecordingId(null);
-                setRecordingsRepFilter(null);
-                setIsRecordingsSidebarOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-300 border border-blue-500/30 shadow-2xs transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-              aria-label="Open AI audio recordings and coaching analysis"
-            >
-              <Mic className="w-4 h-4 text-blue-600" />
-              <span>Recordings & AI Analysis</span>
-              {allLeadRecordings.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-                  {allLeadRecordings.length}
-                </span>
-              )}
-            </button>
-          )}
         </div>
       </div>
 
@@ -1249,88 +1218,8 @@ export default function LeadDetails() {
               </div>
             ) : (
               <div className="space-y-4">
-                {/* Sales Rep Outreach Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {repCallSummary.map((rep, idx) => (
-                    <div
-                      key={rep.salespersonId || rep.salespersonName || idx}
-                      className="p-3.5 rounded-xl bg-bg-main border border-brand-secondary/50 flex flex-col justify-between gap-3 hover:border-blue-500/30 transition-all shadow-2xs"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                            {rep.salespersonName
-                              ? rep.salespersonName.slice(0, 2).toUpperCase()
-                              : "SR"}
-                          </div>
-                          <div className="min-w-0">
-                            <span className="font-bold text-brand-primary text-xs truncate block">
-                              {rep.salespersonName}
-                            </span>
-                            <span className="text-[11px] text-brand-primary/60 flex items-center gap-1 mt-0.5">
-                              <Clock className="w-3 h-3 text-brand-primary/40 shrink-0" />
-                              {rep.lastCalledAt
-                                ? formatDateTime(rep.lastCalledAt)
-                                : "Date unrecorded"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 text-xs font-black shrink-0">
-                          {rep.count} {rep.count === 1 ? "call" : "calls"}
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-brand-secondary/40 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-brand-primary/70 font-medium flex items-center gap-1">
-                          <Mic className="w-3 h-3 text-blue-500" />
-                          {rep.recordingsCount}{" "}
-                          {rep.recordingsCount === 1
-                            ? "recording"
-                            : "recordings"}
-                        </span>
-
-                        {rep.recordingsCount > 0 &&
-                          ENABLE_AI_AUDIO_ANALYSIS && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const repRecs = allLeadRecordings.filter(
-                                  (r) =>
-                                    (r.salespersonId &&
-                                      String(r.salespersonId) ===
-                                        String(rep.salespersonId)) ||
-                                    (r.salespersonName &&
-                                      r.salespersonName ===
-                                        rep.salespersonName),
-                                );
-                                if (repRecs.length === 1) {
-                                  setSelectedRecordingId(
-                                    repRecs[0]._id ||
-                                      repRecs[0].id ||
-                                      repRecs[0].url,
-                                  );
-                                } else {
-                                  setSelectedRecordingId(null);
-                                }
-                                setRecordingsRepFilter(
-                                  rep.salespersonId || rep.salespersonName,
-                                );
-                                setIsRecordingsSidebarOpen(true);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600/10 hover:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-colors cursor-pointer"
-                            >
-                              <FileAudio className="w-3 h-3" />
-                              <span>Listen</span>
-                            </button>
-                          )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
                 {/* ── Chronological Call History (One call after another) ── */}
-                <div className="pt-4 border-t border-brand-secondary/40">
+                <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />

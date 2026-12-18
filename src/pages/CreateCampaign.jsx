@@ -52,6 +52,8 @@ export default function CreateCampaign() {
   const [campaignName, setCampaignName] = useState("");
 
   // Step 2: Audience criteria
+  const [includeDirectLeads, setIncludeDirectLeads] = useState(true);
+  const [includeUploadedLeads, setIncludeUploadedLeads] = useState(true);
   const [audienceCriteria, setAudienceCriteria] = useState({
     filterType: "filtered",
     leadType: "all",
@@ -101,6 +103,26 @@ export default function CreateCampaign() {
     fetchTemplates();
     fetchBatches();
   }, []);
+
+  const handleLeadGroupToggle = (nextDirect, nextUploaded) => {
+    setIncludeDirectLeads(nextDirect);
+    setIncludeUploadedLeads(nextUploaded);
+
+    let nextLeadType = "none";
+    if (nextDirect && nextUploaded) nextLeadType = "all";
+    else if (nextUploaded) nextLeadType = "old_leads_only";
+    else if (nextDirect) nextLeadType = "new_leads_only";
+
+    if (!nextUploaded) {
+      setSelectedBatchTag("");
+    }
+
+    setAudienceCriteria((prev) => ({
+      ...prev,
+      leadType: nextLeadType,
+      tags: nextUploaded ? prev.tags : [],
+    }));
+  };
 
   const fetchBatches = async () => {
     setLoadingBatches(true);
@@ -388,6 +410,8 @@ export default function CreateCampaign() {
   return (
     <div className="min-h-full bg-bg-main">
       <div className="p-4 sm:p-6 space-y-4 max-w-[1200px] mx-auto w-full">
+       
+
         {/* Top Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -403,15 +427,6 @@ export default function CreateCampaign() {
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate("/whatsapp/campaigns")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary hover:text-[#111827] transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Campaigns</span>
-          </button>
         </header>
 
         {/* Cloud API Not Configured Banner */}
@@ -570,53 +585,75 @@ export default function CreateCampaign() {
               </div>
             </div>
 
-            {/* Lead Segment: All, Old Leads, New Leads */}
-            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                Audience Lead Segment
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { id: "all", label: "All Leads (Full Database)" },
-                  { id: "old_leads_only", label: "Old Leads Only (Excel Imports)" },
-                  { id: "new_leads_only", label: "New Leads Only" },
-                ].map((seg) => {
-                  const active = (audienceCriteria.leadType || "all") === seg.id;
-                  return (
-                    <button
-                      key={seg.id}
-                      type="button"
-                      onClick={() => {
-                        const isOld = seg.id === "old_leads_only";
-                        setAudienceCriteria((prev) => ({
-                          ...prev,
-                          leadType: seg.id,
-                          tags: isOld && selectedBatchTag ? [selectedBatchTag] : [],
-                        }));
-                        if (!isOld) {
-                          setSelectedBatchTag("");
-                        }
-                      }}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                        active
-                          ? "bg-blue-600 text-white shadow-xs font-bold"
-                          : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500/40"
-                      }`}
-                    >
-                      {seg.label}
-                    </button>
-                  );
-                })}
+            {/* Lead Type Checkboxes: Direct Leads & Uploaded Leads (Excel Leads) */}
+            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">
+                  Select Lead Group
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                      includeDirectLeads
+                        ? "bg-blue-600/10 border-blue-500 text-slate-900 dark:text-white"
+                        : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={includeDirectLeads}
+                      onChange={(e) =>
+                        handleLeadGroupToggle(e.target.checked, includeUploadedLeads)
+                      }
+                      className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600"
+                    />
+                    <div>
+                      <div className="text-xs font-bold">Direct Leads</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        CRM leads from Ads, Website, WhatsApp, Calls, Manual Entry, etc.
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                      includeUploadedLeads
+                        ? "bg-blue-600/10 border-blue-500 text-slate-900 dark:text-white"
+                        : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={includeUploadedLeads}
+                      onChange={(e) =>
+                        handleLeadGroupToggle(includeDirectLeads, e.target.checked)
+                      }
+                      className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600"
+                    />
+                    <div>
+                      <div className="text-xs font-bold">Uploaded Leads (Excel Leads)</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Bulk contacts uploaded via Excel / CSV imports (including legacy Old Leads).
+                      </div>
+                    </div>
+                  </label>
+                </div>
               </div>
 
-              {/* Target Specific Import Batch Dropdown */}
-              {audienceCriteria.leadType === "old_leads_only" && (
-                <div className="mt-4 pt-3.5 border-t border-blue-500/20">
+              {!includeDirectLeads && !includeUploadedLeads && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-300 font-medium">
+                  Select <strong>Direct Leads</strong> and/or <strong>Uploaded Leads (Excel Leads)</strong> above to configure audience filters.
+                </div>
+              )}
+
+              {/* Target Import Batch (Tag) — shown only when Uploaded Leads is checked */}
+              {includeUploadedLeads && (
+                <div className="pt-3 border-t border-blue-500/20">
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <span>Target Specific Excel Batch</span>
+                      <span>Target Import Batch (Tag)</span>
                       <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">
-                        Differentiate Uploads
+                        Excel &amp; Legacy Batches
                       </span>
                     </label>
                     {selectedBatchTag && (
@@ -628,7 +665,7 @@ export default function CreateCampaign() {
                         }}
                         className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline font-semibold"
                       >
-                        Reset to All Old Leads
+                        Clear Batch Filter
                       </button>
                     )}
                   </div>
@@ -649,7 +686,7 @@ export default function CreateCampaign() {
                       className="w-full px-3.5 py-2.5 rounded-xl text-xs font-medium border border-blue-300 dark:border-blue-700/60 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none shadow-xs"
                     >
                       <option value="">
-                        -- All Old Leads Combined ({availableBatches.reduce((acc, b) => acc + (b.count || 0), 0)} leads) --
+                        -- All Uploaded Batches Combined --
                       </option>
                       {availableBatches.map((b) => (
                         <option key={b.batchTag} value={b.batchTag}>
@@ -662,97 +699,149 @@ export default function CreateCampaign() {
                     </select>
                   ) : (
                     <div className="text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                      No specific batch tags detected yet. All imported old leads will be targeted.
+                      No import batches detected yet. All uploaded leads will be targeted.
                     </div>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Filter Controls */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-              {/* Status filter */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  Lead Status
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    "New",
-                    "Follow Up",
-                    "Converted",
-                    "Not Interested",
-                    "Price Issue",
-                    "Not Attended",
-                    "Not Responding",
-                    "Future Leads",
-                    "DND",
-                  ].map((status) => {
-                    const active = audienceCriteria.leadStatus.includes(status);
-                    return (
+            {/* Filter Controls — shown when at least one lead group is checked */}
+            {(includeDirectLeads || includeUploadedLeads) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                {/* Status filter */}
+                <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        Lead Status
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        {audienceCriteria.leadStatus.length > 0
+                          ? `${audienceCriteria.leadStatus.length} selected`
+                          : "All"}
+                      </span>
+                    </div>
+                    {audienceCriteria.leadStatus.length > 0 && (
                       <button
-                        key={status}
                         type="button"
-                        onClick={() => {
-                          setAudienceCriteria((prev) => ({
-                            ...prev,
-                            leadStatus: active
-                              ? prev.leadStatus.filter((s) => s !== status)
-                              : [...prev.leadStatus, status],
-                          }));
-                        }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          active
-                            ? "bg-blue-600 text-white shadow-xs"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                        }`}
+                        onClick={() =>
+                          setAudienceCriteria((prev) => ({ ...prev, leadStatus: [] }))
+                        }
+                        className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                       >
-                        {status}
+                        Clear
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {[
+                      "New",
+                      "Follow Up",
+                      "Converted",
+                      "Not Interested",
+                      "Price Issue",
+                      "Not Attended",
+                      "Not Responding",
+                      "Future Leads",
+                      "DND",
+                    ].map((status) => {
+                      const active = audienceCriteria.leadStatus.includes(status);
+                      return (
+                        <label
+                          key={status}
+                          className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-all select-none ${
+                            active
+                              ? "bg-blue-600/10 border-blue-500 text-blue-700 dark:text-blue-300 font-semibold shadow-2xs"
+                              : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-blue-400/60"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            onChange={() => {
+                              setAudienceCriteria((prev) => ({
+                                ...prev,
+                                leadStatus: active
+                                  ? prev.leadStatus.filter((s) => s !== status)
+                                  : [...prev.leadStatus, status],
+                              }));
+                            }}
+                            className="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 shrink-0"
+                          />
+                          <span className="truncate">{status}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              {/* Services filter */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  Service / Product
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {(activeServices || ["General Enquiry"]).map((service, idx) => {
-                    const serviceName =
-                      typeof service === "string" ? service : (service.name || service.code || "General Enquiry");
-                    const serviceKey =
-                      typeof service === "string"
-                        ? service
-                        : (service.id || service._id || `svc_${idx}`);
-                    const active = audienceCriteria.services.includes(serviceName);
-                    return (
+                {/* Services filter */}
+                <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        Service / Product
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        {audienceCriteria.services.length > 0
+                          ? `${audienceCriteria.services.length} selected`
+                          : "All"}
+                      </span>
+                    </div>
+                    {audienceCriteria.services.length > 0 && (
                       <button
-                        key={serviceKey}
                         type="button"
-                        onClick={() => {
-                          setAudienceCriteria((prev) => ({
-                            ...prev,
-                            services: active
-                              ? prev.services.filter((s) => s !== serviceName)
-                              : [...prev.services, serviceName],
-                          }));
-                        }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          active
-                            ? "bg-blue-600 text-white shadow-xs"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                        }`}
+                        onClick={() =>
+                          setAudienceCriteria((prev) => ({ ...prev, services: [] }))
+                        }
+                        className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                       >
-                        {serviceName}
+                        Clear
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
+                    {(activeServices || ["General Enquiry"]).map((service, idx) => {
+                      const serviceName =
+                        typeof service === "string"
+                          ? service
+                          : service.name || service.code || "General Enquiry";
+                      const serviceKey =
+                        typeof service === "string"
+                          ? service
+                          : service.id || service._id || `svc_${idx}`;
+                      const active = audienceCriteria.services.includes(serviceName);
+                      return (
+                        <label
+                          key={serviceKey}
+                          className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-all select-none ${
+                            active
+                              ? "bg-blue-600/10 border-blue-500 text-blue-700 dark:text-blue-300 font-semibold shadow-2xs"
+                              : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-blue-400/60"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            onChange={() => {
+                              setAudienceCriteria((prev) => ({
+                                ...prev,
+                                services: active
+                                  ? prev.services.filter((s) => s !== serviceName)
+                                  : [...prev.services, serviceName],
+                              }));
+                            }}
+                            className="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 shrink-0"
+                          />
+                          <span className="truncate">{serviceName}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Explicit Consent Requirement */}
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80">

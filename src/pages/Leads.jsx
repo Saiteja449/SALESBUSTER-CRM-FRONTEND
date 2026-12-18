@@ -194,7 +194,7 @@ export default function Leads() {
   }, []);
 
   const tabsData = [
-    { name: "OldLeads", label: "Old Leads", count: tabCounts.OldLeads || 0 },
+    { name: "OldLeads", label: "Imported / Old Leads", count: tabCounts.OldLeads || 0 },
     { name: "New", label: "New Leads", count: tabCounts.New || 0 },
     {
       name: "MissedCalls",
@@ -239,11 +239,17 @@ export default function Leads() {
     "WhatsApp",
     "Instagram",
     "Meta Ads",
+    "Google Ads",
+    "YouTube",
+    "Justdial",
+    "LinkedIn Ads",
     "Website Form",
     "Website Chat",
     "Call",
     "Manual Entry",
     "Mobile App",
+    "Excel Import",
+    "Excel Imports",
   ];
 
   const todayStr = useMemo(() => getLocalTodayDateString(), []);

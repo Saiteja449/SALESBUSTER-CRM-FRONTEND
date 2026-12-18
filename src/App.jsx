@@ -167,9 +167,16 @@ function AppLayout() {
   });
   const location = useLocation();
   const isSettingsPage = location.pathname.startsWith("/settings");
+  const isCreateCampaignPage = location.pathname.startsWith("/whatsapp/campaigns/create");
+  const isTemplatesPage = location.pathname.startsWith("/whatsapp/templates");
+  const isBillingFlowPage =
+    location.pathname.startsWith("/billing") || location.pathname === "/payment/status";
   const isHeaderDropdownPage =
     location.pathname.startsWith("/organization") ||
-    location.pathname.startsWith("/support");
+    location.pathname.startsWith("/support") ||
+    isCreateCampaignPage ||
+    isTemplatesPage ||
+    isBillingFlowPage;
   const { refreshNotifications } = useNotifications();
 
   // On-demand route loading: Data is loaded when navigating to specific views.
@@ -468,7 +475,7 @@ export default function App() {
                 </BIAnalystRoute>
               }
             />
-            <Route path="/support" element={<ManagerRoute><SupportCenter /></ManagerRoute>} />
+            <Route path="/support" element={<SupportCenter />} />
             <Route path="/test-ai" element={<Navigate to="/settings/test-ai" replace />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
