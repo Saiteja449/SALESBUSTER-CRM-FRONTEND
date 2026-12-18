@@ -905,6 +905,37 @@ export default function CreateCampaign() {
               </div>
             </div>
 
+            {/* Category Filter Pills */}
+            {!loadingTemplates && templates.length > 0 && (
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {["All", "UTILITY", "MARKETING", "AUTHENTICATION"].map((cat) => {
+                    const active = templateCategoryFilter === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setTemplateCategoryFilter(cat)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? "bg-blue-600 text-white shadow-xs"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                        }`}
+                      >
+                        {cat === "All" ? "All Categories" : cat}
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedTemplate && (
+                  <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5 bg-blue-500/10 px-3 py-1.5 rounded-xl border border-blue-500/20">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Selected: {selectedTemplate.name}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {loadingTemplates ? (
               <div className="py-12 text-center text-slate-400 text-xs animate-pulse">
                 Loading approved templates...
@@ -947,41 +978,74 @@ export default function CreateCampaign() {
                   return (
                     <div
                       key={tId}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleSelectTemplate(template)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleSelectTemplate(template);
+                        }
+                      }}
+                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group ${
                         isSelected
-                          ? "border-blue-600 bg-blue-50/20 dark:bg-blue-950/20 ring-2 ring-blue-600"
-                          : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/30 dark:bg-slate-800/20"
+                          ? "border-blue-600 bg-blue-50/40 dark:bg-blue-950/25 ring-2 ring-blue-600 shadow-sm"
+                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/30 hover:border-blue-400 hover:shadow-sm"
                       }`}
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                            {typeof template.category === "object"
-                              ? template.category?.name
-                              : template.category || "UTILITY"}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-medium">
-                            {template.variableCount || 0} variables
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                              {typeof template.category === "object"
+                                ? template.category?.name
+                                : template.category || "UTILITY"}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-medium">
+                              {template.variableCount || 0} vars
+                            </span>
+                          </div>
+                          {/* Radio Selection Indicator */}
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all shrink-0 ${
+                              isSelected
+                                ? "bg-blue-600 border-blue-600 text-white"
+                                : "border-slate-300 dark:border-slate-600 group-hover:border-blue-500"
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3 h-3" />}
                           </span>
                         </div>
+
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-2 truncate">
                           {template.name}
                         </h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
-                          {body}
-                        </p>
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/80">
+                          <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                            {body || "No message body preview."}
+                          </p>
+                        </div>
                       </div>
 
                       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] font-medium text-slate-400">
                           {template.language || "en_US"}
                         </span>
-                        {isSelected && (
-                          <span className="text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1">
-                            <Check className="w-3.5 h-3.5" /> Selected
-                          </span>
-                        )}
+                        <span
+                          className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1 ${
+                            isSelected
+                              ? "bg-blue-600 text-white"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-blue-600 group-hover:text-white"
+                          }`}
+                        >
+                          {isSelected ? (
+                            <>
+                              <Check className="w-3 h-3" /> Selected
+                            </>
+                          ) : (
+                            "Select Template"
+                          )}
+                        </span>
                       </div>
                     </div>
                   );
@@ -1215,8 +1279,8 @@ export default function CreateCampaign() {
                   </p>
                 </div>
 
-                {/* 2. One-Time Schedule (Commented out: keeping only instant) */}
-                {/* <div
+                {/* 2. One-Time Schedule */}
+                <div
                   onClick={() => setScheduleMode("once")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "once"
@@ -1239,10 +1303,10 @@ export default function CreateCampaign() {
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                     Run once on a specific future date and time.
                   </p>
-                </div> */}
+                </div>
 
-                {/* 3. Recurring / Multi-Date (Commented out: keeping only instant) */}
-                {/* <div
+                {/* 3. Recurring / Multi-Date */}
+                <div
                   onClick={() => setScheduleMode("recurring")}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                     scheduleMode === "recurring"
@@ -1265,12 +1329,12 @@ export default function CreateCampaign() {
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                     Check on dates & message matching status/service leads.
                   </p>
-                </div> */}
+                </div>
               </div>
             </div>
 
-            {/* Configuration for Schedule Once (Commented out: keeping only instant) */}
-            {/* {scheduleMode === "once" && (
+            {/* Configuration for Schedule Once */}
+            {scheduleMode === "once" && (
               <div className="p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 space-y-3.5 animate-fadeIn">
                 <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                   <Clock className="w-4 h-4" />
@@ -1308,10 +1372,10 @@ export default function CreateCampaign() {
                   ⚡ When the scheduled time arrives, SalesBuster checks for all leads matching your selected Status and Service and starts broadcasting.
                 </p>
               </div>
-            )} */}
+            )}
 
-            {/* Configuration for Recurring / Multi-Date Check (Commented out: keeping only instant) */}
-            {/* {scheduleMode === "recurring" && (
+            {/* Configuration for Recurring / Multi-Date Check */}
+            {scheduleMode === "recurring" && (
               <div className="p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 space-y-4 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
@@ -1493,7 +1557,7 @@ export default function CreateCampaign() {
                   </label>
                 </div>
               </div>
-            )} */}
+            )}
 
             {/* Campaign Summary Card */}
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
