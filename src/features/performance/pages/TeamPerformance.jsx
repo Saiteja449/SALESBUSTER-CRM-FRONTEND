@@ -11,7 +11,6 @@ import {
   Star,
   UserPlus,
   Trash2,
-  Eye,
   AlertTriangle,
   Users,
   Calendar,
@@ -109,6 +108,8 @@ export default function TeamPerformance() {
     performersList = [],
     dateRange = "30d",
     setDateRange,
+    customDateRange = { from: "", to: "" },
+    setCustomDateRange,
     fetchDashboardSummary,
     refreshDashboard,
   } = useDashboard();
@@ -523,7 +524,10 @@ export default function TeamPerformance() {
     ? "Free Trial"
     : currentPlanRaw.charAt(0).toUpperCase() + currentPlanRaw.slice(1);
 
-  const periodLabel = RANGE_LABELS[dateRange] || "Last 30 Days";
+  const periodLabel =
+    dateRange === "custom" && customDateRange?.from && customDateRange?.to
+      ? `${customDateRange.from} to ${customDateRange.to}`
+      : RANGE_LABELS[dateRange] || "Last 30 Days";
 
   return (
     <div className="min-h-full bg-bg-main">
@@ -632,11 +636,17 @@ export default function TeamPerformance() {
           selectedRepId={selectedRepId}
           onSelectRep={handleSelectRep}
           dateRange={dateRange}
-          onDateRangeChange={(range) => setDateRange?.(range)}
+          onDateRangeChange={(range, custom) => setDateRange?.(range, custom)}
+          customDateRange={customDateRange}
+          onCustomDateRangeChange={(range) => setCustomDateRange?.(range)}
         />
 
         {/* ── Single Dynamic KPI Row (No Duplicate Cards, No Fake Trends) ─── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        <div
+          className={`grid grid-cols-2 sm:grid-cols-3 ${
+            activeTab === "daily" ? "xl:grid-cols-5" : "xl:grid-cols-6"
+          } gap-3.5`}
+        >
           {[
             {
               label: activeTab === "daily" && selectedPerformer ? "Selected Rep" : "Sales Reps",
@@ -647,7 +657,7 @@ export default function TeamPerformance() {
               badgeText: "text-[#2563EB] dark:text-blue-400",
             },
             {
-              label: "Contacts Assigned",
+              label: "Leads Assigned",
               value: kpiScope.totalAssigned.toLocaleString("en-IN"),
               sub: periodLabel,
               Icon: CalendarPlus,
@@ -670,16 +680,20 @@ export default function TeamPerformance() {
               badgeBg: "bg-[#EFF6FF] dark:bg-blue-500/15",
               badgeText: "text-[#2563EB] dark:text-blue-400",
             },
+            ...(activeTab === "daily"
+              ? []
+              : [
+                  {
+                    label: "Calls Logged",
+                    value: kpiScope.totalCalls.toLocaleString("en-IN"),
+                    sub: periodLabel,
+                    Icon: Phone,
+                    badgeBg: "bg-[#ECFDF5] dark:bg-emerald-500/15",
+                    badgeText: "text-[#0F9D78] dark:text-emerald-400",
+                  },
+                ]),
             {
-              label: "Calls Logged",
-              value: kpiScope.totalCalls.toLocaleString("en-IN"),
-              sub: periodLabel,
-              Icon: Phone,
-              badgeBg: "bg-[#ECFDF5] dark:bg-emerald-500/15",
-              badgeText: "text-[#0F9D78] dark:text-emerald-400",
-            },
-            {
-              label: activeTab === "daily" && selectedPerformer ? "Activity Score" : "Avg. Activity",
+              label: activeTab === "daily" && selectedPerformer ? "Rating" : "Avg. Rating",
               value: `${kpiScope.avgActivityScore}/5`,
               sub: "Out of 5",
               Icon: Star,
@@ -803,8 +817,8 @@ export default function TeamPerformance() {
                       <table className="w-full text-left border-collapse min-w-[960px]">
                         <thead>
                           <tr className="bg-[#EFF6FF] dark:bg-bg-main/60 border-b border-[#E2E8F0] dark:border-border-main text-[11.5px] font-semibold text-[#334155] dark:text-text-secondary whitespace-nowrap">
-                            <th scope="col" className="py-3 px-3 text-center w-12">
-                              Rank
+                            <th scope="col" className="py-3 px-3 text-center w-14">
+                              S No
                             </th>
                             <th scope="col" className="py-3 px-3 min-w-[170px]">
                               Sales Representative
@@ -818,11 +832,11 @@ export default function TeamPerformance() {
                             <th scope="col" className="py-3 px-3 text-center">
                               Calls ({periodLabel})
                             </th>
-                            <th scope="col" className="py-3 px-3 min-w-[140px]">
+                            <th scope="col" className="py-3 px-3 text-center">
                               Conversion
                             </th>
                             <th scope="col" className="py-3 px-3 text-center">
-                              Activity
+                              Rating
                             </th>
                             {canManageSeats && (
                               <>
@@ -853,7 +867,7 @@ export default function TeamPerformance() {
                               className="hover:bg-[#F8FAFC] dark:hover:bg-bg-secondary/30 transition-colors"
                             >
                               <td className="py-3.5 px-3 text-center font-semibold text-[#64748B] dark:text-text-secondary tabular-nums">
-                                #{index + 1}
+                                {index + 1}
                               </td>
 
                               <td className="py-3.5 px-3">
@@ -895,30 +909,37 @@ export default function TeamPerformance() {
                                 {p.callsMadePeriod ?? p.callsMade ?? p.followupsCompleted ?? 0}
                               </td>
 
-                              <td className="py-3.5 px-3 whitespace-nowrap">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-[#1E293B] dark:text-text-primary tabular-nums w-11 text-right">
-                                    {Number(p.conversionRate || 0).toFixed(1)}%
-                                  </span>
-                                  <div className="w-16 h-2 bg-[#E2E8F0] dark:bg-bg-secondary rounded-full overflow-hidden shrink-0">
-                                    <div
-                                      className="h-full bg-[#3B82F6] rounded-full"
-                                      style={{
-                                        width: `${Math.min(
-                                          100,
-                                          p.conversionRate || 0
-                                        )}%`,
-                                      }}
-                                    />
-                                  </div>
-                                </div>
+                              <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                                <span className="font-semibold text-[#1E293B] dark:text-text-primary tabular-nums">
+                                  {Number(p.conversionRate || 0).toFixed(1)}%
+                                </span>
                               </td>
 
                               <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                                <div className="inline-flex items-center gap-1 font-bold text-[#111827] dark:text-text-primary tabular-nums">
-                                  <span>{toScoreOutOf5(p.activityScore)}/5</span>
-                                  <Star className="w-3.5 h-3.5 fill-[#FACC15] text-[#FACC15]" />
-                                </div>
+                                {(() => {
+                                  const score = toScoreOutOf5(p.activityScore);
+                                  const filledStars = Math.round(score);
+                                  return (
+                                    <div
+                                      className="inline-flex items-center gap-1.5 font-bold text-[#111827] dark:text-text-primary tabular-nums"
+                                      aria-label={`${score} out of 5 stars`}
+                                    >
+                                      <span>{score}</span>
+                                      <span className="inline-flex items-center gap-0.5">
+                                        {[1, 2, 3, 4, 5].map((starIndex) => (
+                                          <Star
+                                            key={starIndex}
+                                            className={`w-3.5 h-3.5 ${
+                                              starIndex <= filledStars
+                                                ? "fill-[#FACC15] text-[#FACC15]"
+                                                : "text-slate-300 dark:text-slate-600"
+                                            }`}
+                                          />
+                                        ))}
+                                      </span>
+                                    </div>
+                                  );
+                                })()}
                               </td>
 
                               {canManageSeats && (
@@ -941,10 +962,10 @@ export default function TeamPerformance() {
                                           className="peer sr-only"
                                         />
                                         <span className="relative h-5 w-9 rounded-full bg-slate-300 dark:bg-slate-600 transition peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
-                                        <span className="w-11 text-left">
+                                        <span className="w-9 text-left">
                                           {member.seatAccessPaused
-                                            ? "Paused"
-                                            : "Active"}
+                                            ? "OFF"
+                                            : "ON"}
                                         </span>
                                       </label>
                                     ) : (
@@ -975,21 +996,6 @@ export default function TeamPerformance() {
                                     aria-label={`View daily reports for ${p.name}`}
                                   >
                                     <FileText size={15} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      navigate(
-                                        `/salesperson/${
-                                          p.id || encodeURIComponent(p.name)
-                                        }`
-                                      )
-                                    }
-                                    className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300 hover:bg-[#DBEAFE] transition-colors cursor-pointer"
-                                    title="View representative profile and lead pipeline"
-                                    aria-label={`View profile for ${p.name}`}
-                                  >
-                                    <Eye size={15} />
                                   </button>
                                   <button
                                     type="button"
@@ -1042,7 +1048,7 @@ export default function TeamPerformance() {
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span className="text-xs font-bold text-[#64748B] w-5">
-                                #{index + 1}
+                                {index + 1}
                               </span>
                               <div className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center font-bold text-xs shrink-0">
                                 {p.name
@@ -1067,20 +1073,6 @@ export default function TeamPerformance() {
                                 aria-label={`View daily reports for ${p.name}`}
                               >
                                 <FileText size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(
-                                    `/salesperson/${
-                                      p.id || encodeURIComponent(p.name)
-                                    }`
-                                  )
-                                }
-                                className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]"
-                                aria-label={`View profile for ${p.name}`}
-                              >
-                                <Eye size={15} />
                               </button>
                             </div>
                           </div>
@@ -1143,8 +1135,8 @@ export default function TeamPerformance() {
                                       onChange={() => handleSeatAccess(member)}
                                     />
                                     {member.seatAccessPaused
-                                      ? "Paused"
-                                      : "Active"}
+                                      ? "OFF"
+                                      : "ON"}
                                   </label>
                                   {renderRecordingControl(member)}
                                 </div>
@@ -1186,6 +1178,7 @@ export default function TeamPerformance() {
             repId={selectedRepId}
             repName={selectedRepName}
             dateRange={dateRange}
+            customDateRange={customDateRange}
             salesReps={salesRepsList}
           />
         )}

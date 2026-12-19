@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -51,6 +51,30 @@ export default function Sidebar({
   const [isSettingsOpen, setIsSettingsOpen] = useState(() =>
     /^\/(settings|billing|addon-schedule)/.test(location.pathname)
   );
+  const navRef = useRef(null);
+  const settingsMenuRef = useRef(null);
+  const prevSettingsOpenRef = useRef(isSettingsOpen);
+
+  useEffect(() => {
+    const justOpened = !prevSettingsOpenRef.current && isSettingsOpen;
+    prevSettingsOpenRef.current = isSettingsOpen;
+
+    if (justOpened && !isCollapsed) {
+      requestAnimationFrame(() => {
+        if (settingsMenuRef.current) {
+          settingsMenuRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "end",
+          });
+        } else if (navRef.current) {
+          navRef.current.scrollTo({
+            top: navRef.current.scrollHeight,
+            behavior: "smooth",
+          });
+        }
+      });
+    }
+  }, [isSettingsOpen, isCollapsed]);
 
   const isOrgOwner =
     isManager || currentUser?.role === "Sales Manager" || currentUser?.role === "Super Admin" || currentUser?.isOrgOwner;
@@ -76,7 +100,7 @@ export default function Sidebar({
           path: "/leads",
         },
         {
-          text: "AI Follow-ups",
+          text: "AI-Prioritized Leads",
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
         },
@@ -322,6 +346,7 @@ export default function Sidebar({
 
       {/* ── 3. Grouped Navigation Links ─────────────────────────────────── */}
       <nav
+        ref={navRef}
         aria-label="Main sidebar navigation"
         className={`flex-1 py-3 ${
           isCollapsed
@@ -454,7 +479,10 @@ export default function Sidebar({
                       )}
 
                       {!isCollapsed && item.isSettingsMenu && isSettingsOpen && (
-                        <ul className="mt-1 ml-4 pl-3 border-l border-brand-secondary/70 space-y-1">
+                        <ul
+                          ref={settingsMenuRef}
+                          className="mt-1 ml-4 pl-3 border-l border-brand-secondary/70 space-y-1"
+                        >
                           {settingsNavigation.map((entry) => {
                             const active = location.pathname === entry.path ||
                               (entry.path === "/billing" && location.pathname.startsWith("/billing")) ||

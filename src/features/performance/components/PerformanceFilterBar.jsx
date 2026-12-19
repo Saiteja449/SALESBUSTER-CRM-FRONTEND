@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { ChevronDown, Calendar, Users, BarChart3, FileText } from "lucide-react";
 
 const DATE_RANGE_OPTIONS = [
@@ -15,7 +16,40 @@ export default function PerformanceFilterBar({
   onSelectRep,
   dateRange = "30d",
   onDateRangeChange,
+  customDateRange = { from: "", to: "" },
+  onCustomDateRangeChange,
 }) {
+  const [showCustomPicker, setShowCustomPicker] = useState(
+    dateRange === "custom"
+  );
+  const [draftFrom, setDraftFrom] = useState(customDateRange?.from || "");
+  const [draftTo, setDraftTo] = useState(customDateRange?.to || "");
+
+  useEffect(() => {
+    setDraftFrom(customDateRange?.from || "");
+    setDraftTo(customDateRange?.to || "");
+  }, [customDateRange?.from, customDateRange?.to]);
+
+  useEffect(() => {
+    if (dateRange === "custom") {
+      setShowCustomPicker(true);
+    }
+  }, [dateRange]);
+
+  const handlePresetClick = (value) => {
+    setShowCustomPicker(false);
+    onDateRangeChange?.(value);
+  };
+
+  const handleApplyCustom = () => {
+    if (!draftFrom || !draftTo) return;
+    const from = draftFrom <= draftTo ? draftFrom : draftTo;
+    const to = draftFrom <= draftTo ? draftTo : draftFrom;
+    setDraftFrom(from);
+    setDraftTo(to);
+    onCustomDateRangeChange?.({ from, to });
+    onDateRangeChange?.("custom", { from, to });
+  };
   return (
     <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-2xl p-2.5 sm:p-3 shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       {/* Left: Clear Segmented View Tabs */}
@@ -89,12 +123,12 @@ export default function PerformanceFilterBar({
             aria-hidden="true"
           />
           {DATE_RANGE_OPTIONS.map((opt) => {
-            const active = dateRange === opt.value;
+            const active = dateRange === opt.value && !showCustomPicker;
             return (
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => onDateRangeChange?.(opt.value)}
+                onClick={() => handlePresetClick(opt.value)}
                 className={`px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition-all cursor-pointer ${
                   active
                     ? "bg-[#2563EB] text-white shadow-xs"
@@ -105,7 +139,51 @@ export default function PerformanceFilterBar({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setShowCustomPicker((prev) => !prev)}
+            className={`px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition-all cursor-pointer ${
+              dateRange === "custom" || showCustomPicker
+                ? "bg-[#2563EB] text-white shadow-xs"
+                : "text-[#475569] dark:text-text-secondary hover:text-[#111827] dark:hover:text-text-primary hover:bg-white dark:hover:bg-bg-secondary"
+            }`}
+          >
+            Custom
+          </button>
         </div>
+
+        {showCustomPicker && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#CBD5E1] dark:border-border-main bg-[#F8FAFC] dark:bg-bg-main px-2.5 py-1.5">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-text-secondary flex items-center gap-1">
+              <span>From</span>
+              <input
+                type="date"
+                value={draftFrom}
+                onChange={(e) => setDraftFrom(e.target.value)}
+                aria-label="From date"
+                className="rounded-lg border border-[#CBD5E1] dark:border-border-main bg-white dark:bg-bg-card px-2 py-1 text-[11.5px] font-medium text-[#111827] dark:text-text-primary focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
+              />
+            </label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-text-secondary flex items-center gap-1">
+              <span>To</span>
+              <input
+                type="date"
+                value={draftTo}
+                onChange={(e) => setDraftTo(e.target.value)}
+                aria-label="To date"
+                className="rounded-lg border border-[#CBD5E1] dark:border-border-main bg-white dark:bg-bg-card px-2 py-1 text-[11.5px] font-medium text-[#111827] dark:text-text-primary focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!draftFrom || !draftTo}
+              onClick={handleApplyCustom}
+              className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed text-white text-[11.5px] font-semibold transition-colors cursor-pointer"
+            >
+              Apply
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

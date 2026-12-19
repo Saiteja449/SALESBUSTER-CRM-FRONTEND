@@ -7,7 +7,8 @@ import {
   Plus,
   Sparkles,
   User,
-  Settings as SettingsIcon,
+  CreditCard,
+  Receipt,
   LifeBuoy,
   LogOut,
   ChevronDown,
@@ -70,7 +71,7 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
     if (path.startsWith("/lead-details")) return "Lead Workspace";
     if (path.startsWith("/pipeline")) return "Interactive Pipelines";
     if (path.startsWith("/services")) return "Service Offerings & Workflows";
-    if (path.startsWith("/ai-followups")) return "AI Follow-ups";
+    if (path.startsWith("/ai-followups")) return "AI-Prioritized Leads";
     if (path.startsWith("/followups")) return "Follow-Up Agenda";
     if (path.startsWith("/performance")) return "Sales Insights";
     if (path.startsWith("/call-recordings")) return "Call Recording Management";
@@ -230,32 +231,47 @@ export default function Header({ handleDrawerToggle, handleToggleCollapse, onQui
                 <div className="my-1 border-t border-slate-200/80 dark:border-slate-800" />
                 <div className="space-y-0.5">
                   {isManager && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsProfileMenuOpen(false);
-                        navigate("/organization");
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                    >
-                      <User className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                      <span>Profile</span>
-                    </button>
-                  )}
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          navigate("/organization");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+                      >
+                        <User className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <span>Profile</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      navigate("/settings/ai-setup");
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                  >
-                    <SettingsIcon className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                    <span>Settings</span>
-                  </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          navigate("/settings/subscription");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+                      >
+                        <CreditCard className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <span>Subscription &amp; Seats</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          navigate("/billing");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+                      >
+                        <Receipt className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <span>Billing &amp; Plans</span>
+                      </button>
+                    </>
+                  )}
 
                 </div>
 

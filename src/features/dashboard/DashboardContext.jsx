@@ -19,10 +19,15 @@ export function DashboardProvider({ children }) {
   const { leads: rawLeads = [], followups: rawFollowups = [] } = useLeads();
   const [serverDashboardData, setServerDashboardData] = useState(null);
   const [dateRange, setDateRangeState] = useState("30d");
+  const [customDateRange, setCustomDateRangeState] = useState({
+    from: "",
+    to: "",
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const lastFetchedRef = React.useRef(0);
   const lastRangeRef = React.useRef("30d");
+  const lastCustomRangeRef = React.useRef({ from: "", to: "" });
 
   const isRepUser = Boolean(
     isSalesPerson ||
@@ -32,17 +37,29 @@ export function DashboardProvider({ children }) {
   );
 
   const fetchDashboardSummary = useCallback(
-    async (force = false, rangeOverride) => {
+    async (force = false, rangeOverride, customOverride) => {
       if (!isAuthenticated || !currentUser) return;
       const activeRange = rangeOverride || lastRangeRef.current || "30d";
+      const activeCustom = customOverride || lastCustomRangeRef.current || { from: "", to: "" };
+      const customKey =
+        activeRange === "custom" ? `${activeCustom.from || ""}|${activeCustom.to || ""}` : "";
+      const prevCustomKey =
+        lastRangeRef.current === "custom"
+          ? `${lastCustomRangeRef.current.from || ""}|${lastCustomRangeRef.current.to || ""}`
+          : "";
       const now = Date.now();
       // Cache for 60 seconds unless forced or range changed
       if (
         !force &&
         lastFetchedRef.current &&
         lastRangeRef.current === activeRange &&
+        prevCustomKey === customKey &&
         now - lastFetchedRef.current < 60000
       ) {
+        return;
+      }
+
+      if (activeRange === "custom" && (!activeCustom.from || !activeCustom.to)) {
         return;
       }
 
@@ -50,13 +67,27 @@ export function DashboardProvider({ children }) {
       setError(null);
       try {
         const clientDate = getLocalTodayDateString();
+        const params = new URLSearchParams({
+          clientDate,
+          range: activeRange,
+        });
+        if (activeRange === "custom" && activeCustom.from && activeCustom.to) {
+          params.set("from", activeCustom.from);
+          params.set("to", activeCustom.to);
+        }
         const res = await axios.get(
-          `${API_ENDPOINTS.ANALYTICS.DASHBOARD}?clientDate=${clientDate}&range=${encodeURIComponent(activeRange)}`
+          `${API_ENDPOINTS.ANALYTICS.DASHBOARD}?${params.toString()}`
         );
         if (res.data?.success && res.data?.data) {
           setServerDashboardData(res.data.data);
           lastFetchedRef.current = Date.now();
           lastRangeRef.current = activeRange;
+          if (activeRange === "custom") {
+            lastCustomRangeRef.current = {
+              from: activeCustom.from,
+              to: activeCustom.to,
+            };
+          }
         }
       } catch (err) {
         console.error("Failed to fetch dashboard summary:", err);
@@ -69,15 +100,38 @@ export function DashboardProvider({ children }) {
   );
 
   const setDateRange = useCallback(
-    (newRange) => {
+    (newRange, customOverride) => {
       setDateRangeState(newRange);
+      if (newRange === "custom") {
+        const nextCustom = customOverride || lastCustomRangeRef.current;
+        if (customOverride) {
+          setCustomDateRangeState(customOverride);
+          lastCustomRangeRef.current = customOverride;
+        }
+        if (nextCustom?.from && nextCustom?.to) {
+          fetchDashboardSummary(true, "custom", nextCustom);
+        }
+        return;
+      }
       fetchDashboardSummary(true, newRange);
     },
     [fetchDashboardSummary]
   );
 
+  const setCustomDateRange = useCallback(
+    (nextCustom) => {
+      setCustomDateRangeState(nextCustom);
+      lastCustomRangeRef.current = nextCustom;
+      if (nextCustom?.from && nextCustom?.to) {
+        setDateRangeState("custom");
+        fetchDashboardSummary(true, "custom", nextCustom);
+      }
+    },
+    [fetchDashboardSummary]
+  );
+
   const refreshDashboard = useCallback(() => {
-    return fetchDashboardSummary(true, lastRangeRef.current);
+    return fetchDashboardSummary(true, lastRangeRef.current, lastCustomRangeRef.current);
   }, [fetchDashboardSummary]);
 
   const [todayAnalytics] = useState([]);
@@ -401,6 +455,8 @@ export function DashboardProvider({ children }) {
       performersList: mergedPerformersList,
       dateRange,
       setDateRange,
+      customDateRange,
+      setCustomDateRange,
       fetchDashboardSummary,
       refreshDashboard,
       loading,
@@ -411,6 +467,8 @@ export function DashboardProvider({ children }) {
     serverDashboardData,
     dateRange,
     setDateRange,
+    customDateRange,
+    setCustomDateRange,
     fetchDashboardSummary,
     refreshDashboard,
     loading,

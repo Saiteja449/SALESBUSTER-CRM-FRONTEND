@@ -40,6 +40,7 @@ export default function DailyCallReportsPanel({
   repId = "all",
   repName = "",
   dateRange = "30d",
+  customDateRange = { from: "", to: "" },
   salesReps = [],
 }) {
   const navigate = useNavigate();
@@ -163,14 +164,31 @@ export default function DailyCallReportsPanel({
       return;
     }
 
+    if (
+      dateRange === "custom" &&
+      (!customDateRange?.from || !customDateRange?.to)
+    ) {
+      setIsLoading(false);
+      return;
+    }
+
     const fetchAnalytics = async () => {
       try {
         setIsLoading(true);
+        const queryParams = { range: dateRange };
+        if (
+          dateRange === "custom" &&
+          customDateRange?.from &&
+          customDateRange?.to
+        ) {
+          queryParams.from = customDateRange.from;
+          queryParams.to = customDateRange.to;
+        }
         const results = await Promise.all(
           targets.map(async (rep) => {
             const res = await axios.get(
               `${API_ENDPOINTS.ANALYTICS.BASE}/${rep.id}`,
-              { params: { range: dateRange } }
+              { params: queryParams }
             );
             const rows = Array.isArray(res.data?.data) ? res.data.data : [];
             return rows.map((row) => ({
@@ -201,7 +219,16 @@ export default function DailyCallReportsPanel({
     return () => {
       isActive = false;
     };
-  }, [repId, repName, isAllReps, salesReps, dateRange, reloadToken]);
+  }, [
+    repId,
+    repName,
+    isAllReps,
+    salesReps,
+    dateRange,
+    customDateRange?.from,
+    customDateRange?.to,
+    reloadToken,
+  ]);
 
   // Merge duplicate (repId, date) rows defensively
   const mergedAnalytics = useMemo(() => {
@@ -265,7 +292,7 @@ export default function DailyCallReportsPanel({
       totalsByDate.set(d, (totalsByDate.get(d) || 0) + (row.totalCalls || 0));
     }
 
-    if (dateRange === "all") {
+    if (dateRange === "all" || dateRange === "custom") {
       return Array.from(totalsByDate.entries())
         .sort(([a], [b]) => a.localeCompare(b))
         .slice(-14)
@@ -353,6 +380,11 @@ export default function DailyCallReportsPanel({
     return items;
   };
 
+  const periodLabel =
+    dateRange === "custom" && customDateRange?.from && customDateRange?.to
+      ? `${customDateRange.from} to ${customDateRange.to}`
+      : RANGE_LABELS[dateRange] || "Period";
+
   const scopeTitle = isAllReps
     ? "All Representatives"
     : repName || "Representative";
@@ -365,7 +397,7 @@ export default function DailyCallReportsPanel({
           <div>
             <h2 className="text-base font-bold text-text-primary flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-blue-600" />
-              {scopeTitle} — Call Outcomes ({RANGE_LABELS[dateRange] || "Period"})
+              {scopeTitle} — Call Outcomes ({periodLabel})
             </h2>
             <p className="text-xs text-text-secondary ml-7">
               Aggregated call activity for the selected representative and date range
@@ -416,7 +448,7 @@ export default function DailyCallReportsPanel({
               Daily Call Volume
             </h2>
             <p className="ml-7 text-xs text-text-secondary">
-              Total calls per day for {scopeTitle.toLowerCase()} ({RANGE_LABELS[dateRange] || "Period"})
+              Total calls per day for {scopeTitle.toLowerCase()} ({periodLabel})
             </p>
           </div>
           <div
