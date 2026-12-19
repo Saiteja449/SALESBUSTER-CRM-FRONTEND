@@ -103,6 +103,8 @@ export default function Leads() {
     currentUser?.role === "Sales Representative" ||
     currentUser?.role === "sales person" ||
     currentUser?.role === "sales_person";
+  const isSalesManager =
+    String(currentUser?.role || "").trim().toLowerCase() === "sales manager";
 
   const paramToTab = {
     new: "New",
@@ -159,6 +161,10 @@ export default function Leads() {
   const [editOpen, setEditOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
   const [copiedPhoneId, setCopiedPhoneId] = useState(null);
+  const [selectedLeadIds, setSelectedLeadIds] = useState(() => new Set());
+  const [bulkAssignee, setBulkAssignee] = useState("");
+  const [isBulkAssigning, setIsBulkAssigning] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState(null);
 
   const defaultFormFields = {
     name: "",
@@ -328,6 +334,94 @@ export default function Leads() {
       `/leads/${tabToParam[leadTypeTab] || "new"}`,
     );
   }, [leadTypeTab]);
+
+  // Clear bulk selection when visible page or filters change
+  useEffect(() => {
+    setSelectedLeadIds(new Set());
+  }, [page, rowsPerPage, search, service, salesperson, status, leadTypeTab]);
+
+  const assignableReps = useMemo(
+    () =>
+      (allUsers || []).filter(
+        (rep) => !rep.seatAccessPaused && rep.status !== "inactive",
+      ),
+    [allUsers],
+  );
+
+  const pageLeadIds = useMemo(
+    () => paginatedLeads.map((l) => l.id || l._id).filter(Boolean),
+    [paginatedLeads],
+  );
+
+  const allPageSelected =
+    pageLeadIds.length > 0 &&
+    pageLeadIds.every((id) => selectedLeadIds.has(id));
+  const somePageSelected =
+    pageLeadIds.some((id) => selectedLeadIds.has(id)) && !allPageSelected;
+
+  const toggleLeadSelection = (id) => {
+    setSelectedLeadIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAllOnPage = () => {
+    setSelectedLeadIds((prev) => {
+      if (allPageSelected) {
+        return new Set();
+      }
+      return new Set(pageLeadIds);
+    });
+  };
+
+  const clearLeadSelection = () => {
+    setSelectedLeadIds(new Set());
+    setBulkAssignee("");
+  };
+
+  const handleBulkAssign = async () => {
+    if (!isSalesManager || selectedLeadIds.size === 0 || !bulkAssignee) return;
+    setIsBulkAssigning(true);
+    setBulkNotice(null);
+    try {
+      const leadIds = Array.from(selectedLeadIds);
+      const res = await axios.patch(API_ENDPOINTS.LEADS.BULK_ASSIGN, {
+        leadIds,
+        assignedTo: bulkAssignee,
+      });
+      if (res.data?.success) {
+        const repLabel =
+          bulkAssignee === "Unassigned"
+            ? "Unassigned"
+            : getRepName(bulkAssignee, allUsers);
+        setBulkNotice({
+          type: "success",
+          message:
+            res.data.message ||
+            `Assigned ${leadIds.length} lead${leadIds.length === 1 ? "" : "s"} to ${repLabel}.`,
+        });
+        setSelectedLeadIds(new Set());
+        setBulkAssignee("");
+        setTriggerFetch((prev) => prev + 1);
+      }
+    } catch (error) {
+      console.error("Error bulk assigning leads:", error);
+      setBulkNotice({
+        type: "error",
+        message:
+          error.response?.data?.message ||
+          "Failed to assign selected leads. Please try again.",
+      });
+    } finally {
+      setIsBulkAssigning(false);
+    }
+  };
 
   const isAll = rowsPerPage === "All" || rowsPerPage === "all";
   const effectiveLimit = isAll ? totalLeadsCount || 1 : Number(rowsPerPage);
@@ -1122,11 +1216,104 @@ export default function Leads() {
             </div>
           </div>
 
+          {/* Bulk Assignment Notice (Sales Manager Only) */}
+          {isSalesManager && bulkNotice && (
+            <div
+              role="status"
+              className={`px-4 py-2.5 border-b flex items-center justify-between gap-3 text-xs font-medium ${
+                bulkNotice.type === "success"
+                  ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                  : "bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {bulkNotice.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>{bulkNotice.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkNotice(null)}
+                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                aria-label="Dismiss notification"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Bulk Assign Toolbar (Sales Manager Only) */}
+          {isSalesManager && selectedLeadIds.size > 0 && (
+            <div className="px-4 py-2.5 bg-[#EFF6FF] dark:bg-blue-950/40 border-b border-[#BFDBFE] dark:border-blue-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1E40AF] dark:text-blue-200">
+                <Users className="w-4 h-4 shrink-0" />
+                <span>
+                  {selectedLeadIds.size} lead{selectedLeadIds.size === 1 ? "" : "s"} selected
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Select sales representative to assign selected leads"
+                  value={bulkAssignee}
+                  onChange={(e) => setBulkAssignee(e.target.value)}
+                  disabled={isBulkAssigning}
+                  className="px-3 py-1.5 rounded-lg border border-[#BFDBFE] dark:border-blue-700 bg-white dark:bg-bg-main text-xs font-medium text-[#111827] dark:text-text-primary focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer disabled:opacity-50"
+                >
+                  <option value="">-- Assign to Rep --</option>
+                  <option value="Unassigned">Unassigned</option>
+                  {assignableReps.map((rep) => (
+                    <option key={rep.id || rep._id} value={rep.id || rep._id}>
+                      {rep.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleBulkAssign}
+                  disabled={!bulkAssignee || isBulkAssigning}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {isBulkAssigning ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <UserCheck className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isBulkAssigning ? "Assigning..." : "Assign"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={clearLeadSelection}
+                  disabled={isBulkAssigning}
+                  className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-border-main bg-white dark:bg-bg-main text-xs font-medium text-[#475569] dark:text-text-secondary hover:bg-[#F8FAFC] cursor-pointer disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Desktop Responsive Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[980px]">
               <thead>
                 <tr className="bg-[#EFF6FF] dark:bg-bg-main/60 border-b border-[#E2E8F0] dark:border-border-main text-[12px] font-semibold text-[#334155] dark:text-text-secondary">
+                  {isSalesManager && (
+                    <th className="w-10 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={allPageSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = somePageSelected;
+                        }}
+                        onChange={toggleSelectAllOnPage}
+                        aria-label="Select all leads on this page"
+                        className="w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
+                      />
+                    </th>
+                  )}
                   <th className="px-4 py-3">Client &amp; Contact</th>
                   <th className="px-4 py-3">Service</th>
                   <th className="px-4 py-3">Source</th>
@@ -1147,6 +1334,11 @@ export default function Leads() {
                     ),
                   ].map((_, i) => (
                     <tr key={`skeleton-${i}`} className="animate-pulse">
+                      {isSalesManager && (
+                        <td className="px-4 py-3.5">
+                          <div className="w-4 h-4 rounded bg-[#EFF6FF]" />
+                        </td>
+                      )}
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[#EFF6FF]" />
@@ -1186,7 +1378,7 @@ export default function Leads() {
                 ) : paginatedLeads.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={(!isSalesRep ? 7 : 6) + (showFollowUpColumn ? 1 : 0)}
+                      colSpan={(!isSalesRep ? 7 : 6) + (showFollowUpColumn ? 1 : 0) + (isSalesManager ? 1 : 0)}
                       className="py-14 text-center"
                     >
                       <div className="flex flex-col items-center justify-center max-w-sm mx-auto px-4">
@@ -1234,8 +1426,23 @@ export default function Leads() {
                     return (
                       <tr
                         key={leadId}
-                        className="hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/30 transition-colors group"
+                        className={`transition-colors group ${
+                          isSalesManager && selectedLeadIds.has(leadId)
+                            ? "bg-[#EFF6FF]/80 dark:bg-blue-950/30"
+                            : "hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/30"
+                        }`}
                       >
+                        {isSalesManager && (
+                          <td className="px-4 py-3.5">
+                            <input
+                              type="checkbox"
+                              checked={selectedLeadIds.has(leadId)}
+                              onChange={() => toggleLeadSelection(leadId)}
+                              aria-label={`Select lead ${lead.name || leadId}`}
+                              className="w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
+                            />
+                          </td>
+                        )}
                         {/* 1. Client & Contact */}
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
@@ -1426,10 +1633,23 @@ export default function Leads() {
                 return (
                   <div
                     key={`mobile-lead-${leadId}`}
-                    className="p-4 space-y-3 hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/20 transition-colors"
+                    className={`p-4 space-y-3 transition-colors ${
+                      isSalesManager && selectedLeadIds.has(leadId)
+                        ? "bg-[#EFF6FF]/80 dark:bg-blue-950/30"
+                        : "hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/20"
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
+                        {isSalesManager && (
+                          <input
+                            type="checkbox"
+                            checked={selectedLeadIds.has(leadId)}
+                            onChange={() => toggleLeadSelection(leadId)}
+                            aria-label={`Select lead ${lead.name || leadId}`}
+                            className="w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB] shrink-0 cursor-pointer"
+                          />
+                        )}
                         <div className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0">
                           {getInitials(lead.name)}
                         </div>

@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
   LEADS: {
     BASE: `${API_BASE_URL}/leads`,
     IMPORT_EXCEL: `${API_BASE_URL}/leads/import-excel`,
+    BULK_ASSIGN: `${API_BASE_URL}/leads/bulk-assign`,
   },
   ACTIVITIES: {
     BASE: `${API_BASE_URL}/activities`,

@@ -329,12 +329,21 @@ export default function DailyCallReportsPanel({
     );
   }
 
+  const getNotConnectedCount = (item) =>
+    item.notConnectedCount ??
+    (Array.isArray(item.calls)
+      ? item.calls.filter((c) => c.status === "not-connected").length
+      : 0);
+
   const filterLeadItems = (items = []) => {
     if (leadCallFilter === "connected") {
       return items.filter((item) => (item.connectedCount || 0) > 0);
     }
     if (leadCallFilter === "missed") {
       return items.filter((item) => (item.missedCount || 0) > 0);
+    }
+    if (leadCallFilter === "not-connected") {
+      return items.filter((item) => getNotConnectedCount(item) > 0);
     }
     if (leadCallFilter === "recordings") {
       return items.filter(
@@ -485,6 +494,7 @@ export default function DailyCallReportsPanel({
                 <option value="all">All Called Leads</option>
                 <option value="connected">Connected Only</option>
                 <option value="missed">Missed Only</option>
+                <option value="not-connected">Not Connected Only</option>
                 <option value="recordings">Has Recording</option>
               </select>
               <ChevronDown className="w-3.5 h-3.5 text-[#475569] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
@@ -772,6 +782,11 @@ export default function DailyCallReportsPanel({
                                           {leadItem.missedCount > 0 && (
                                             <span className="text-[11px] font-medium text-red-500">
                                               {leadItem.missedCount} missed
+                                            </span>
+                                          )}
+                                          {getNotConnectedCount(leadItem) > 0 && (
+                                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                              {getNotConnectedCount(leadItem)} not connected
                                             </span>
                                           )}
                                         </div>

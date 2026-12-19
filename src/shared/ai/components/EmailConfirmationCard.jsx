@@ -23,6 +23,7 @@ export default function EmailConfirmationCard({
 }) {
   const [showPreview, setShowPreview] = useState(false);
   const [submittingAction, setSubmittingAction] = useState(null); // "send" | "cancel" | null
+  const [actionError, setActionError] = useState("");
 
   if (!draft) return null;
 
@@ -45,14 +46,25 @@ export default function EmailConfirmationCard({
 
   const handleAction = async (confirmed) => {
     if (status === "sending") return;
+    setActionError("");
     setSubmittingAction(confirmed ? "send" : "cancel");
     try {
       if (onConfirm) {
         const result = await onConfirm(draftId, confirmed);
-        if (result?.success === false) throw new Error(result.error || "Email report action failed.");
+        if (result?.success === false) {
+          if (!confirmed) {
+            // Even if server draft already expired or couldn't be cancelled remotely, dismiss locally as cancelled
+            return;
+          }
+          throw new Error(result.error || "Email report action failed.");
+        }
       }
     } catch (err) {
       console.error("Failed to execute email confirmation:", err);
+      if (!confirmed) {
+        return;
+      }
+      setActionError(err?.message || "Email report could not be sent. Please try again.");
       setSubmittingAction(null);
     }
   };
@@ -299,7 +311,13 @@ export default function EmailConfirmationCard({
         {status === "error" && (
           <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400 font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{draft.error || "The email report could not be sent. Please compose a new report and try again."}</span>
+            <span>{actionError || draft.error || "The email report could not be sent. Please compose a new report and try again."}</span>
+          </div>
+        )}
+        {status !== "error" && actionError && (
+          <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400 font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{actionError}</span>
           </div>
         )}
       </div>

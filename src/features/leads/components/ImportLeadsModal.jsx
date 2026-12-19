@@ -24,7 +24,8 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
   const { allUsers } = useAuth();
   const fileInputRef = useRef(null);
 
-  const MAX_LEADS_LIMIT = 500;
+  const MAX_LEADS_LIMIT = 1000;
+  const IMPORT_CHUNK_SIZE = 200;
 
   const [file, setFile] = useState(null);
   const [parsedRows, setParsedRows] = useState([]);
@@ -62,6 +63,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
   ];
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [importProgress, setImportProgress] = useState(null);
   const [error, setError] = useState("");
   const [importResult, setImportResult] = useState(null);
 
@@ -182,7 +184,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
         setFile(fileObj);
         const headers = Object.keys(rows[0] || {});
         setDetectedColumns(headers);
-        setColumnMapping(mapping);
+        autoDetectColumns(headers);
         setParsedRows(rows);
       } catch (err) {
         console.error("Error parsing spreadsheet:", err);
@@ -259,7 +261,14 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
     }
 
     setLoading(true);
+    setImportProgress(null);
     setError("");
+
+    let totalImported = 0;
+    let totalDuplicates = 0;
+    let totalInvalid = 0;
+    const allDuplicates = [];
+    const allInvalids = [];
 
     try {
       // Map rows using chosen column mapping
@@ -275,28 +284,64 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
         notes: columnMapping.notes ? String(r[columnMapping.notes] || "").trim() : "",
       }));
 
-      const res = await axios.post(API_ENDPOINTS.LEADS.IMPORT_EXCEL, {
-        leads: mappedLeads,
-        batchTag: batchTag.trim(),
-        source,
-        assignedTo,
-        skipDuplicates,
-      });
+      // Send in chunks so each request stays well under proxy/body-size limits
+      const totalLeads = mappedLeads.length;
+      for (let start = 0; start < totalLeads; start += IMPORT_CHUNK_SIZE) {
+        const chunk = mappedLeads.slice(start, start + IMPORT_CHUNK_SIZE);
+        setImportProgress({ current: start, total: totalLeads });
 
-      if (res.data.success) {
-        setImportResult(res.data);
-        if (onImportSuccess) {
-          onImportSuccess(res.data);
+        const res = await axios.post(API_ENDPOINTS.LEADS.IMPORT_EXCEL, {
+          leads: chunk,
+          batchTag: batchTag.trim(),
+          source,
+          assignedTo,
+          skipDuplicates,
+        });
+
+        if (res.data?.success) {
+          totalImported += res.data.importedCount || 0;
+          totalDuplicates += res.data.skippedDuplicates || 0;
+          totalInvalid += res.data.invalidCount || 0;
+          if (Array.isArray(res.data.duplicates) && allDuplicates.length < 10) {
+            allDuplicates.push(...res.data.duplicates.slice(0, 10 - allDuplicates.length));
+          }
+          if (Array.isArray(res.data.invalids) && allInvalids.length < 10) {
+            allInvalids.push(...res.data.invalids.slice(0, 10 - allInvalids.length));
+          }
         }
+        setImportProgress({ current: Math.min(start + chunk.length, totalLeads), total: totalLeads });
+      }
+
+      const combinedResult = {
+        success: true,
+        message: `Successfully imported ${totalImported} leads into Imported / Old Leads (${totalDuplicates} duplicates skipped, ${totalInvalid} invalid).`,
+        importedCount: totalImported,
+        skippedDuplicates: totalDuplicates,
+        invalidCount: totalInvalid,
+        totalRows: totalLeads,
+        duplicates: allDuplicates,
+        invalids: allInvalids,
+      };
+
+      setImportResult(combinedResult);
+      if (onImportSuccess) {
+        onImportSuccess(combinedResult);
       }
     } catch (err) {
       console.error("Import error:", err);
-      setError(
+      const serverMsg =
         err.response?.data?.message ||
-          "Failed to import leads. Please verify column formatting."
-      );
+        "Failed to import leads. Please verify column formatting.";
+      if (totalImported > 0 || totalDuplicates > 0 || totalInvalid > 0) {
+        setError(
+          `${totalImported} leads were imported before an error occurred: ${serverMsg}`
+        );
+      } else {
+        setError(serverMsg);
+      }
     } finally {
       setLoading(false);
+      setImportProgress(null);
     }
   };
 
@@ -326,7 +371,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                   Import Leads from Excel / CSV
                 </h2>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                  Max 300 leads
+                  Max {MAX_LEADS_LIMIT} leads
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -478,7 +523,7 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                     Supports Microsoft Excel (.xlsx, .xls) and CSV (.csv) files
                   </p>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-800/70 text-[11px] font-medium text-blue-700 dark:text-blue-300 mb-4">
-                    <span>Maximum 500 leads per import batch</span>
+                    <span>Maximum {MAX_LEADS_LIMIT} leads per import batch</span>
                   </div>
 
                   <button
@@ -865,7 +910,9 @@ export default function ImportLeadsModal({ isOpen, onClose, onImportSuccess }) {
                 {loading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>
                   {loading
-                    ? "Importing Leads..."
+                    ? importProgress
+                      ? `Importing (${importProgress.current}/${importProgress.total})...`
+                      : "Importing Leads..."
                     : `Import ${parsedRows.length} Leads`}
                 </span>
               </button>
