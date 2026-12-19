@@ -517,7 +517,7 @@ export default function AIFollowUps() {
               </div>
               <div className="min-w-0">
                 <h1 className="text-[18px] sm:text-[19px] font-bold text-[#111827] dark:text-text-primary tracking-[-0.02em] leading-tight flex items-center gap-2">
-                  <span>AI Follow-ups</span>
+                  <span>AI-Prioritized Leads</span>
                   {metrics.activeCount > 0 && (
                     <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-500/20">
                       {metrics.activeCount}
@@ -825,7 +825,7 @@ export default function AIFollowUps() {
                 <h3 className="text-sm font-bold text-brand-primary">
                   {hasActiveFilters
                     ? "No matching follow-ups"
-                    : "No AI follow-ups yet"}
+                    : "No AI-Prioritized Leads yet"}
                 </h3>
                 <p className="text-xs text-brand-primary/60 mt-1 max-w-[230px] mx-auto">
                   {hasActiveFilters
