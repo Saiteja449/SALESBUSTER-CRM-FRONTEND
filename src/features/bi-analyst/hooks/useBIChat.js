@@ -8,7 +8,7 @@ function generateMessageId(prefix = "msg") {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function useBIChat({ activeSessionId, onSessionCreated }) {
+export function useBIChat({ activeSessionId, onSessionCreated, timeRange }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isSessionLoading, setIsSessionLoading] = useState(false);
@@ -132,6 +132,7 @@ export function useBIChat({ activeSessionId, onSessionCreated }) {
           API_ENDPOINTS.AI_ASSISTANT.CHAT,
           {
             message: trimmed,
+            timeRange,
             chatId: activeSessionId || undefined,
           },
           {
@@ -212,7 +213,7 @@ export function useBIChat({ activeSessionId, onSessionCreated }) {
         return { success: false, error: msg, status };
       }
     },
-    [activeSessionId, loading, onSessionCreated]
+    [activeSessionId, loading, onSessionCreated, timeRange]
   );
 
   const retryLastMessage = useCallback(() => {

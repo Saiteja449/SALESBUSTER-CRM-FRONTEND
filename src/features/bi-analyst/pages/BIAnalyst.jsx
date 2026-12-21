@@ -83,7 +83,7 @@ export default function BIAnalyst() {
     endDate,
     setTimeRange,
     getRangeLabel,
-    injectRangeIntoPrompt,
+    timeRange,
   } = useTimeRange();
 
   // Sessions
@@ -129,6 +129,7 @@ export default function BIAnalyst() {
     loadSessionMessages,
     confirmEmailReport: confirmChatEmailReport,
   } = useBIChat({
+    timeRange,
     activeSessionId,
     onSessionCreated: handleSessionCreated,
   });
@@ -503,7 +504,6 @@ export default function BIAnalyst() {
             <EmptyState
               userName={currentUser?.name}
               onSelectPrompt={(p) => handleSend(p)}
-              injectRangeIntoPrompt={injectRangeIntoPrompt}
               onOpenLiveVoice={handleOpenLiveVoice}
               onOpenScopeModal={() => setShowScopeModal(true)}
             />

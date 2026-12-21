@@ -48,36 +48,13 @@ export function useTimeRange() {
     return "This month";
   }, [rangeState]);
 
-  const injectRangeIntoPrompt = useCallback(
-    (prompt) => {
-      if (!prompt) return "";
-      const label = getRangeLabel();
-      // If prompt already mentions a relative time (e.g. "this morning", "today", "this month"),
-      // replace or append the time range naturally
-      if (rangeState.id === "today") {
-        return prompt.replace(/this month|last 7 days/gi, "today");
-      }
-      if (rangeState.id === "7d") {
-        return prompt.replace(/this month|today/gi, "in the last 7 days");
-      }
-      if (rangeState.id === "month") {
-        return prompt.replace(/today|last 7 days/gi, "this month");
-      }
-      if (rangeState.id === "custom" && rangeState.startDate && rangeState.endDate) {
-        return `${prompt} (between ${rangeState.startDate} and ${rangeState.endDate})`;
-      }
-      return `${prompt} (${label})`;
-    },
-    [getRangeLabel, rangeState]
-  );
-
   return {
     rangeId: rangeState.id,
     startDate: rangeState.startDate,
     endDate: rangeState.endDate,
     setTimeRange,
     getRangeLabel,
-    injectRangeIntoPrompt,
+    timeRange: rangeState,
   };
 }
 

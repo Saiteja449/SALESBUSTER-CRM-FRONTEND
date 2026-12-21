@@ -54,7 +54,6 @@ const SUGGESTED_PROMPTS = [
 export default function EmptyState({
   userName = "there",
   onSelectPrompt,
-  injectRangeIntoPrompt,
   onOpenLiveVoice,
   onOpenScopeModal,
 }) {
