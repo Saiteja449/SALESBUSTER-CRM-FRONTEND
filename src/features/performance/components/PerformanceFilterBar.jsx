@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChevronDown, Calendar, Users, BarChart3, FileText } from "lucide-react";
+import { ChevronDown, Calendar, Users, BarChart3, FileText, Activity } from "lucide-react";
 
 const DATE_RANGE_OPTIONS = [
   { value: "today", label: "Today" },
@@ -85,6 +85,20 @@ export default function PerformanceFilterBar({
         >
           <FileText className="w-4 h-4 shrink-0" />
           <span>Daily Call Reports</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "root-cause"}
+          onClick={() => onTabChange?.("root-cause")}
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "root-cause"
+              ? "bg-[#2563EB] text-white shadow-sm"
+              : "text-[#475569] dark:text-text-secondary hover:text-[#111827] dark:hover:text-text-primary hover:bg-white/70 dark:hover:bg-bg-secondary"
+          }`}
+        >
+          <Activity className="w-4 h-4 shrink-0" />
+          <span>Root Cause</span>
         </button>
       </div>
 

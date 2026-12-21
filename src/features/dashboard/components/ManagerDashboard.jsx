@@ -27,6 +27,7 @@ import {
   InstagramBadgeIcon,
   WhatsAppBadgeIcon,
 } from "../../../shared/components/DashboardIllustrations.jsx";
+import RootCauseAlertStrip from "./RootCauseAlertStrip.jsx";
 
 const AVATAR_COLORS = [
   "bg-blue-600 text-white",
@@ -175,6 +176,14 @@ export default function ManagerDashboard({
           />
         </div>
       </section>
+
+      {/* Top Root Causes Teaser Strip */}
+      <RootCauseAlertStrip
+        dateRange={stats.dateRange || "30d"}
+        customDateRange={stats.customDateRange}
+        onNavigate={onNavigate}
+      />
+
       <section aria-label="Account and AI Controls">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* AI Wallet Credits */}

@@ -36,6 +36,7 @@ import { useDashboard } from "../../dashboard/DashboardContext.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import PerformanceFilterBar from "../components/PerformanceFilterBar.jsx";
 import DailyCallReportsPanel from "../components/DailyCallReportsPanel.jsx";
+import RootCauseAnalyticsSection from "../components/RootCauseAnalyticsSection.jsx";
 
 // Custom Accessible Recharts Tooltip
 function CustomChartTooltip({ active, payload, label }) {
@@ -140,8 +141,13 @@ export default function TeamPerformance() {
 
   // ── URL-Synced Tab & Filter State ─────────────────────────────────────────
   const selectedRepId = searchParams.get("rep") || "all";
+  const rawTab = searchParams.get("tab");
   const activeTab =
-    searchParams.get("tab") === "daily" ? "daily" : "overview";
+    rawTab === "daily"
+      ? "daily"
+      : rawTab === "root-cause"
+      ? "root-cause"
+      : "overview";
 
   const updateUrlParams = (nextRep, nextTab) => {
     const params = new URLSearchParams();
@@ -642,6 +648,7 @@ export default function TeamPerformance() {
         />
 
         {/* ── Single Dynamic KPI Row (No Duplicate Cards, No Fake Trends) ─── */}
+        {activeTab !== "root-cause" && (
         <div
           className={`grid grid-cols-2 sm:grid-cols-3 ${
             activeTab === "daily" ? "xl:grid-cols-5" : "xl:grid-cols-6"
@@ -724,6 +731,7 @@ export default function TeamPerformance() {
             </div>
           ))}
         </div>
+        )}
 
         {/* ── TAB 1: Overview & Leaderboard ────────────────────────────────── */}
         {activeTab === "overview" && (
@@ -1180,6 +1188,14 @@ export default function TeamPerformance() {
             dateRange={dateRange}
             customDateRange={customDateRange}
             salesReps={salesRepsList}
+          />
+        )}
+
+        {/* ── TAB 3: Root Cause Analytics & Insights ───────────────────────── */}
+        {activeTab === "root-cause" && (
+          <RootCauseAnalyticsSection
+            dateRange={dateRange}
+            customDateRange={customDateRange}
           />
         )}
 
