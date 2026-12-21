@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   const isHttps = env.VITE_ENABLE_HTTPS === "true" || process.env.HTTPS === "true";
 
   return {
-    base: "/",
+    base: "/crm/in",
     plugins: [
       react(),
       tailwindcss(),

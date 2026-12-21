@@ -12,6 +12,10 @@ import {
   RefreshCw,
   Power,
   Layers,
+  Globe,
+  ThumbsUp,
+  ExternalLink,
+  Radio,
 } from "lucide-react";
 import { BACKEND_URL } from "../../utils/constants";
 
@@ -52,6 +56,14 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
   const [loading, setLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isResubscribing, setIsResubscribing] = useState(false);
+  const [modalTab, setModalTab] = useState("rules");
+  const [pageEngagement, setPageEngagement] = useState({
+    loading: false,
+    page: null,
+    posts: [],
+    subscribedApps: [],
+    error: "",
+  });
 
   // New Rule Form
   const [formData, setFormData] = useState({
@@ -198,6 +210,31 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
     }
   };
 
+  const fetchPageEngagement = useCallback(async () => {
+    setPageEngagement((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const token = getAuthToken();
+      const res = await axios.get(`${BACKEND_URL}/api/instagram/page-engagement`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.data?.success) {
+        setPageEngagement({
+          loading: false,
+          page: res.data.page || null,
+          posts: res.data.posts || [],
+          subscribedApps: res.data.subscribedApps || [],
+          error: res.data.postsError || "",
+        });
+      }
+    } catch (e) {
+      setPageEngagement((prev) => ({
+        ...prev,
+        loading: false,
+        error: e?.response?.data?.message || e?.message || "Failed to load Page engagement",
+      }));
+    }
+  }, []);
+
   if (!isOpen) return null;
 
   return createPortal(
@@ -231,9 +268,179 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
           </button>
         </div>
 
+        {/* Tab Switcher */}
+        <div className="flex items-center gap-2 pt-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setModalTab("rules")}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              modalTab === "rules"
+                ? "bg-pink-600 text-white"
+                : "bg-slate-800 text-slate-300 hover:text-white"
+            }`}
+          >
+            Automation Rules ({rules.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setModalTab("page");
+              fetchPageEngagement();
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              modalTab === "page"
+                ? "bg-indigo-600 text-white"
+                : "bg-slate-800 text-slate-300 hover:text-white"
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            Page &amp; Webhooks
+          </button>
+        </div>
+
         {/* Content */}
         <div className="py-4 space-y-4 overflow-y-auto flex-1">
-          {!isCreating && (
+          {modalTab === "page" && (
+            <div className="space-y-4">
+              {/* Connected Facebook Page Identity + Webhook Subscription (pages_manage_metadata) */}
+              <div className="p-4 rounded-xl bg-slate-800/70 border border-slate-700 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {pageEngagement.page?.pictureUrl ? (
+                      <img
+                        src={pageEngagement.page.pictureUrl}
+                        alt={pageEngagement.page.name}
+                        className="w-10 h-10 rounded-full object-cover border border-slate-600"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold text-sm">
+                        FB
+                      </div>
+                    )}
+                    <div>
+                      <div className="text-sm font-semibold text-white">
+                        {pageEngagement.page?.name || account?.facebookPageName || "Connected Facebook Page"}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Page ID: {pageEngagement.page?.id || account?.facebookPageId || "-"}
+                        {pageEngagement.page?.followersCount != null &&
+                          ` • ${pageEngagement.page.followersCount} followers`}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleResubscribeWebhooks();
+                      fetchPageEngagement();
+                    }}
+                    disabled={isResubscribing}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    <Radio className={`w-3.5 h-3.5 ${isResubscribing ? "animate-pulse" : ""}`} />
+                    {isResubscribing ? "Subscribing..." : "Subscribe Page Webhooks"}
+                  </button>
+                </div>
+
+                {pageEngagement.subscribedApps.length > 0 && (
+                  <div className="pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="text-emerald-400 font-semibold">Subscribed Webhook Fields:</span>
+                    {(pageEngagement.subscribedApps[0]?.subscribed_fields || []).map((f) => (
+                      <span key={f} className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Page Posts & Engagement (pages_read_engagement) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Page Posts &amp; Engagement
+                  </span>
+                  <button
+                    type="button"
+                    onClick={fetchPageEngagement}
+                    disabled={pageEngagement.loading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${pageEngagement.loading ? "animate-spin" : ""}`} />
+                    Load Page Posts
+                  </button>
+                </div>
+
+                {pageEngagement.error && (
+                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+                    {pageEngagement.error}
+                  </div>
+                )}
+
+                {pageEngagement.loading ? (
+                  <div className="py-8 text-center text-xs text-slate-400">Loading Page content &amp; engagement...</div>
+                ) : pageEngagement.posts.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-700 rounded-xl">
+                    No Page posts loaded yet. Click <strong>Load Page Posts</strong> to retrieve posts and engagement.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {pageEngagement.posts.map((post) => (
+                      <div key={post.id} className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/80 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {pageEngagement.page?.pictureUrl && (
+                              <img
+                                src={pageEngagement.page.pictureUrl}
+                                alt={pageEngagement.page.name}
+                                className="w-6 h-6 rounded-full object-cover"
+                              />
+                            )}
+                            <span className="text-xs font-semibold text-white">
+                              {pageEngagement.page?.name || account?.facebookPageName}
+                            </span>
+                            {post.createdTime && (
+                              <span className="text-[11px] text-slate-400">
+                                • {new Date(post.createdTime).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                          {post.permalinkUrl && (
+                            <a
+                              href={post.permalinkUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1 text-[11px]"
+                            >
+                              View <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-200 whitespace-pre-line">{post.message}</p>
+                        {post.fullPicture && (
+                          <img
+                            src={post.fullPicture}
+                            alt="Page post"
+                            className="max-h-40 rounded-lg object-cover border border-slate-700"
+                          />
+                        )}
+                        <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-1">
+                          <span className="inline-flex items-center gap-1 text-emerald-400">
+                            <ThumbsUp className="w-3 h-3" /> {post.likesCount} Likes
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-sky-400">
+                            <MessageSquare className="w-3 h-3" /> {post.commentsCount} Comments
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {modalTab === "rules" && !isCreating && (
             <div className="flex justify-between items-center">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Active Rules ({rules.length})
@@ -259,7 +466,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
             </div>
           )}
 
-          {isCreating ? (
+          {modalTab === "rules" && (isCreating ? (
             <form onSubmit={handleCreateRule} className="space-y-4 bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
               <div className="flex justify-between items-center pb-2 border-b border-slate-700">
                 <span className="text-sm font-semibold text-slate-200">Create Automation Rule</span>
@@ -482,7 +689,7 @@ export default function InstagramAutomationModal({ isOpen, onClose, account }) {
                 </div>
               ))}
             </div>
-          )}
+          ))}
         </div>
 
         {/* Footer */}
