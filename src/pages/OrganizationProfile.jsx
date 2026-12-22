@@ -1323,9 +1323,10 @@ export default function OrganizationProfile() {
       const token =
         localStorage.getItem("salesbuster_token") ||
         localStorage.getItem("kranthi_token");
+      const { qdrantCollection: _ignored, ...safePayload } = payload;
       const res = await axios.put(
         API_ENDPOINTS.ORGANIZATIONS.AI_SETTINGS,
-        payload,
+        safePayload,
         {
           headers: { Authorization: `Bearer ${token}` },
         },
@@ -1458,9 +1459,10 @@ export default function OrganizationProfile() {
       const token =
         localStorage.getItem("salesbuster_token") ||
         localStorage.getItem("kranthi_token");
+      const { qdrantCollection: _ignored, ...safePayload } = payload;
       const res = await axios.put(
         API_ENDPOINTS.ORGANIZATIONS.AI_SETTINGS,
-        payload,
+        safePayload,
         {
           headers: { Authorization: `Bearer ${token}` },
         },
