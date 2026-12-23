@@ -21,6 +21,7 @@ import OrganizationProfile from "../../features/settings/pages/OrganizationProfi
 import BIAnalyst from "../../features/bi-analyst/pages/BIAnalyst.jsx";
 import EventDashboard from "../../features/events/pages/EventDashboard.jsx";
 import MarketingROI from "../../features/marketing/pages/MarketingROI.jsx";
+import CoachingHub from "../../features/coaching/pages/CoachingHub.jsx";
 import PaymentStatus from "../../features/billing/pages/PaymentStatus.jsx";
 import BillingAdmin from "../../features/billing/pages/BillingAdmin.jsx";
 import BillingCheckout from "../../features/billing/pages/BillingCheckout.jsx";
@@ -29,7 +30,7 @@ import TrialSignup from "../../features/auth/pages/TrialSignup.jsx";
 import Settings from "../../features/settings/pages/Settings.jsx";
 import SupportCenter from "../../features/support/pages/SupportCenter.jsx";
 import AppLayout from "../layouts/AppLayout.jsx";
-import { PublicRoute, CampaignsRoute, BIAnalystRoute, MarketingRoiRoute, ManagerRoute } from "./RouteGuards.jsx";
+import { PublicRoute, CampaignsRoute, BIAnalystRoute, MarketingRoiRoute, SalesCoachRoute, ManagerRoute } from "./RouteGuards.jsx";
 
 function SalesPersonReportsRedirect() {
   const { id } = useParams();
@@ -68,6 +69,14 @@ export default function AppRoutes() {
             <MarketingRoiRoute>
               <MarketingROI />
             </MarketingRoiRoute>
+          }
+        />
+        <Route
+          path="/coaching"
+          element={
+            <SalesCoachRoute>
+              <CoachingHub />
+            </SalesCoachRoute>
           }
         />
         <Route path="/payment/status" element={<PaymentStatus />} />

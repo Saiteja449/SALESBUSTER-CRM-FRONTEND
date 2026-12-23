@@ -222,6 +222,56 @@ const ADDON_CONFIGS = {
       },
     ],
   },
+  salesCoach: {
+    title: "AI Sales Coach & Conversation Intelligence",
+    subtitle:
+      "Review calls, WhatsApp chats, and Instagram DMs to spot missed opportunities, suggest what to say next, and track coaching needs across your team.",
+    badge: "AI Add-on",
+    icon: <Sparkles className="w-8 h-8 text-indigo-500" />,
+    gradient: "from-indigo-500/15 via-violet-500/10 to-transparent",
+    glowColor: "bg-indigo-500/15",
+    iconContainer: "bg-indigo-500/10 border-indigo-500/30",
+    buttonClass:
+      "bg-indigo-600 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-400",
+    accent: {
+      text: "text-indigo-800",
+      soft: "bg-indigo-50",
+      border: "border-indigo-200",
+      strong: "bg-indigo-600",
+      ring: "focus-visible:ring-indigo-500",
+    },
+    preview: {
+      kind: "coach",
+      title: "AI Sales Coaching Hub",
+      description:
+        "Score conversations against your sales playbook across Calls, WhatsApp, and Instagram.",
+      chips: ["Missed opportunities", "What to say next", "Team skill matrix"],
+    },
+    meetingContext:
+      "Upgrade Request: Activate AI Sales Coach Add-on (Calls, WhatsApp & Instagram Coaching).",
+    features: [
+      {
+        icon: <Target className="w-5 h-5 text-indigo-500" />,
+        title: "Playbook & Rubric Scoring",
+        desc: "Automatically check Opening, Discovery, Budget, Authority, Timeline, Objection Handling, and Next Steps with evidence quotes.",
+      },
+      {
+        icon: <MessageCircle className="w-5 h-5 text-indigo-500" />,
+        title: "What to Say Next Drafts",
+        desc: "Generate copy-ready follow-up messages matched to your customer's language (English, Hindi, Telugu, or mixed).",
+      },
+      {
+        icon: <Users className="w-5 h-5 text-indigo-500" />,
+        title: "Team Rep × Skill Matrix",
+        desc: "Spot recurring skill gaps across your sales team and filter coaching queues directly by rep and criterion.",
+      },
+      {
+        icon: <ShieldCheck className="w-5 h-5 text-indigo-500" />,
+        title: "Works With or Without Call Seats",
+        desc: "Coach WhatsApp and Instagram DMs immediately even without Call Recording Analysis seats.",
+      },
+    ],
+  },
 };
 
 export default function AddonUpgradePrompt({ addon = "whatsappCampaigns" }) {

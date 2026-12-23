@@ -70,6 +70,16 @@ export function MarketingRoiRoute({ children }) {
   return children ? children : <Outlet />;
 }
 
+export function SalesCoachRoute({ children }) {
+  const { hasSalesCoachAddon } = useAuth();
+
+  if (!hasSalesCoachAddon) {
+    return <AddonUpgradePrompt addon="salesCoach" />;
+  }
+
+  return children ? children : <Outlet />;
+}
+
 export function ManagerRoute({ children }) {
   const { isSalesPerson, isManager, currentUser } = useAuth();
   const isAuthorized =
