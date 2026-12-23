@@ -30,7 +30,7 @@ import Settings from "../../features/settings/pages/Settings.jsx";
 import SupportCenter from "../../features/support/pages/SupportCenter.jsx";
 import SalesCoachHub from "../../features/sales-coach/pages/SalesCoachHub.jsx";
 import AppLayout from "../layouts/AppLayout.jsx";
-import { PublicRoute, CampaignsRoute, BIAnalystRoute, MarketingRoiRoute, ManagerRoute } from "./RouteGuards.jsx";
+import { PublicRoute, CampaignsRoute, BIAnalystRoute, MarketingRoiRoute, SalesCoachRoute, ManagerRoute } from "./RouteGuards.jsx";
 
 function SalesPersonReportsRedirect() {
   const { id } = useParams();
@@ -248,7 +248,14 @@ export default function AppRoutes() {
           }
         />
         <Route path="/support" element={<SupportCenter />} />
-        <Route path="/sales-coach" element={<SalesCoachHub />} />
+        <Route
+          path="/sales-coach"
+          element={
+            <SalesCoachRoute>
+              <SalesCoachHub />
+            </SalesCoachRoute>
+          }
+        />
         <Route path="/test-ai" element={<Navigate to="/settings/test-ai" replace />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Route>

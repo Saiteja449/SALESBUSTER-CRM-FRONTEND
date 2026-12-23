@@ -70,6 +70,8 @@ export default function SalesCoachHub() {
   // Manager rep-history & assignments filters
   const [selectedRepId, setSelectedRepId] = useState("");
   const [historyLevelFilter, setHistoryLevelFilter] = useState("");
+  const [historyStartDate, setHistoryStartDate] = useState("");
+  const [historyEndDate, setHistoryEndDate] = useState("");
   const [assignmentRepFilter, setAssignmentRepFilter] = useState("");
 
   // Practice launch options (Voice Calling ONLY, English ONLY)
@@ -90,18 +92,30 @@ export default function SalesCoachHub() {
     }
   }, [canManageTeam, activeTab]);
 
-  const loadSessionsAndProgress = useCallback(async (repId = selectedRepId, lvl = historyLevelFilter) => {
+  const loadSessionsAndProgress = useCallback(async (
+    repId = selectedRepId,
+    lvl = historyLevelFilter,
+    startDate = historyStartDate,
+    endDate = historyEndDate
+  ) => {
     const params = { limit: 50 };
     if (canManageTeam && repId) params.userId = repId;
     if (lvl) params.level = lvl;
+    if (startDate) params.startDate = startDate;
+    if (endDate) params.endDate = endDate;
+
+    const progParams = {};
+    if (canManageTeam && repId) progParams.userId = repId;
+    if (startDate) progParams.startDate = startDate;
+    if (endDate) progParams.endDate = endDate;
 
     const [sessRes, progData] = await Promise.all([
       salesCoachApi.listSessions(params),
-      salesCoachApi.getMyProgress(canManageTeam && repId ? repId : null),
+      salesCoachApi.getMyProgress(progParams),
     ]);
     setSessions(sessRes?.data || []);
     setProgress(progData);
-  }, [canManageTeam, selectedRepId, historyLevelFilter]);
+  }, [canManageTeam, selectedRepId, historyLevelFilter, historyStartDate, historyEndDate]);
 
   const loadAll = useCallback(async (dashFilters = { days: "30", level: "" }) => {
     try {
@@ -158,9 +172,19 @@ export default function SalesCoachHub() {
   const handleHistoryLevelChange = async (lvl) => {
     setHistoryLevelFilter(lvl);
     try {
-      await loadSessionsAndProgress(selectedRepId, lvl);
+      await loadSessionsAndProgress(selectedRepId, lvl, historyStartDate, historyEndDate);
     } catch (err) {
       setError(err?.response?.data?.message || err.message || "Failed to filter history.");
+    }
+  };
+
+  const handleHistoryDateChange = async (startDate, endDate) => {
+    setHistoryStartDate(startDate);
+    setHistoryEndDate(endDate);
+    try {
+      await loadSessionsAndProgress(selectedRepId, historyLevelFilter, startDate, endDate);
+    } catch (err) {
+      setError(err?.response?.data?.message || err.message || "Failed to filter history by date.");
     }
   };
 
@@ -662,9 +686,9 @@ export default function SalesCoachHub() {
       {/* HISTORY TAB (Manager: Rep History with filter; Rep: My History) */}
       {activeTab === "history" && (
         <div className="space-y-6">
-          {canManageTeam && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-end gap-3">
+              {canManageTeam && (
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     Sales Representative
@@ -682,33 +706,67 @@ export default function SalesCoachHub() {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Difficulty Level
-                  </label>
-                  <select
-                    value={historyLevelFilter}
-                    onChange={(e) => handleHistoryLevelChange(e.target.value)}
-                    className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    <option value="">All Levels</option>
-                    <option value="1">Level 1 — Beginner</option>
-                    <option value="2">Level 2 — Intermediate</option>
-                    <option value="3">Level 3 — Advanced</option>
-                  </select>
-                </div>
-              </div>
-              {selectedRepId && (
-                <button
-                  type="button"
-                  onClick={() => handleRepFilterChange("")}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
-                >
-                  Clear Rep Filter
-                </button>
               )}
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Difficulty Level
+                </label>
+                <select
+                  value={historyLevelFilter}
+                  onChange={(e) => handleHistoryLevelChange(e.target.value)}
+                  className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                >
+                  <option value="">All Levels</option>
+                  <option value="1">Level 1 — Beginner</option>
+                  <option value="2">Level 2 — Intermediate</option>
+                  <option value="3">Level 3 — Advanced</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  From Date
+                </label>
+                <input
+                  type="date"
+                  value={historyStartDate}
+                  max={historyEndDate || undefined}
+                  onChange={(e) => handleHistoryDateChange(e.target.value, historyEndDate)}
+                  className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  To Date
+                </label>
+                <input
+                  type="date"
+                  value={historyEndDate}
+                  min={historyStartDate || undefined}
+                  onChange={(e) => handleHistoryDateChange(historyStartDate, e.target.value)}
+                  className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
             </div>
-          )}
+            {(selectedRepId || historyLevelFilter || historyStartDate || historyEndDate) && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setSelectedRepId("");
+                  setHistoryLevelFilter("");
+                  setHistoryStartDate("");
+                  setHistoryEndDate("");
+                  try {
+                    await loadSessionsAndProgress("", "", "", "");
+                  } catch (err) {
+                    setError(err?.response?.data?.message || err.message || "Failed to clear filters.");
+                  }
+                }}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
 
           {(!canManageTeam || selectedRepId) && (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

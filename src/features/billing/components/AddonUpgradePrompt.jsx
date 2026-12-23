@@ -72,6 +72,46 @@ const ADDON_CONFIGS = {
       },
     ],
   },
+  salesCoach: {
+    title: "AI Sales Coach",
+    subtitle:
+      "Train your sales team with live AI voice roleplay calls grounded in your Knowledge Base, automatic 5-day conversation reviews, and manager coaching analytics.",
+    badge: "AI Add-on",
+    icon: <Sparkles className="w-8 h-8 text-blue-500" />,
+    gradient: "from-blue-500/15 via-blue-500/10 to-transparent",
+    glowColor: "bg-blue-500/15",
+    iconContainer: "bg-blue-500/10 border-blue-500/30",
+    buttonClass:
+      "bg-blue-600 hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400",
+    accent: {
+      text: "text-blue-800",
+      soft: "bg-blue-50",
+      border: "border-blue-200",
+      strong: "bg-blue-600",
+      ring: "focus-visible:ring-blue-500",
+    },
+    preview: {
+      kind: "analyst",
+      title: "Live Voice Sales Practice",
+      description:
+        "3 difficulty levels, objection handling drills, AI call scoring, and 5-day improvement reviews.",
+      chips: ["Voice Roleplay", "AI Scoring", "5-Day Insights"],
+    },
+    meetingContext:
+      "Upgrade Request: Activate AI Sales Coach Add-on (Voice Roleplay, Evaluation & Team Coaching Dashboard).",
+    features: [
+      {
+        icon: <Sparkles className="w-5 h-5 text-blue-500" />,
+        title: "3-Level Live Voice Roleplay",
+        desc: "Practice real objection handling against an AI lead grounded in your Knowledge Base and services.",
+      },
+      {
+        icon: <TrendingUp className="w-5 h-5 text-blue-500" />,
+        title: "Evaluation Scorecards & Team Dashboard",
+        desc: "Score every call on communication, product explanation, objection handling, and closing with rep leaderboards.",
+      },
+    ],
+  },
   biAnalyst: {
     title: "AI Business Intelligence Analyst",
     subtitle:

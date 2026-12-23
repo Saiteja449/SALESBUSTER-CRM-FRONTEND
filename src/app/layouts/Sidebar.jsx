@@ -47,6 +47,7 @@ export default function Sidebar({
     hasWhatsAppCampaignsAddon,
     hasBIAnalystAddon,
     hasMarketingRoiAddon,
+    hasSalesCoachAddon,
   } = useAuth();
   const { unreadCount } = useNotifications();
   const [isSettingsOpen, setIsSettingsOpen] = useState(() =>
@@ -105,11 +106,6 @@ export default function Sidebar({
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
         },
-        {
-          text: "Sales Coach",
-          icon: <Headphones className="w-5 h-5" />,
-          path: "/sales-coach",
-        },
       ],
     },
     {
@@ -140,6 +136,12 @@ export default function Sidebar({
     {
       title: "Insights",
       items: [
+        {
+          text: "Sales Coach",
+          icon: <Headphones className="w-5 h-5" />,
+          path: "/sales-coach",
+          isUpgradeTab: !hasSalesCoachAddon,
+        },
         ...(!isSalesPerson ? [{
           text: "Marketing ROI",
           icon: <TrendingUp className="w-5 h-5 text-blue-500" />,

@@ -11,10 +11,16 @@ export const salesCoachApi = {
     const res = await axios.get(API_ENDPOINTS.SALES_COACH.META, { headers: authHeaders() });
     return res.data?.data;
   },
-  getMyProgress: async (userId = null) => {
+  getMyProgress: async (params = null) => {
+    const query =
+      typeof params === "string"
+        ? { userId: params }
+        : params && typeof params === "object"
+          ? params
+          : {};
     const res = await axios.get(API_ENDPOINTS.SALES_COACH.MY_PROGRESS, {
       headers: authHeaders(),
-      params: userId ? { userId } : {},
+      params: query,
     });
     return res.data?.data;
   },
