@@ -719,10 +719,6 @@ export function AuthProvider({ children }) {
     isSuperAdmin || isOrgAddonActive(organization, "extraAppConnections")
   );
 
-  const hasSalesCoachAddon = Boolean(
-    isSuperAdmin || isOrgAddonActive(organization, "salesCoach")
-  );
-
   return (
     <AuthContext.Provider
       value={{
@@ -751,7 +747,6 @@ export function AuthProvider({ children }) {
         hasTargetIntelligenceAddon,
         hasMarketingRoiAddon,
         hasExtraAppConnectionsAddon,
-        hasSalesCoachAddon,
         login,
         logout,
         fetchUsers,

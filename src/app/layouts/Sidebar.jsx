@@ -46,7 +46,6 @@ export default function Sidebar({
     hasWhatsAppCampaignsAddon,
     hasBIAnalystAddon,
     hasMarketingRoiAddon,
-    hasSalesCoachAddon,
   } = useAuth();
   const { unreadCount } = useNotifications();
   const [isSettingsOpen, setIsSettingsOpen] = useState(() =>
@@ -153,12 +152,6 @@ export default function Sidebar({
                 icon: <Bot className="w-5 h-5" />,
                 path: "/bi-analyst",
                 isUpgradeTab: !hasBIAnalystAddon,
-              },
-              {
-                text: "AI Sales Coach",
-                icon: <Sparkles className="w-5 h-5 text-indigo-500" />,
-                path: "/coaching",
-                isUpgradeTab: !hasSalesCoachAddon,
               },
             ]
           : []),
