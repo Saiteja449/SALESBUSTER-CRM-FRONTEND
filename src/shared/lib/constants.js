@@ -151,6 +151,18 @@ export const API_ENDPOINTS = {
     SUMMARY: `${API_BASE_URL}/wallet/summary`,
     TRANSACTIONS: `${API_BASE_URL}/wallet/transactions`,
   },
+  SALES_COACH: {
+    META: `${API_BASE_URL}/sales-coach/meta`,
+    MY_PROGRESS: `${API_BASE_URL}/sales-coach/my-progress`,
+    ACTIVE_INSIGHT: `${API_BASE_URL}/sales-coach/insights/active`,
+    MARK_INSIGHT_VIEWED: (id) => `${API_BASE_URL}/sales-coach/insights/${id}/mark-viewed`,
+    SESSIONS: `${API_BASE_URL}/sales-coach/sessions`,
+    SESSION: (id) => `${API_BASE_URL}/sales-coach/sessions/${id}`,
+    COMPLETE_SESSION: (id) => `${API_BASE_URL}/sales-coach/sessions/${id}/complete`,
+    ASSIGNMENTS: `${API_BASE_URL}/sales-coach/assignments`,
+    ASSIGNMENT: (id) => `${API_BASE_URL}/sales-coach/assignments/${id}`,
+    DASHBOARD: `${API_BASE_URL}/sales-coach/dashboard`,
+  },
 };
 
 export const BACKEND_URL = API_BASE_URL.replace(/\/api$/, "");

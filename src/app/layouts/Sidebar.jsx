@@ -23,6 +23,7 @@ import {
   Link2,
   Mic,
   LifeBuoy,
+  Headphones,
 } from "lucide-react";
 import { useAuth } from "../../features/auth/AuthContext.jsx";
 import { useNotifications } from "../../features/notifications/NotificationContext.jsx";
@@ -103,6 +104,11 @@ export default function Sidebar({
           text: "AI-Prioritized Leads",
           icon: <Sparkles className="w-5 h-5" />,
           path: "/ai-followups",
+        },
+        {
+          text: "Sales Coach",
+          icon: <Headphones className="w-5 h-5" />,
+          path: "/sales-coach",
         },
       ],
     },

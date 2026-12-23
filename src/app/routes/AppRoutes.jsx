@@ -28,6 +28,7 @@ import WalletHistory from "../../features/billing/pages/WalletHistory.jsx";
 import TrialSignup from "../../features/auth/pages/TrialSignup.jsx";
 import Settings from "../../features/settings/pages/Settings.jsx";
 import SupportCenter from "../../features/support/pages/SupportCenter.jsx";
+import SalesCoachHub from "../../features/sales-coach/pages/SalesCoachHub.jsx";
 import AppLayout from "../layouts/AppLayout.jsx";
 import { PublicRoute, CampaignsRoute, BIAnalystRoute, MarketingRoiRoute, ManagerRoute } from "./RouteGuards.jsx";
 
@@ -247,6 +248,7 @@ export default function AppRoutes() {
           }
         />
         <Route path="/support" element={<SupportCenter />} />
+        <Route path="/sales-coach" element={<SalesCoachHub />} />
         <Route path="/test-ai" element={<Navigate to="/settings/test-ai" replace />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Route>
