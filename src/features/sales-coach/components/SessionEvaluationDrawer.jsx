@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   X,
   CheckCircle2,
@@ -8,7 +8,11 @@ import {
   TrendingUp,
   ChevronDown,
   ChevronUp,
+  Headphones,
+  ClipboardCheck,
 } from "lucide-react";
+import { useSalesCoachDebriefVoice } from "../hooks/useSalesCoachDebriefVoice.js";
+import SessionCoachHelperPanel from "./SessionCoachHelperPanel.jsx";
 
 const OUTCOME_LABELS = {
   won_next_step: { label: "Won Next Step", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" },
@@ -43,16 +47,70 @@ function ScoreBar({ label, value = 0 }) {
 
 export default function SessionEvaluationDrawer({ session, onClose }) {
   const [showTranscript, setShowTranscript] = useState(false);
+  const [activeView, setActiveView] = useState("scorecard"); // scorecard | coach
+  const coachVoice = useSalesCoachDebriefVoice();
+  const isCoachActiveRef = useRef(false);
+
+  useEffect(() => {
+    isCoachActiveRef.current =
+      coachVoice.status === "connecting" ||
+      coachVoice.status === "listening" ||
+      coachVoice.status === "speaking";
+  }, [coachVoice.status]);
+
+  // Stop any live coaching session when switching session or unmounting drawer
+  useEffect(() => {
+    setActiveView("scorecard");
+    return () => {
+      if (isCoachActiveRef.current) {
+        coachVoice.endDebrief();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?._id]);
+
+  const handleOpenCoach = useCallback(() => {
+    if (!session?._id) return;
+    setActiveView("coach");
+    if (
+      coachVoice.status !== "connecting" &&
+      coachVoice.status !== "listening" &&
+      coachVoice.status !== "speaking"
+    ) {
+      coachVoice.startDebrief(session._id);
+    }
+  }, [session?._id, coachVoice]);
+
+  const handleRestartCoach = useCallback(() => {
+    if (!session?._id) return;
+    coachVoice.startDebrief(session._id);
+  }, [session?._id, coachVoice]);
+
+  const handleEndCoach = useCallback(() => {
+    coachVoice.endDebrief();
+  }, [coachVoice]);
+
+  const handleCloseDrawer = useCallback(() => {
+    if (isCoachActiveRef.current) {
+      coachVoice.endDebrief();
+    }
+    onClose?.();
+  }, [coachVoice, onClose]);
+
   if (!session) return null;
 
   const ev = session.evaluation;
   const outcome = OUTCOME_LABELS[ev?.leadOutcome] || OUTCOME_LABELS.undecided;
+  const isCoachLive =
+    coachVoice.status === "connecting" ||
+    coachVoice.status === "listening" ||
+    coachVoice.status === "speaking";
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs">
       <div className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               Call Evaluation Scorecard
@@ -61,17 +119,85 @@ export default function SessionEvaluationDrawer({ session, onClose }) {
               Level {session.level} • {session.persona} • {session.durationSeconds || 0}s
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+
+          <div className="flex items-center gap-2">
+            {/* Switch between Scorecard & Live AI Coach Helper */}
+            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setActiveView("scorecard")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  activeView === "scorecard"
+                    ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                <span>Review</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenCoach}
+                className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  activeView === "coach"
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                }`}
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                <span>AI Coach</span>
+                {isCoachLive && (
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCloseDrawer}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
+        {activeView === "coach" ? (
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <SessionCoachHelperPanel
+              session={session}
+              voice={coachVoice}
+              onRestart={handleRestartCoach}
+              onEnd={handleEndCoach}
+            />
+          </div>
+        ) : (
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* Live AI Coach Helper Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white p-4 dark:border-blue-900/50 dark:from-blue-950/40 dark:via-slate-900 dark:to-slate-900">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+                <Headphones className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isCoachLive ? "Live AI Coach Helper is active" : "Talk to AI Coach Helper"}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Have a live voice conversation about this call to get step-by-step guidance on how to improve.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenCoach}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{isCoachLive ? "Resume Coach Chat" : "Start Live Coaching"}</span>
+            </button>
+          </div>
           {!ev ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
               {session.evaluationError || "No evaluation available for this call yet."}
@@ -240,6 +366,7 @@ export default function SessionEvaluationDrawer({ session, onClose }) {
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );
