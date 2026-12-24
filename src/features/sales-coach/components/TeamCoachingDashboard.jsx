@@ -20,6 +20,10 @@ import {
   Tooltip,
 } from "recharts";
 import AssignScenarioModal from "./AssignScenarioModal.jsx";
+import {
+  isSkillGapTask,
+  getEffectiveAssignmentStatus,
+} from "../utils/assignmentHelpers.js";
 
 export default function TeamCoachingDashboard({
   dashboard,
@@ -295,17 +299,19 @@ export default function TeamCoachingDashboard({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredAssignments.map((a) => (
+              {filteredAssignments.map((a) => {
+                const effectiveStatus = getEffectiveAssignmentStatus(a);
+                return (
                 <tr key={a._id}>
                   <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{a.title}</td>
                   <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{a.assignedToName}</td>
                   <td className="px-4 py-3">
                     <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {a.source === "auto_5day_insight" ? "5-Day Auto" : "Manager"}
+                      {isSkillGapTask(a) ? "AI 5-Day" : "Manager"}
                     </span>
                   </td>
                   <td className="px-4 py-3">L{a.level}</td>
-                  <td className="px-4 py-3 capitalize">{a.status.replace(/_/g, " ")}</td>
+                  <td className="px-4 py-3 capitalize">{effectiveStatus.replace(/_/g, " ")}</td>
                   <td className="px-4 py-3 font-bold">{a.completedScore ?? "—"}</td>
                   <td className="px-4 py-3 text-right">
                     <button
@@ -318,7 +324,8 @@ export default function TeamCoachingDashboard({
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
