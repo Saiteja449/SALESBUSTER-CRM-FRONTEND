@@ -18,14 +18,102 @@ import {
   ExternalLink,
   MessageSquare,
   Sparkles,
+  Image as ImageIcon,
+  Video,
+  MapPin,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../../shared/lib/constants.js";
+import { socket } from "../../../shared/lib/socket.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import CloudSettingsModal from "../components/CloudSettingsModal.jsx";
 
+const getHeaderMediaUrl = (headerComp) => {
+  if (!headerComp?.example) return "";
+  const candidates = [
+    ...(Array.isArray(headerComp.example.header_handle)
+      ? headerComp.example.header_handle
+      : []),
+    ...(Array.isArray(headerComp.example.header_url)
+      ? headerComp.example.header_url
+      : []),
+    headerComp.example.header_url,
+    headerComp.example.header_handle,
+  ];
+  const url = candidates.find(
+    (val) => typeof val === "string" && /^https?:\/\//i.test(val.trim()),
+  );
+  return url ? url.trim() : "";
+};
+
+function TemplateHeaderPreview({ headerComp, compact = true }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (!headerComp) return null;
+
+  if (headerComp.format === "TEXT" || (!headerComp.format && headerComp.text)) {
+    return (
+      <div
+        className={`${
+          compact
+            ? "text-xs border-b border-slate-100 dark:border-slate-700 pb-1.5"
+            : "text-sm border-b border-emerald-500/10 pb-2"
+        } font-bold text-slate-900 dark:text-white`}
+      >
+        {headerComp.text}
+      </div>
+    );
+  }
+
+  const format = String(headerComp.format || "MEDIA").toUpperCase();
+  const mediaUrl = format === "IMAGE" ? getHeaderMediaUrl(headerComp) : "";
+
+  if (format === "IMAGE" && mediaUrl && !imgFailed) {
+    return (
+      <div className="overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-900">
+        <img
+          src={mediaUrl}
+          alt="Template header"
+          onError={() => setImgFailed(true)}
+          className={`w-full object-cover ${compact ? "max-h-36" : "max-h-56"}`}
+        />
+      </div>
+    );
+  }
+
+  const Icon =
+    format === "IMAGE"
+      ? ImageIcon
+      : format === "VIDEO"
+        ? Video
+        : format === "LOCATION"
+          ? MapPin
+          : FileText;
+
+  return (
+    <div
+      className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-100/80 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 ${
+        compact ? "py-4 text-[11px]" : "py-8 text-xs"
+      } font-medium`}
+    >
+      <Icon className={compact ? "w-4 h-4" : "w-5 h-5"} />
+      <span>
+        {format === "IMAGE"
+          ? "Header Image"
+          : format === "VIDEO"
+            ? "Header Video"
+            : format === "DOCUMENT"
+              ? "Header Document"
+              : format === "LOCATION"
+                ? "Header Location"
+                : `Header: ${format}`}
+      </span>
+    </div>
+  );
+}
+
 export default function WhatsAppTemplates() {
   const navigate = useNavigate();
-  const { hasWhatsAppCampaignsAddon } = useAuth();
+  const { hasWhatsAppCampaignsAddon, user } = useAuth();
   const [templates, setTemplates] = useState([]);
   const [automationSettings, setAutomationSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +167,27 @@ export default function WhatsAppTemplates() {
       ignore = true;
     };
   }, []);
+
+  // Auto-refresh when backend completes template sync (e.g. after connecting or switching a WABA)
+  useEffect(() => {
+    const orgId = user?.organizationId;
+    if (orgId) {
+      socket.emit("join_organization", orgId);
+    }
+    const handleTemplatesSynced = (payload) => {
+      fetchTemplates();
+      if (payload?.count !== undefined) {
+        setToastMessage(
+          `Synced ${payload.count} template${payload.count === 1 ? "" : "s"} from the connected WhatsApp Business Account.`
+        );
+        setTimeout(() => setToastMessage(""), 5000);
+      }
+    };
+    socket.on("whatsapp:templates_synced", handleTemplatesSynced);
+    return () => {
+      socket.off("whatsapp:templates_synced", handleTemplatesSynced);
+    };
+  }, [user?.organizationId, fetchTemplates]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -423,11 +532,7 @@ export default function WhatsAppTemplates() {
                   <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-2">
                     {/* Header */}
                     {headerComp && (
-                      <div className="text-xs font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-1.5">
-                        {headerComp.format === "TEXT"
-                          ? headerComp.text
-                          : `[Header: ${headerComp.format}]`}
-                      </div>
+                      <TemplateHeaderPreview headerComp={headerComp} compact />
                     )}
 
                     {/* Body */}
@@ -553,15 +658,12 @@ export default function WhatsAppTemplates() {
                 {previewTemplate.components?.find(
                   (c) => c.type === "HEADER",
                 ) && (
-                  <div className="text-sm font-bold text-slate-900 dark:text-white border-b border-emerald-500/10 pb-2">
-                    {previewTemplate.components.find((c) => c.type === "HEADER")
-                      .text ||
-                      `[Header Media: ${
-                        previewTemplate.components.find(
-                          (c) => c.type === "HEADER",
-                        ).format
-                      }]`}
-                  </div>
+                  <TemplateHeaderPreview
+                    headerComp={previewTemplate.components.find(
+                      (c) => c.type === "HEADER",
+                    )}
+                    compact={false}
+                  />
                 )}
 
                 <div className="text-xs text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed font-sans">

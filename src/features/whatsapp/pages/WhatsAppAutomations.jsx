@@ -40,6 +40,8 @@ function AutomationRow({
   onEnabledChange,
   templateName,
   onTemplateChange,
+  headerMediaUrl,
+  onHeaderMediaUrlChange,
   templates,
   disabled,
   editing,
@@ -198,6 +200,50 @@ function AutomationRow({
                 Meta approved · Sent as a template message
               </div>
             )}
+            {(() => {
+              const mediaHeader = selectedTemplate?.components?.find(
+                (c) =>
+                  String(c.type || "").toUpperCase() === "HEADER" &&
+                  ["IMAGE", "VIDEO", "DOCUMENT"].includes(
+                    String(c.format || "").toUpperCase()
+                  )
+              );
+              if (!mediaHeader) return null;
+              const format = String(mediaHeader.format || "IMAGE").toUpperCase();
+              const label =
+                format === "VIDEO"
+                  ? "Header video URL"
+                  : format === "DOCUMENT"
+                    ? "Header document URL"
+                    : "Header image URL";
+              return (
+                <div className="mt-4 space-y-2 rounded-xl border border-[#BFDBFE] bg-white p-3.5 dark:border-blue-900/60 dark:bg-slate-900">
+                  <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-200">
+                    {label} <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="url"
+                    value={headerMediaUrl || ""}
+                    onChange={(event) => onHeaderMediaUrlChange(event.target.value)}
+                    disabled={disabled}
+                    placeholder={`https://example.com/header.${format === "VIDEO" ? "mp4" : format === "DOCUMENT" ? "pdf" : "jpg"}`}
+                    className={fieldClass}
+                  />
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    Required by Meta because this template uses a {format.toLowerCase()} header. Use a publicly accessible HTTPS URL.
+                  </p>
+                  {format === "IMAGE" && headerMediaUrl && /^https?:\/\//i.test(headerMediaUrl.trim()) && (
+                    <div className="pt-1">
+                      <img
+                        src={headerMediaUrl.trim()}
+                        alt="Header preview"
+                        className="max-h-36 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -217,8 +263,10 @@ export default function WhatsAppAutomations() {
   const [settings, setSettings] = useState({
     missedCallMessageEnabled: false,
     missedCallTemplateName: "",
+    missedCallHeaderMediaUrl: "",
     welcomeMessageEnabled: false,
     welcomeTemplateName: "",
+    welcomeHeaderMediaUrl: "",
   });
   const [templates, setTemplates] = useState([]);
   const [cloudStatus, setCloudStatus] = useState(null);
@@ -290,6 +338,19 @@ export default function WhatsAppAutomations() {
     }
   };
 
+  const hasRequiredMediaHeader = (tplKey) => {
+    const tpl = approvedTemplates.find((item) => templateKey(item) === tplKey);
+    return Boolean(
+      tpl?.components?.some(
+        (c) =>
+          String(c.type || "").toUpperCase() === "HEADER" &&
+          ["IMAGE", "VIDEO", "DOCUMENT"].includes(
+            String(c.format || "").toUpperCase()
+          )
+      )
+    );
+  };
+
   const handleSave = async () => {
     if (
       settings.missedCallMessageEnabled &&
@@ -299,6 +360,16 @@ export default function WhatsAppAutomations() {
     ) {
       setError(
         "Select an approved template for missed-call replies before saving."
+      );
+      return;
+    }
+    if (
+      settings.missedCallMessageEnabled &&
+      hasRequiredMediaHeader(settings.missedCallTemplateName) &&
+      !String(settings.missedCallHeaderMediaUrl || "").trim()
+    ) {
+      setError(
+        "Provide a header media URL for the selected missed-call template."
       );
       return;
     }
@@ -313,6 +384,16 @@ export default function WhatsAppAutomations() {
       );
       return;
     }
+    if (
+      settings.welcomeMessageEnabled &&
+      hasRequiredMediaHeader(settings.welcomeTemplateName) &&
+      !String(settings.welcomeHeaderMediaUrl || "").trim()
+    ) {
+      setError(
+        "Provide a header media URL for the selected welcome template."
+      );
+      return;
+    }
     setSaving(true);
     setError("");
     setNotice("");
@@ -322,8 +403,10 @@ export default function WhatsAppAutomations() {
         {
           missedCallMessageEnabled: Boolean(settings.missedCallMessageEnabled),
           missedCallTemplateName: settings.missedCallTemplateName || "",
+          missedCallHeaderMediaUrl: String(settings.missedCallHeaderMediaUrl || "").trim(),
           welcomeMessageEnabled: Boolean(settings.welcomeMessageEnabled),
           welcomeTemplateName: settings.welcomeTemplateName || "",
+          welcomeHeaderMediaUrl: String(settings.welcomeHeaderMediaUrl || "").trim(),
         }
       );
       setSettings((prev) => ({ ...prev, ...(result.data?.data || {}) }));
@@ -343,6 +426,7 @@ export default function WhatsAppAutomations() {
       id: "missed",
       key: "missedCallMessageEnabled",
       templateKeyName: "missedCallTemplateName",
+      headerMediaUrlKeyName: "missedCallHeaderMediaUrl",
       title: "Missed Call Auto-Reply",
       trigger: "When a call is missed",
       activity: settings.missedCallLastActivity || "—",
@@ -359,6 +443,7 @@ export default function WhatsAppAutomations() {
       id: "welcome",
       key: "welcomeMessageEnabled",
       templateKeyName: "welcomeTemplateName",
+      headerMediaUrlKeyName: "welcomeHeaderMediaUrl",
       title: "New Lead Welcome",
       trigger: "When a new lead is created",
       activity: settings.welcomeLastActivity || "—",
@@ -576,6 +661,10 @@ export default function WhatsAppAutomations() {
                   onEnabledChange={(value) => update(row.key, value)}
                   templateName={settings[row.templateKeyName] || ""}
                   onTemplateChange={(value) => update(row.templateKeyName, value)}
+                  headerMediaUrl={row.headerMediaUrlKeyName ? settings[row.headerMediaUrlKeyName] || "" : ""}
+                  onHeaderMediaUrlChange={(value) =>
+                    row.headerMediaUrlKeyName && update(row.headerMediaUrlKeyName, value)
+                  }
                   templates={approvedTemplates}
                   disabled={!cloudStatus?.isConfigured}
                   editing={editing === row.id}
