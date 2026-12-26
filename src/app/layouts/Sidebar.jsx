@@ -259,6 +259,7 @@ export default function Sidebar({
     if (
       item.path === "/whatsapp" &&
       location.pathname.startsWith("/whatsapp") &&
+      !location.pathname.startsWith("/whatsapp/automations") &&
       !location.pathname.startsWith("/whatsapp/campaigns") &&
       !location.pathname.startsWith("/whatsapp/templates")
     ) {

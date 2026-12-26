@@ -42,7 +42,6 @@ import {
   Settings,
   Star,
   Mic,
-  LayoutGrid,
 } from "lucide-react";
 import {
   WhatsAppBadgeIcon,
@@ -233,6 +232,9 @@ export default function WhatsAppChat() {
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templateVars, setTemplateVars] = useState({});
+  const [templateHeaderMediaUrl, setTemplateHeaderMediaUrl] = useState("");
+  const [templateModalMode, setTemplateModalMode] = useState("all"); // "all" | "reengagement"
+  const [reengagementMeta, setReengagementMeta] = useState(null);
   const [sendingTemplate, setSendingTemplate] = useState(false);
   const [templateError, setTemplateError] = useState("");
 
@@ -1173,7 +1175,28 @@ export default function WhatsAppChat() {
     }
   };
 
-    const fetchApprovedTemplates = async () => {
+  const isConvWindowExpired = (conv) => {
+    const isInstagramConv =
+      conv?.channel === "instagram" ||
+      conv?.channel === "instagram_comment" ||
+      conv?.channel === "instagram_dm";
+    if (isInstagramConv) return false;
+    const serviceWindowExpires = conv?.leadId?.serviceWindowExpiresAt
+      ? new Date(conv.leadId.serviceWindowExpiresAt)
+      : conv?.leadId?.lastCloudInboundAt
+        ? new Date(new Date(conv.leadId.lastCloudInboundAt).getTime() + 24 * 60 * 60 * 1000)
+        : null;
+    return Boolean(serviceWindowExpires && new Date() > serviceWindowExpires);
+  };
+
+  const getTemplateMediaHeader = (tpl) =>
+    tpl?.components?.find(
+      (c) =>
+        String(c.type || "").toUpperCase() === "HEADER" &&
+        ["IMAGE", "VIDEO", "DOCUMENT"].includes(String(c.format || "").toUpperCase())
+    ) || null;
+
+  const fetchApprovedTemplates = async (mode = "all") => {
     setLoadingTemplates(true);
     setTemplateError("");
     try {
@@ -1181,11 +1204,19 @@ export default function WhatsAppChat() {
         localStorage.getItem("salesbuster_token") ||
         localStorage.getItem("kranthi_token") ||
         localStorage.getItem("token");
-      const res = await axios.get(`${BACKEND_URL}/api/whatsapp/templates`, {
+      const query = mode === "reengagement" ? "?purpose=reengagement" : "";
+      const res = await axios.get(`${BACKEND_URL}/api/whatsapp/templates${query}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.data?.success) {
-        setAvailableTemplates(res.data.data || []);
+        const list = res.data.data || [];
+        const meta = res.data.reengagement || null;
+        setAvailableTemplates(list);
+        setReengagementMeta(meta);
+        if (mode === "reengagement" && list.length === 1) {
+          setSelectedTemplate(list[0]);
+          setTemplateHeaderMediaUrl(meta?.headerMediaUrl || "");
+        }
       }
     } catch (err) {
       console.error("Failed to fetch templates:", err);
@@ -1196,13 +1227,19 @@ export default function WhatsAppChat() {
   };
 
   const handleOpenTemplateModal = () => {
+    const expired = isConvWindowExpired(selectedConv);
+    const mode = expired ? "reengagement" : "all";
+    setTemplateModalMode(mode);
     setTemplateModalOpen(true);
+    setAvailableTemplates([]);
     setSelectedTemplate(null);
+    setReengagementMeta(null);
+    setTemplateHeaderMediaUrl("");
     setTemplateVars({
       1: selectedConv?.leadId?.name || "",
     });
     setTemplateError("");
-    fetchApprovedTemplates();
+    fetchApprovedTemplates(mode);
   };
 
   const handleSendTemplate = async (e) => {
@@ -1210,6 +1247,14 @@ export default function WhatsAppChat() {
     const leadId = selectedConv?.leadId?._id || selectedConv?.leadId?.id;
     if (!selectedTemplate || !leadId) {
       if (!leadId) setTemplateError("Unable to identify this lead. Please refresh and try again.");
+      return;
+    }
+
+    const mediaHeader = getTemplateMediaHeader(selectedTemplate);
+    const trimmedHeaderUrl = String(templateHeaderMediaUrl || "").trim();
+    if (mediaHeader && !trimmedHeaderUrl) {
+      const formatLabel = String(mediaHeader.format || "IMAGE").toLowerCase();
+      setTemplateError(`Please provide a public HTTPS ${formatLabel} URL for this template header.`);
       return;
     }
 
@@ -1231,14 +1276,19 @@ export default function WhatsAppChat() {
         filteredVars[idx] = templateVars[idx] ?? "";
       }
 
+      const payload = {
+        leadId,
+        templateName: selectedTemplate.name,
+        languageCode: selectedTemplate.language || "en_US",
+        variables: filteredVars,
+      };
+      if (mediaHeader && trimmedHeaderUrl) {
+        payload.headerMediaUrl = trimmedHeaderUrl;
+      }
+
       const res = await axios.post(
         `${BACKEND_URL}/api/whatsapp/template/send`,
-        {
-          leadId,
-          templateName: selectedTemplate.name,
-          languageCode: selectedTemplate.language || "en_US",
-          variables: filteredVars,
-        },
+        payload,
         {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }
@@ -1247,6 +1297,7 @@ export default function WhatsAppChat() {
       if (res.data?.success) {
         setTemplateModalOpen(false);
         setSelectedTemplate(null);
+        setTemplateHeaderMediaUrl("");
         if (res.data.data) {
           setMessages((prev) => [...prev, res.data.data]);
         }
@@ -1632,24 +1683,6 @@ export default function WhatsAppChat() {
 
       {/* Channel Tabs Card */}
       <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[14px] shadow-[0_2px_10px_-2px_rgba(30,64,175,0.04)] px-3 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
-        {isWhatsAppChannelActive && isInstagramConnected && (
-          <button
-            type="button"
-            onClick={() => handleTabChange("all")}
-            className={`py-2.5 px-3 text-[12.5px] flex items-center gap-2 border-b-[2.5px] whitespace-nowrap transition cursor-pointer ${
-              channelFilter === "all"
-                ? "border-[#2563EB] text-[#1D4ED8] dark:text-blue-400 font-semibold"
-                : "border-transparent text-[#475569] dark:text-text-secondary hover:text-[#111827] font-medium"
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4 text-[#64748B]" />
-            <span>All Channels</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F1F5F9] dark:bg-bg-secondary text-[#334155] dark:text-text-primary font-semibold tabular-nums">
-              {channelCounts.all}
-            </span>
-          </button>
-        )}
-
         <button
           type="button"
           onClick={() => handleTabChange("whatsapp")}
@@ -2631,9 +2664,12 @@ export default function WhatsAppChat() {
                   )}
 
                   {(() => {
+                    const isInstagramCommentConv =
+                      selectedConv?.channel === "instagram_comment" ||
+                      selectedConv?.subChannel === "comment";
+                    if (isInstagramCommentConv) return null;
                     const isInstagramConv =
                       selectedConv?.channel === "instagram" ||
-                      selectedConv?.channel === "instagram_comment" ||
                       selectedConv?.channel === "instagram_dm";
                     const serviceWindowExpires = selectedConv?.leadId?.serviceWindowExpiresAt
                       ? new Date(selectedConv.leadId.serviceWindowExpiresAt)
@@ -3435,14 +3471,71 @@ export default function WhatsAppChat() {
       )}
     
       {/* WhatsApp Template Message Modal (24h Customer Service Window Bypass) */}
-      {templateModalOpen && (
+      {templateModalOpen && (() => {
+        const isReengagementMode = templateModalMode === "reengagement";
+        const selectedMediaHeader = getTemplateMediaHeader(selectedTemplate);
+        const mediaHeaderFormat = selectedMediaHeader
+          ? String(selectedMediaHeader.format || "IMAGE").toUpperCase()
+          : "";
+        const missingMediaHeaderUrl =
+          Boolean(selectedMediaHeader) && !String(templateHeaderMediaUrl || "").trim();
+
+        const reengagementEmptyMessage = (() => {
+          const reason = reengagementMeta?.reason;
+          if (reason === "disabled") {
+            return {
+              title: "Unanswered Lead Follow-up is paused",
+              description:
+                "Enable the Unanswered Lead Follow-up automation in WhatsApp Automations to re-engage leads after the 24-hour window.",
+            };
+          }
+          if (reason === "not_configured") {
+            return {
+              title: "No Unanswered Lead Follow-up template selected",
+              description:
+                "Choose an approved WhatsApp template for Unanswered Lead Follow-up in WhatsApp Automations. Other templates are hidden during re-engagement.",
+            };
+          }
+          if (reason === "template_unavailable") {
+            return {
+              title: "Configured follow-up template is unavailable",
+              description: `The selected template${
+                reengagementMeta?.templateName ? ` (${reengagementMeta.templateName})` : ""
+              } is missing, inactive, or no longer approved by Meta. Please sync templates or update it in WhatsApp Automations.`,
+            };
+          }
+          if (reason === "waba_not_connected") {
+            return {
+              title: "WhatsApp Business Account not connected",
+              description: "Connect your WhatsApp Business Account to send re-engagement templates.",
+            };
+          }
+          return {
+            title: "Unanswered Lead Follow-up template unavailable",
+            description:
+              "Configure and enable an approved Unanswered Lead Follow-up template in WhatsApp Automations to re-engage this lead.",
+          };
+        })();
+
+        return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
           <div className="bg-bg-card border border-border-main rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh] animate-fadeIn text-text-primary">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-border-main shrink-0">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#0F9D78]" />
-                <h2 className="font-bold text-base text-text-primary">Send Approved WhatsApp Template</h2>
+                <div>
+                  <h2 className="font-bold text-base text-text-primary leading-tight">
+                    {isReengagementMode
+                      ? "Re-engage Lead (24h Window Expired)"
+                      : "Send Approved WhatsApp Template"}
+                  </h2>
+                  {isReengagementMode && (
+                    <p className="text-[11px] text-text-secondary">
+                      Only the Unanswered Lead Follow-up template can be sent here.
+                    </p>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
@@ -3467,48 +3560,116 @@ export default function WhatsAppChat() {
               {loadingTemplates ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
                   <RefreshCw className="w-6 h-6 text-[#0F9D78] animate-spin" />
-                  <p className="text-text-secondary text-xs">Loading approved templates from Meta...</p>
+                  <p className="text-text-secondary text-xs">
+                    {isReengagementMode
+                      ? "Loading Unanswered Lead Follow-up template..."
+                      : "Loading approved templates from Meta..."}
+                  </p>
                 </div>
               ) : availableTemplates.length === 0 ? (
-                <div className="text-center py-8 text-text-secondary text-xs">
-                  <p>No approved templates found for this WhatsApp Business Account.</p>
-                  <p className="mt-1 text-[11px]">Create and submit templates in Meta WhatsApp Manager to send messages outside the 24-hour window.</p>
-                </div>
+                isReengagementMode ? (
+                  <div className="text-center py-6 px-3 space-y-3">
+                    <div className="mx-auto w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-text-primary">
+                        {reengagementEmptyMessage.title}
+                      </p>
+                      <p className="text-xs text-text-secondary leading-relaxed">
+                        {reengagementEmptyMessage.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTemplateModalOpen(false);
+                        navigate("/whatsapp/automations");
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      Open WhatsApp Automations
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-text-secondary text-xs">
+                    <p>No approved templates found for this WhatsApp Business Account.</p>
+                    <p className="mt-1 text-[11px]">Create and submit templates in Meta WhatsApp Manager to send messages outside the 24-hour window.</p>
+                  </div>
+                )
               ) : (
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-text-secondary mb-1">
-                      Select Approved Template
-                    </label>
-                    <select
-                      value={selectedTemplate?.name || ""}
-                      onChange={(e) => {
-                        const tpl = availableTemplates.find((t) => t.name === e.target.value);
-                        setSelectedTemplate(tpl || null);
-                      }}
-                      className="w-full bg-bg-secondary border border-border-main rounded-xl px-3 py-2 text-xs text-text-primary outline-none focus:border-[#0B7D61]"
-                    >
-                      <option value="">-- Choose a template --</option>
-                      {availableTemplates.map((tpl) => (
-                        <option key={tpl.name} value={tpl.name}>
-                          {tpl.name} ({tpl.language || "en_US"}) - {tpl.category || "UTILITY"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {isReengagementMode ? (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-[#D1FAE5] dark:border-emerald-900/60">
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase font-bold text-[#0B7D61] dark:text-emerald-400 tracking-wider">
+                          Unanswered Lead Follow-up Template
+                        </p>
+                        <p className="text-xs font-semibold text-text-primary truncate mt-0.5">
+                          {selectedTemplate?.name} ({selectedTemplate?.language || "en_US"}) · {selectedTemplate?.category || "UTILITY"}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/80 dark:bg-emerald-900/50 text-[#0B7D61] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-800">
+                        Approved
+                      </span>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-semibold text-text-secondary mb-1">
+                        Select Approved Template
+                      </label>
+                      <select
+                        value={selectedTemplate?.name || ""}
+                        onChange={(e) => {
+                          const tpl = availableTemplates.find((t) => t.name === e.target.value);
+                          setSelectedTemplate(tpl || null);
+                          setTemplateHeaderMediaUrl("");
+                        }}
+                        className="w-full bg-bg-secondary border border-border-main rounded-xl px-3 py-2 text-xs text-text-primary outline-none focus:border-[#0B7D61]"
+                      >
+                        <option value="">-- Choose a template --</option>
+                        {availableTemplates.map((tpl) => (
+                          <option key={`${tpl.name}::${tpl.language || "en_US"}`} value={tpl.name}>
+                            {tpl.name} ({tpl.language || "en_US"}) - {tpl.category || "UTILITY"}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {selectedTemplate && (
                     <div className="p-3 bg-bg-secondary/60 border border-border-main rounded-xl space-y-3">
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[#0F9D78] tracking-wider">Template Preview</span>
                         <p className="mt-1 text-xs text-text-primary whitespace-pre-wrap leading-relaxed">
-                          {selectedTemplate.components?.find((c) => c.type === "BODY")?.text || selectedTemplate.name}
+                          {selectedTemplate.components?.find((c) => String(c.type || "").toUpperCase() === "BODY")?.text || selectedTemplate.name}
                         </p>
                       </div>
 
+                      {selectedMediaHeader && (
+                        <div className="pt-2 border-t border-border-main space-y-1.5">
+                          <label className="block text-[10px] font-semibold text-text-secondary uppercase">
+                            Header {mediaHeaderFormat.toLowerCase()} URL <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="url"
+                            value={templateHeaderMediaUrl}
+                            onChange={(e) => setTemplateHeaderMediaUrl(e.target.value)}
+                            placeholder={`https://example.com/header.${
+                              mediaHeaderFormat === "VIDEO"
+                                ? "mp4"
+                                : mediaHeaderFormat === "DOCUMENT"
+                                  ? "pdf"
+                                  : "jpg"
+                            }`}
+                            className="w-full bg-bg-main border border-border-main rounded-lg px-2.5 py-1.5 text-xs text-text-primary outline-none focus:border-[#0B7D61]"
+                          />
+                        </div>
+                      )}
+
                       {/* Dynamic Variable Mapping */}
                       {(() => {
-                        const bodyText = selectedTemplate.components?.find((c) => c.type === "BODY")?.text || "";
+                        const bodyText = selectedTemplate.components?.find((c) => String(c.type || "").toUpperCase() === "BODY")?.text || "";
                         const matches = bodyText.match(/\{\{(\d+)\}\}/g) || [];
                         const uniqueIndices = [...new Set(matches.map((m) => m.replace(/\D/g, "")))];
 
@@ -3558,7 +3719,7 @@ export default function WhatsAppChat() {
               </button>
               <button
                 type="button"
-                disabled={!selectedTemplate || sendingTemplate}
+                disabled={!selectedTemplate || sendingTemplate || missingMediaHeaderUrl}
                 onClick={handleSendTemplate}
                 className="px-4 py-2 rounded-xl text-xs font-medium bg-[#0B7D61] hover:bg-[#065F46] text-white disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
               >
@@ -3577,7 +3738,8 @@ export default function WhatsAppChat() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 </div>
   );
 }

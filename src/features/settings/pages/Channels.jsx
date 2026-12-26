@@ -16,6 +16,8 @@ import {
   Building2,
   Crown,
   Bot,
+  AtSign,
+  Sparkles,
 } from "lucide-react";
 import { API_ENDPOINTS, BACKEND_URL } from "../../../shared/lib/constants.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
@@ -318,7 +320,7 @@ export default function Channels() {
                   </div>
                   <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
                     {waPaused ? "This connection is paused. Purchase Extra App Connections to restore access." : isWaConnected
-                      ? "Your official WhatsApp Business number is connected and ready to use."
+                      ? "Your official WhatsApp Business number is connected and ready."
                       : "Organization-level Meta Embedded Signup & Coexistence"}
                   </p>
                 </div>
@@ -327,10 +329,10 @@ export default function Channels() {
               {/* Connected Details or Setup Prerequisites */}
               {isWaConnected ? (
                 <div className="space-y-3.5">
-                  <div className="space-y-2.5 px-1">
+                  <div className="rounded-xl bg-[#ECFDF5]/60 dark:bg-emerald-500/10 border border-[#D1FAE5] dark:border-emerald-500/20 p-4 space-y-2.5">
                     <div className="flex items-center justify-between text-[12.5px]">
                       <span className="text-[#475569] dark:text-text-secondary flex items-center gap-2">
-                        <Phone className="w-4 h-4 text-[#2563EB]" />
+                        <Phone className="w-4 h-4 text-[#0F9D78]" />
                         <span>Business Phone</span>
                       </span>
                       <span className="font-bold text-[#111827] dark:text-text-primary">
@@ -343,7 +345,7 @@ export default function Channels() {
                     </div>
                     <div className="flex items-center justify-between text-[12.5px]">
                       <span className="text-[#475569] dark:text-text-secondary flex items-center gap-2">
-                        <RefreshCw className="w-4 h-4 text-[#2563EB]" />
+                        <RefreshCw className="w-4 h-4 text-[#0F9D78]" />
                         <span>Sync Status</span>
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#0B7D61] dark:bg-emerald-500/15 dark:text-emerald-300 text-[11.5px] font-semibold">
@@ -355,7 +357,7 @@ export default function Channels() {
                     </div>
                     <div className="flex items-center justify-between text-[12.5px]">
                       <span className="text-[#475569] dark:text-text-secondary flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#2563EB]" />
+                        <Building2 className="w-4 h-4 text-[#0F9D78]" />
                         <span>Scope</span>
                       </span>
                       <span className="font-bold text-[#111827] dark:text-text-primary">
@@ -414,7 +416,7 @@ export default function Channels() {
               )}
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-3">
+            <div className={`pt-2 flex items-center gap-3 ${isWaConnected && isManager ? "justify-start" : "justify-center"}`}>
               {isManager ? (
                 <WhatsAppConnectButton
                   connectedAccount={isWaConnected ? waSession : null}
@@ -446,30 +448,58 @@ export default function Channels() {
                     <StatusBadge state={igState} />
                   </div>
                   <p className="text-[12px] text-[#64748B] dark:text-text-secondary mt-0.5">
-                    {igPaused ? "This connection is paused. Purchase Extra App Connections to restore access." : "Connect your Instagram Professional account for DMs & comments."}
+                    {igPaused
+                      ? "This connection is paused. Purchase Extra App Connections to restore access."
+                      : isIgConnected
+                      ? "Your Instagram Professional account is connected and ready."
+                      : "Connect your Instagram Professional account for DMs & comments."}
                   </p>
                 </div>
               </div>
 
               {isIgConnected && igAccount ? (
-                <div className="rounded-xl bg-[#EFF6FF] dark:bg-bg-secondary/60 border border-[#E2E8F0] dark:border-border-main p-4 space-y-2.5">
-                  <div className="flex items-center justify-between text-[12.5px]">
-                    <span className="text-[#475569] dark:text-text-secondary">Connected Account</span>
-                    <span className="font-bold text-[#111827] dark:text-text-primary">
-                      @{igAccount.username || igAccount.name || "Instagram"}
-                    </span>
+                <div className="space-y-3.5">
+                  <div className="rounded-xl bg-[#EFF6FF]/70 dark:bg-blue-500/10 border border-[#DBEAFE] dark:border-blue-500/20 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between text-[12.5px]">
+                      <span className="text-[#475569] dark:text-text-secondary flex items-center gap-2">
+                        <AtSign className="w-4 h-4 text-[#2563EB]" />
+                        <span>Connected Account</span>
+                      </span>
+                      <span className="font-bold text-[#111827] dark:text-text-primary">
+                        @{igAccount.username || igAccount.name || "Instagram"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[12.5px]">
+                      <span className="text-[#475569] dark:text-text-secondary flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-[#2563EB]" />
+                        <span>Capabilities</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-500/15 dark:text-blue-300 text-[11.5px] font-semibold">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        DMs, Comments &amp; Automation
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[12.5px]">
+                      <span className="text-[#475569] dark:text-text-secondary flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-[#2563EB]" />
+                        <span>Scope</span>
+                      </span>
+                      <span className="font-bold text-[#111827] dark:text-text-primary">
+                        Shared across organization
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[12.5px]">
-                    <span className="text-[#475569] dark:text-text-secondary">Capabilities</span>
-                    <span className="font-semibold text-blue-600 dark:text-blue-400">
-                      DMs, Comments &amp; Automation
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[12.5px]">
-                    <span className="text-[#475569] dark:text-text-secondary">Scope</span>
-                    <span className="font-bold text-[#111827] dark:text-text-primary">
-                      Shared across organization
-                    </span>
+
+                  <div className="rounded-xl bg-[#EFF6FF] dark:bg-blue-500/10 border border-[#DBEAFE] dark:border-blue-500/20 p-3.5 flex items-center gap-3">
+                    <ShieldCheck className="w-6 h-6 text-[#2563EB] shrink-0" />
+                    <div>
+                      <div className="text-[12.5px] font-bold text-[#111827] dark:text-text-primary">
+                        Official Connection
+                      </div>
+                      <div className="text-[11.5px] text-[#475569] dark:text-text-secondary">
+                        Connected via Meta Graph API &amp; Instagram Messaging
+                      </div>
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -543,7 +573,7 @@ export default function Channels() {
               )}
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-3">
+            <div className={`pt-2 flex items-center gap-3 ${isIgConnected && isManager ? "justify-start" : "justify-center"}`}>
               {isManager ? (
                 <InstagramConnectButton
                   onConnected={() => fetchChannelStatuses()}

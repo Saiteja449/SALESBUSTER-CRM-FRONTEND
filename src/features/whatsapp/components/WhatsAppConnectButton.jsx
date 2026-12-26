@@ -3,7 +3,7 @@ import axios from "axios";
 import WhatsAppPreScreenModal from "./WhatsAppPreScreenModal.jsx";
 import WhatsAppSyncStatusModal from "./WhatsAppSyncStatusModal.jsx";
 import ConnectionFlowModal from "../../settings/components/ConnectionFlowModal.jsx";
-import { MessageSquare, RefreshCw, Smartphone, LogOut, CheckCircle2 } from "lucide-react";
+import { RefreshCw, Smartphone, Link2, Unlink, Info, X } from "lucide-react";
 import { API_ENDPOINTS, BACKEND_URL } from "../../../shared/lib/constants.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 
@@ -18,6 +18,8 @@ export default function WhatsAppConnectButton({
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isSdkLoaded, setIsSdkLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
+  const disconnectPopoverRef = useRef(null);
   const [activeAccount, setActiveAccount] = useState(connectedAccount);
   const [isFlowOpen, setIsFlowOpen] = useState(false);
   const [flowPhase, setFlowPhase] = useState("progress");
@@ -242,9 +244,6 @@ export default function WhatsAppConnectButton({
 
   // 5. Disconnect handler
   const handleDisconnect = async () => {
-    if (!window.confirm("Are you sure you want to disconnect this official WhatsApp Business line?")) {
-      return;
-    }
     setIsLoading(true);
     try {
       const token = localStorage.getItem("token");
@@ -255,6 +254,7 @@ export default function WhatsAppConnectButton({
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }
       );
+      setIsDisconnectOpen(false);
       setActiveAccount(null);
       if (onDisconnect) onDisconnect();
     } catch (err) {
@@ -263,6 +263,24 @@ export default function WhatsAppConnectButton({
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!isDisconnectOpen) return;
+    const handleOutsideClick = (e) => {
+      if (disconnectPopoverRef.current && !disconnectPopoverRef.current.contains(e.target)) {
+        setIsDisconnectOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setIsDisconnectOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [isDisconnectOpen]);
 
   const isConnected =
     activeAccount?.status === "connected" ||
@@ -275,29 +293,87 @@ export default function WhatsAppConnectButton({
   }
 
   if (isConnected) {
-    const displayPhone =
-      activeAccount?.displayPhone || connectedAccount?.displayPhone || "Connected Line";
-
     return (
       <>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2.5 w-full">
+          <div className="flex items-center gap-2.5 w-full">
           <button
+            type="button"
             onClick={() => setIsSyncModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-700/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F52F5] hover:bg-[#0B43CC] text-white rounded-[10px] text-[13px] font-semibold transition shadow-xs cursor-pointer whitespace-nowrap"
             title="View Coexistence Sync Details"
           >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>{displayPhone}</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <Link2 className="w-4 h-4 shrink-0" />
+            <span>Manage connection</span>
           </button>
-          <button
-            onClick={handleDisconnect}
-            disabled={isLoading}
-            className="p-1.5 bg-slate-800 hover:bg-red-500/10 text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-500/30 rounded-xl text-xs transition cursor-pointer"
-            title="Disconnect Line"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+
+          <div className="relative flex-1" ref={disconnectPopoverRef}>
+            <button
+              type="button"
+              onClick={() => setIsDisconnectOpen((prev) => !prev)}
+              disabled={isLoading}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-bg-card hover:bg-red-50 dark:hover:bg-red-500/10 text-[#DC2626] dark:text-red-400 border border-[#DC2626]/50 hover:border-[#DC2626] rounded-[10px] text-[13px] font-semibold transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              <Unlink className="w-4 h-4 shrink-0" />
+              <span>Disconnect</span>
+            </button>
+
+            {isDisconnectOpen && (
+              <div
+                role="dialog"
+                aria-label="Disconnect WhatsApp"
+                className="absolute right-0 top-full mt-2.5 z-40 w-[290px] rounded-[12px] bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] p-4 text-left"
+              >
+                <div className="absolute -top-[7px] right-10 w-3 h-3 rotate-45 bg-white dark:bg-bg-card border-l border-t border-[#E2E8F0] dark:border-border-main" />
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-[14.5px] font-bold text-[#111827] dark:text-text-primary leading-tight">
+                    Disconnect WhatsApp?
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setIsDisconnectOpen(false)}
+                    aria-label="Close confirmation"
+                    className="text-[#475569] hover:text-[#111827] dark:text-text-secondary dark:hover:text-text-primary p-0.5 rounded cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-[12px] text-[#475569] dark:text-text-secondary mt-1.5 leading-snug">
+                  New messages will stop syncing to SalesBuster. Your saved leads stay in CRM.
+                </p>
+                <div className="flex items-center justify-end gap-2 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsDisconnectOpen(false)}
+                    disabled={isLoading}
+                    className="px-3.5 py-1.5 rounded-[9px] bg-white dark:bg-bg-secondary border border-[#CBD5E1] dark:border-border-main hover:bg-slate-50 text-[#111827] dark:text-text-primary text-[12.5px] font-semibold transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDisconnect}
+                    disabled={isLoading}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] bg-white dark:bg-bg-card hover:bg-red-50 dark:hover:bg-red-500/10 border border-[#DC2626]/60 hover:border-[#DC2626] text-[#DC2626] dark:text-red-400 text-[12.5px] font-semibold transition cursor-pointer disabled:opacity-50"
+                  >
+                    {isLoading ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Unlink className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isLoading ? "Disconnecting..." : "Disconnect line"}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          </div>
+
+          <div className="flex items-center gap-1.5 text-[11.5px] text-[#475569] dark:text-text-secondary">
+            <Info className="w-3.5 h-3.5 shrink-0 text-[#64748B]" />
+            <span>Disconnecting stops new messages from syncing.</span>
+          </div>
         </div>
 
         <WhatsAppSyncStatusModal

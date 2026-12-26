@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
-import { RefreshCw, CheckCircle2, LogOut, Settings2, ArrowLeftRight } from "lucide-react";
+import { RefreshCw, Settings, ArrowLeftRight, Unlink, Info, X } from "lucide-react";
 import { BACKEND_URL } from "../../../../shared/lib/constants.js";
 import { useAuth } from "../../../auth/AuthContext.jsx";
 import InstagramAutomationModal from "./InstagramAutomationModal.jsx";
@@ -49,6 +49,8 @@ export default function InstagramConnectButton({
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
+  const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
+  const disconnectPopoverRef = useRef(null);
 
   // Multi-account selection state
   const [availableAccounts, setAvailableAccounts] = useState([]);
@@ -266,10 +268,6 @@ export default function InstagramConnectButton({
 
   // 5. Disconnect
   const handleDisconnect = async () => {
-    if (!window.confirm("Disconnect your Instagram Professional account from SalesBuster CRM?")) {
-      return;
-    }
-
     setIsLoading(true);
     try {
       const token = getAuthToken();
@@ -281,6 +279,7 @@ export default function InstagramConnectButton({
         }
       );
       await clearFacebookSession();
+      setIsDisconnectOpen(false);
       setAccount(null);
       try {
         localStorage.removeItem("salesbuster_instagram_account");
@@ -293,6 +292,24 @@ export default function InstagramConnectButton({
     }
   };
 
+  useEffect(() => {
+    if (!isDisconnectOpen) return;
+    const handleOutsideClick = (e) => {
+      if (disconnectPopoverRef.current && !disconnectPopoverRef.current.contains(e.target)) {
+        setIsDisconnectOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setIsDisconnectOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [isDisconnectOpen]);
+
   if (!isManager) {
     return null;
   }
@@ -300,53 +317,103 @@ export default function InstagramConnectButton({
   if (account) {
     return (
       <>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-col gap-2.5 w-full">
+          <div className="flex items-center gap-2.5 w-full">
           <button
+            type="button"
             onClick={() => setIsRulesModalOpen(true)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-500/10 to-blue-500/10 hover:from-blue-500/20 hover:to-blue-500/20 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-medium transition cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#0F52F5] hover:bg-[#0B43CC] text-white rounded-[10px] text-[13px] font-semibold transition shadow-xs cursor-pointer whitespace-nowrap"
             title={
               account.facebookPageName
                 ? `Connected Page: ${account.facebookPageName} (${account.facebookPageId || ""})`
                 : "Configure Page Webhooks, Content & Inquiry Rules"
             }
           >
-            <Instagram className="w-3.5 h-3.5 text-blue-400" />
-            <span>@{account.username}</span>
-            {account.facebookPageName && (
-              <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25">
-                Page: {account.facebookPageName}
-              </span>
-            )}
-            <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
-          </button>
-
-          <button
-            onClick={() => setIsRulesModalOpen(true)}
-            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl text-xs transition cursor-pointer"
-            title="Auto DM Rules"
-          >
-            <Settings2 className="w-3.5 h-3.5" />
+            <Settings className="w-4 h-4 shrink-0" />
+            <span>Settings</span>
           </button>
 
           {/* Switch Account Button */}
-          <button
+          {/* <button
+            type="button"
             onClick={handleSwitchAccount}
             disabled={isLoading}
-            className="p-1.5 bg-slate-800 hover:bg-blue-500/10 text-slate-300 hover:text-blue-400 border border-slate-700 hover:border-blue-500/30 rounded-xl text-xs transition cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white dark:bg-bg-secondary hover:bg-slate-50 dark:hover:bg-bg-main text-[#111827] dark:text-text-primary border border-[#CBD5E1] dark:border-border-main rounded-[10px] text-[13px] font-semibold transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
             title="Switch / Change Instagram Account"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-          </button>
+            <ArrowLeftRight className="w-4 h-4 shrink-0 text-[#334155] dark:text-text-secondary" />
+            <span>Switch account</span>
+          </button> */}
 
-          {/* Disconnect Button */}
-          <button
-            onClick={handleDisconnect}
-            disabled={isLoading}
-            className="p-1.5 bg-slate-800 hover:bg-red-500/10 text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-500/30 rounded-xl text-xs transition cursor-pointer"
-            title="Disconnect Instagram"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+          {/* Disconnect Button + Anchored Confirmation Popover */}
+          <div className="relative flex-1" ref={disconnectPopoverRef}>
+            <button
+              type="button"
+              onClick={() => setIsDisconnectOpen((prev) => !prev)}
+              disabled={isLoading}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white dark:bg-bg-card hover:bg-red-50 dark:hover:bg-red-500/10 text-[#DC2626] dark:text-red-400 border border-[#DC2626]/50 hover:border-[#DC2626] rounded-[10px] text-[13px] font-semibold transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              title="Disconnect Instagram"
+            >
+              <Unlink className="w-4 h-4 shrink-0" />
+              <span>Disconnect</span>
+            </button>
+
+            {isDisconnectOpen && (
+              <div
+                role="dialog"
+                aria-label="Disconnect Instagram"
+                className="absolute right-0 top-full mt-2.5 z-40 w-[290px] rounded-[12px] bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main shadow-[0_12px_32px_-4px_rgba(15,23,42,0.18)] p-4 text-left"
+              >
+                <div className="absolute -top-[7px] right-10 w-3 h-3 rotate-45 bg-white dark:bg-bg-card border-l border-t border-[#E2E8F0] dark:border-border-main" />
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-[14.5px] font-bold text-[#111827] dark:text-text-primary leading-tight">
+                    Disconnect Instagram?
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setIsDisconnectOpen(false)}
+                    aria-label="Close confirmation"
+                    className="text-[#475569] hover:text-[#111827] dark:text-text-secondary dark:hover:text-text-primary p-0.5 rounded cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-[12px] text-[#475569] dark:text-text-secondary mt-1.5 leading-snug">
+                  New messages will stop syncing to SalesBuster. Your saved leads stay in CRM.
+                </p>
+                <div className="flex items-center justify-end gap-2 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsDisconnectOpen(false)}
+                    disabled={isLoading}
+                    className="px-3.5 py-1.5 rounded-[9px] bg-white dark:bg-bg-secondary border border-[#CBD5E1] dark:border-border-main hover:bg-slate-50 text-[#111827] dark:text-text-primary text-[12.5px] font-semibold transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDisconnect}
+                    disabled={isLoading}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] bg-white dark:bg-bg-card hover:bg-red-50 dark:hover:bg-red-500/10 border border-[#DC2626]/60 hover:border-[#DC2626] text-[#DC2626] dark:text-red-400 text-[12.5px] font-semibold transition cursor-pointer disabled:opacity-50"
+                  >
+                    {isLoading ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Unlink className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isLoading ? "Disconnecting..." : "Disconnect account"}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          </div>
+
+          <div className="flex items-center gap-1.5 text-[11.5px] text-[#475569] dark:text-text-secondary">
+            <Info className="w-3.5 h-3.5 shrink-0 text-[#64748B]" />
+            <span>Disconnecting stops new messages from syncing.</span>
+          </div>
         </div>
 
         <InstagramAutomationModal
@@ -397,14 +464,14 @@ export default function InstagramConnectButton({
         </button>
 
         {/* Switch Account Quick Option */}
-        <button
+        {/* <button
           onClick={() => handleConnectInstagram(true)}
           disabled={isLoading || Boolean(disabledReason)}
           title={disabledReason || "Switch Account (Prompt login with a different Facebook or Instagram account)"}
           className="p-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-slate-400 hover:text-slate-200 border border-slate-700 rounded-xl text-xs transition cursor-pointer"
         >
           <ArrowLeftRight className="w-3.5 h-3.5" />
-        </button>
+        </button> */}
       </div>
 
       <InstagramAccountSelectModal

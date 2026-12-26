@@ -13,6 +13,7 @@ import {
   FileText,
   Filter,
   Layers2,
+  Loader2,
   MessageSquare,
   Pencil,
   PhoneMissed,
@@ -22,6 +23,7 @@ import {
   Save,
   Search,
   ShieldCheck,
+  UploadCloud,
   UserPlus,
   X,
 } from "lucide-react";
@@ -42,6 +44,8 @@ function AutomationRow({
   onTemplateChange,
   headerMediaUrl,
   onHeaderMediaUrlChange,
+  onUploadHeaderMedia,
+  uploadingHeaderMedia,
   templates,
   disabled,
   editing,
@@ -212,33 +216,101 @@ function AutomationRow({
               const format = String(mediaHeader.format || "IMAGE").toUpperCase();
               const label =
                 format === "VIDEO"
-                  ? "Header video URL"
+                  ? "Header video"
                   : format === "DOCUMENT"
-                    ? "Header document URL"
-                    : "Header image URL";
+                    ? "Header document"
+                    : "Header image";
+              const accept =
+                format === "VIDEO"
+                  ? "video/mp4"
+                  : format === "DOCUMENT"
+                    ? "application/pdf"
+                    : "image/jpeg,image/png,image/webp";
+              const limitHint =
+                format === "VIDEO"
+                  ? "MP4 up to 16 MB"
+                  : format === "DOCUMENT"
+                    ? "PDF up to 16 MB"
+                    : "JPG, PNG, or WEBP up to 5 MB";
+              const inputId = `header-media-upload-${automation.id}`;
               return (
-                <div className="mt-4 space-y-2 rounded-xl border border-[#BFDBFE] bg-white p-3.5 dark:border-blue-900/60 dark:bg-slate-900">
-                  <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-200">
-                    {label} <span className="text-rose-500">*</span>
-                  </label>
+                <div className="mt-4 space-y-2.5 rounded-xl border border-[#BFDBFE] bg-white p-3.5 dark:border-blue-900/60 dark:bg-slate-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-200">
+                      {label} <span className="text-rose-500">*</span>
+                    </label>
+                    <label
+                      htmlFor={inputId}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 ${
+                        disabled || uploadingHeaderMedia
+                          ? "cursor-not-allowed opacity-60"
+                          : "cursor-pointer hover:bg-[#DBEAFE] dark:hover:bg-blue-900/50"
+                      }`}
+                    >
+                      {uploadingHeaderMedia ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <UploadCloud className="h-3.5 w-3.5" />
+                      )}
+                      {uploadingHeaderMedia ? "Uploading..." : `Upload ${format.toLowerCase()}`}
+                      <input
+                        id={inputId}
+                        type="file"
+                        accept={accept}
+                        disabled={disabled || uploadingHeaderMedia}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file && onUploadHeaderMedia) {
+                            onUploadHeaderMedia(file, format);
+                          }
+                          event.target.value = "";
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+
                   <input
                     type="url"
                     value={headerMediaUrl || ""}
                     onChange={(event) => onHeaderMediaUrlChange(event.target.value)}
-                    disabled={disabled}
-                    placeholder={`https://example.com/header.${format === "VIDEO" ? "mp4" : format === "DOCUMENT" ? "pdf" : "jpg"}`}
+                    disabled={disabled || uploadingHeaderMedia}
+                    placeholder={`Or paste a public HTTPS URL (e.g. https://example.com/header.${format === "VIDEO" ? "mp4" : format === "DOCUMENT" ? "pdf" : "jpg"})`}
                     className={fieldClass}
                   />
                   <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                    Required by Meta because this template uses a {format.toLowerCase()} header. Use a publicly accessible HTTPS URL.
+                    Upload a file ({limitHint}) or paste a publicly accessible HTTPS URL. Required by Meta because this template uses {format === "IMAGE" ? "an image" : `a ${format.toLowerCase()}`} header.
                   </p>
-                  {format === "IMAGE" && headerMediaUrl && /^https?:\/\//i.test(headerMediaUrl.trim()) && (
-                    <div className="pt-1">
-                      <img
-                        src={headerMediaUrl.trim()}
-                        alt="Header preview"
-                        className="max-h-36 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
-                      />
+                  {headerMediaUrl && /^https?:\/\//i.test(headerMediaUrl.trim()) && (
+                    <div className="flex items-start gap-3 pt-1">
+                      {format === "IMAGE" ? (
+                        <img
+                          src={headerMediaUrl.trim()}
+                          alt="Header preview"
+                          className="max-h-36 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                        />
+                      ) : (
+                        <a
+                          href={headerMediaUrl.trim()}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          Preview uploaded {format.toLowerCase()}
+                          <ExternalLink className="h-3 w-3 opacity-70" />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onHeaderMediaUrlChange("")}
+                        disabled={disabled || uploadingHeaderMedia}
+                        title="Remove media"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                      >
+                        <X className="h-3 w-3" />
+                        Clear
+                      </button>
                     </div>
                   )}
                 </div>
@@ -267,12 +339,16 @@ export default function WhatsAppAutomations() {
     welcomeMessageEnabled: false,
     welcomeTemplateName: "",
     welcomeHeaderMediaUrl: "",
+    unansweredFollowupEnabled: false,
+    unansweredFollowupTemplateName: "",
+    unansweredFollowupHeaderMediaUrl: "",
   });
   const [templates, setTemplates] = useState([]);
   const [cloudStatus, setCloudStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [uploadingKey, setUploadingKey] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -318,6 +394,51 @@ export default function WhatsAppAutomations() {
 
   const update = (key, value) =>
     setSettings((current) => ({ ...current, [key]: value }));
+
+  const handleHeaderMediaUpload = async (fieldKey, file, format) => {
+    if (!fieldKey || !file) return;
+    if (format === "IMAGE" && file.size > 5 * 1024 * 1024) {
+      setError("Image size must not exceed 5 MB.");
+      return;
+    }
+    if (file.size > 16 * 1024 * 1024) {
+      setError("File size must not exceed 16 MB.");
+      return;
+    }
+
+    setUploadingKey(fieldKey);
+    setError("");
+    setNotice("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await axios.post(
+        API_ENDPOINTS.WHATSAPP_CLOUD.UPLOAD_HEADER_MEDIA,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      const uploadedUrl = res.data?.url || "";
+      if (!uploadedUrl) {
+        throw new Error("Server did not return a file URL.");
+      }
+      update(fieldKey, uploadedUrl);
+      if (res.data?.isLocalhost) {
+        setNotice(
+          "File uploaded locally. Note: when sending via Meta in production, ensure the server uses a public HTTPS URL."
+        );
+      } else {
+        setNotice("Header media uploaded. Click Save Changes to apply.");
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not upload header media."
+      );
+    } finally {
+      setUploadingKey("");
+    }
+  };
 
   const handleSync = async () => {
     setSyncing(true);
@@ -394,6 +515,27 @@ export default function WhatsAppAutomations() {
       );
       return;
     }
+    if (
+      settings.unansweredFollowupEnabled &&
+      !approvedTemplates.some(
+        (item) => templateKey(item) === settings.unansweredFollowupTemplateName
+      )
+    ) {
+      setError(
+        "Select an approved template for unanswered lead follow-up before saving."
+      );
+      return;
+    }
+    if (
+      settings.unansweredFollowupEnabled &&
+      hasRequiredMediaHeader(settings.unansweredFollowupTemplateName) &&
+      !String(settings.unansweredFollowupHeaderMediaUrl || "").trim()
+    ) {
+      setError(
+        "Provide a header media URL for the selected unanswered lead follow-up template."
+      );
+      return;
+    }
     setSaving(true);
     setError("");
     setNotice("");
@@ -407,6 +549,9 @@ export default function WhatsAppAutomations() {
           welcomeMessageEnabled: Boolean(settings.welcomeMessageEnabled),
           welcomeTemplateName: settings.welcomeTemplateName || "",
           welcomeHeaderMediaUrl: String(settings.welcomeHeaderMediaUrl || "").trim(),
+          unansweredFollowupEnabled: Boolean(settings.unansweredFollowupEnabled),
+          unansweredFollowupTemplateName: settings.unansweredFollowupTemplateName || "",
+          unansweredFollowupHeaderMediaUrl: String(settings.unansweredFollowupHeaderMediaUrl || "").trim(),
         }
       );
       setSettings((prev) => ({ ...prev, ...(result.data?.data || {}) }));
@@ -458,16 +603,17 @@ export default function WhatsAppAutomations() {
     },
     {
       id: "unanswered",
-      key: null,
-      templateKeyName: null,
+      key: "unansweredFollowupEnabled",
+      templateKeyName: "unansweredFollowupTemplateName",
+      headerMediaUrlKeyName: "unansweredFollowupHeaderMediaUrl",
       title: "Unanswered Lead Follow-up",
       trigger: "No reply after 24 hours",
-      activity: "Yesterday at 6:14 PM",
-      template: "",
+      activity: settings.unansweredFollowupLastActivity || "—",
+      template: settings.unansweredFollowupTemplateName || "",
       icon: Clock3,
       color: "bg-[#EFF6FF] text-[#2563EB] dark:bg-blue-950/50",
       metrics: [{ label: "Queued", value: settings.unansweredQueued, icon: Layers2 }],
-      readOnly: true,
+      useCase: "unanswered",
     },
   ];
 
@@ -664,6 +810,14 @@ export default function WhatsAppAutomations() {
                   headerMediaUrl={row.headerMediaUrlKeyName ? settings[row.headerMediaUrlKeyName] || "" : ""}
                   onHeaderMediaUrlChange={(value) =>
                     row.headerMediaUrlKeyName && update(row.headerMediaUrlKeyName, value)
+                  }
+                  onUploadHeaderMedia={(file, format) =>
+                    row.headerMediaUrlKeyName &&
+                    handleHeaderMediaUpload(row.headerMediaUrlKeyName, file, format)
+                  }
+                  uploadingHeaderMedia={
+                    Boolean(row.headerMediaUrlKeyName) &&
+                    uploadingKey === row.headerMediaUrlKeyName
                   }
                   templates={approvedTemplates}
                   disabled={!cloudStatus?.isConfigured}

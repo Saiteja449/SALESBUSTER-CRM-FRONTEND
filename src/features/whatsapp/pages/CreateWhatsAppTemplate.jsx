@@ -386,7 +386,7 @@ export default function CreateWhatsAppTemplate() {
           <label className="block text-[12.5px] font-bold text-[#111827] dark:text-text-primary">
             Template Use <span className="text-rose-500">*</span>
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${hasWhatsAppCampaignsAddon ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-3`}>
             <button
               type="button"
               onClick={() => {
@@ -424,6 +424,26 @@ export default function CreateWhatsAppTemplate() {
               </div>
               <div className="text-[12.5px] font-bold text-[#111827] dark:text-text-primary leading-snug">
                 New-enquiry welcome
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setUseCase("unanswered");
+                setCategory("UTILITY");
+              }}
+              className={`flex items-center gap-3 p-3.5 rounded-[14px] border text-left transition-all cursor-pointer ${
+                useCase === "unanswered"
+                  ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10 ring-1 ring-[#2563EB]"
+                  : "border-[#E2E8F0] dark:border-border-main bg-white dark:bg-bg-card hover:bg-[#EFF6FF]"
+              }`}
+            >
+              <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div className="text-[12.5px] font-bold text-[#111827] dark:text-text-primary leading-snug">
+                Unanswered lead follow-up
               </div>
             </button>
 
@@ -1240,12 +1260,10 @@ export default function CreateWhatsAppTemplate() {
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
-                onClick={() =>
-                  navigate(`/whatsapp/campaigns/create?templateId=${successData._id || successData.id}`)
-                }
+                onClick={() => navigate("/whatsapp/templates")}
                 className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-all shadow-xs cursor-pointer"
               >
-                Use in Campaign
+                View Templates
               </button>
             </div>
           </div>

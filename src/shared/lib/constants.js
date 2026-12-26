@@ -65,6 +65,7 @@ export const API_ENDPOINTS = {
     CREATE_TEMPLATE: `${API_BASE_URL}/whatsapp/cloud/templates`,
     DELETE_TEMPLATE: (id) => `${API_BASE_URL}/whatsapp/cloud/templates/${id}`,
     SYNC_TEMPLATES: `${API_BASE_URL}/whatsapp/cloud/templates/sync`,
+    UPLOAD_HEADER_MEDIA: `${API_BASE_URL}/whatsapp/cloud/header-media`,
     AUDIENCE_ESTIMATE: `${API_BASE_URL}/whatsapp/cloud/audience/estimate`,
     AUDIENCE_BATCHES: `${API_BASE_URL}/whatsapp/cloud/audience/batches`,
     CAMPAIGNS: `${API_BASE_URL}/whatsapp/cloud/campaigns`,
