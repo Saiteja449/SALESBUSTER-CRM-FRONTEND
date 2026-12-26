@@ -1207,7 +1207,11 @@ export default function WhatsAppChat() {
 
   const handleSendTemplate = async (e) => {
     if (e) e.preventDefault();
-    if (!selectedTemplate || !selectedConv?.leadId?._id) return;
+    const leadId = selectedConv?.leadId?._id || selectedConv?.leadId?.id;
+    if (!selectedTemplate || !leadId) {
+      if (!leadId) setTemplateError("Unable to identify this lead. Please refresh and try again.");
+      return;
+    }
 
     setSendingTemplate(true);
     setTemplateError("");
@@ -1217,13 +1221,23 @@ export default function WhatsAppChat() {
         localStorage.getItem("kranthi_token") ||
         localStorage.getItem("token");
 
+      const bodyText =
+        selectedTemplate.components?.find((c) => String(c.type).toUpperCase() === "BODY")?.text || "";
+      const placeholderMatches = bodyText.match(/\{\{(\d+)\}\}/g) || [];
+      const placeholderIndices = [...new Set(placeholderMatches.map((m) => m.replace(/\D/g, "")))]
+        .sort((a, b) => Number(a) - Number(b));
+      const filteredVars = {};
+      for (const idx of placeholderIndices) {
+        filteredVars[idx] = templateVars[idx] ?? "";
+      }
+
       const res = await axios.post(
         `${BACKEND_URL}/api/whatsapp/template/send`,
         {
-          leadId: selectedConv.leadId._id,
+          leadId,
           templateName: selectedTemplate.name,
           languageCode: selectedTemplate.language || "en_US",
-          variables: templateVars,
+          variables: filteredVars,
         },
         {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -2540,12 +2554,18 @@ export default function WhatsAppChat() {
               <div className="border-t border-border-main bg-bg-card shrink-0">
                   {/* 24-hour Meta Customer Service Window Indicator */}
                   {(() => {
+                    const isInstagramConv =
+                      selectedConv?.channel === "instagram" ||
+                      selectedConv?.channel === "instagram_comment" ||
+                      selectedConv?.channel === "instagram_dm";
+                    const serviceWindowExpires = selectedConv?.leadId?.serviceWindowExpiresAt
+                      ? new Date(selectedConv.leadId.serviceWindowExpiresAt)
+                      : selectedConv?.leadId?.lastCloudInboundAt
+                      ? new Date(new Date(selectedConv.leadId.lastCloudInboundAt).getTime() + 24 * 60 * 60 * 1000)
+                      : null;
                     const isWindowExpired =
-                      selectedConv?.channel !== "instagram" &&
-                      Boolean(
-                        selectedConv?.leadId?.serviceWindowExpiresAt &&
-                        new Date() > new Date(selectedConv.leadId.serviceWindowExpiresAt)
-                      );
+                      !isInstagramConv &&
+                      Boolean(serviceWindowExpires && new Date() > serviceWindowExpires);
                     if (!isWindowExpired) return null;
                     return (
                       <div className="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -2615,12 +2635,14 @@ export default function WhatsAppChat() {
                       selectedConv?.channel === "instagram" ||
                       selectedConv?.channel === "instagram_comment" ||
                       selectedConv?.channel === "instagram_dm";
+                    const serviceWindowExpires = selectedConv?.leadId?.serviceWindowExpiresAt
+                      ? new Date(selectedConv.leadId.serviceWindowExpiresAt)
+                      : selectedConv?.leadId?.lastCloudInboundAt
+                      ? new Date(new Date(selectedConv.leadId.lastCloudInboundAt).getTime() + 24 * 60 * 60 * 1000)
+                      : null;
                     const isWindowExpired =
                       !isInstagramConv &&
-                      Boolean(
-                        selectedConv?.leadId?.serviceWindowExpiresAt &&
-                        new Date() > new Date(selectedConv.leadId.serviceWindowExpiresAt)
-                      );
+                      Boolean(serviceWindowExpires && new Date() > serviceWindowExpires);
                     const isInstagram = isInstagramConv;
                     return (
                   <form
@@ -2659,11 +2681,18 @@ export default function WhatsAppChat() {
                     {/* Paperclip button */}
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className={`p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer shrink-0 ${
+                      disabled={isWindowExpired}
+                      onClick={() => {
+                        if (!isWindowExpired) fileInputRef.current?.click();
+                      }}
+                      className={`p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-text-secondary ${
                         selectedFile ? "text-blue-600 dark:text-blue-400 bg-blue-500/10" : ""
                       }`}
-                      title="Attach PDF or Word document (.pdf, .docx, .doc)"
+                      title={
+                        isWindowExpired
+                          ? "24-hour service window expired. Send an approved template instead."
+                          : "Attach PDF or Word document (.pdf, .docx, .doc)"
+                      }
                     >
                       <Paperclip className="w-4 h-4" />
                     </button>
@@ -2710,7 +2739,7 @@ export default function WhatsAppChat() {
                       )}
                     </div>
 
-                    {!isInstagram && (
+                    {!isInstagram && !isWindowExpired && (
                       <button
                         type="button"
                         onClick={handleOpenTemplateModal}

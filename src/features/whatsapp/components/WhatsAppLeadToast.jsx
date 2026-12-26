@@ -1,17 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  MessageSquare,
-  ExternalLink,
-  X,
-  Phone,
-  Briefcase,
-  UserCheck,
-  Calendar,
-  Clock,
-  Sparkles,
-  PhoneCall,
-} from "lucide-react";
+import { X, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 // Web Audio API notification chime generator (D5 -> A5 pleasant chord)
@@ -156,12 +145,6 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
     }
   };
 
-  const handleViewLead = () => {
-    onDismiss(toast.id);
-    const leadId = toast.lead?.id || toast.lead?._id;
-    navigate(`/lead-details/${leadId}`);
-  };
-
   const leadName =
     cleanStr(toast.lead?.name) ||
     cleanStr(toast.lead?.phone) ||
@@ -171,20 +154,31 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
     toast.lead?.service || toast.lead?.services?.[0],
     "General Enquiry",
   );
-  const assignedRep = cleanStr(toast.assignedRepName, "Sales Representative");
+  const assignedRep = cleanStr(toast.assignedRepName, "Unassigned");
   const messagePreview = cleanStr(
     toast.message,
-    isInstagram ? "New interaction captured on Instagram" : "New conversation initiated on WhatsApp",
+    isInstagram
+      ? "New interaction captured on Instagram"
+      : "New conversation initiated on WhatsApp",
   );
   const arrivalTime = formatArrivalTime(toast.timestamp);
+  const detailLine = [
+    leadName,
+    leadPhone,
+    messagePreview,
+    service,
+    assignedRep,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 30, scale: 0.95 }}
+      initial={{ opacity: 0, y: 24, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 20, scale: 0.92, transition: { duration: 0.2 } }}
-      transition={{ type: "spring", stiffness: 400, damping: 28 }}
+      exit={{ opacity: 0, y: 16, scale: 0.96, transition: { duration: 0.18 } }}
+      transition={{ type: "spring", stiffness: 420, damping: 30 }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -192,163 +186,91 @@ export function WhatsAppLeadToastItem({ toast, onDismiss }) {
       onKeyDown={(e) => {
         if (e.key === "Escape") onDismiss(toast.id);
       }}
-      className={`relative pointer-events-auto w-full max-w-sm sm:max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border shadow-2xl rounded-2xl p-4 overflow-hidden text-slate-800 dark:text-slate-100 group focus-within:ring-2 ${
+      className={`relative pointer-events-auto w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.14),0_2px_8px_-2px_rgba(15,23,42,0.08)] rounded-2xl pl-5 pr-3.5 py-3 overflow-hidden text-slate-800 dark:text-slate-100 focus-within:ring-2 ${
         isInstagram
-          ? "border-rose-500/40 dark:border-rose-500/50 shadow-rose-500/10 dark:shadow-rose-900/25 focus-within:ring-rose-500/50"
-          : "border-emerald-500/40 dark:border-emerald-500/50 shadow-emerald-500/10 dark:shadow-emerald-900/25 focus-within:ring-emerald-500/50"
+          ? "focus-within:ring-rose-500/50"
+          : "focus-within:ring-emerald-600/40"
       }`}
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
-      {/* Top Accent Gradient Bar */}
+      {/* Left Accent Bar */}
       <div
-        className={`absolute top-0 left-0 right-0 h-1 ${
+        className={`absolute left-0 top-0 bottom-0 w-1.5 ${
           isInstagram
-            ? "bg-gradient-to-r from-amber-500 via-rose-500 to-blue-600"
-            : "bg-gradient-to-r from-emerald-500 via-blue-400 to-emerald-600"
+            ? "bg-gradient-to-b from-amber-500 via-rose-500 to-purple-600"
+            : "bg-[#00875a]"
         }`}
       />
 
-      {/* Header Bar: Status Badge, Arrival Time & Accessible Dismiss */}
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={`relative flex items-center justify-center w-6 h-6 rounded-full text-white shadow-xs shrink-0 ${
-              isInstagram
-                ? "bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-600"
-                : "bg-emerald-500"
-            }`}
-          >
-            {isInstagram ? (
-              <InstagramIcon className="w-3.5 h-3.5" />
-            ) : (
-              <WhatsAppIcon className="w-3.5 h-3.5" />
-            )}
-            <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-              <span
-                className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  isInstagram ? "bg-rose-400" : "bg-emerald-400"
-                }`}
-              ></span>
-              <span
-                className={`relative inline-flex rounded-full h-2 w-2 ${
-                  isInstagram ? "bg-rose-500" : "bg-emerald-500"
-                }`}
-              ></span>
-            </span>
-          </span>
+      <div className="flex items-center gap-3.5 min-w-0">
+        {/* Channel Icon */}
+        <span
+          className={`flex items-center justify-center w-9 h-9 rounded-full text-white shrink-0 ${
+            isInstagram
+              ? "bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600"
+              : "bg-[#25D366]"
+          }`}
+        >
+          {isInstagram ? (
+            <InstagramIcon className="w-[18px] h-[18px]" />
+          ) : (
+            <WhatsAppIcon className="w-5 h-5" />
+          )}
+        </span>
 
-          <span
-            className={`text-xs font-bold uppercase tracking-wider truncate ${
-              isInstagram
-                ? "text-rose-600 dark:text-rose-400"
-                : "text-emerald-600 dark:text-emerald-400"
-            }`}
+        {/* Middle Content */}
+        <div className="min-w-0 flex-1 pr-2">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-tight truncate">
+              {isInstagram ? "NEW INSTAGRAM LEAD" : "NEW WHATSAPP LEAD"}
+            </span>
+            <span className="text-[11.5px] font-medium text-slate-400 dark:text-slate-400 shrink-0 tabular-nums">
+              {arrivalTime}
+            </span>
+          </div>
+
+          <p
+            className="text-[12.5px] text-slate-700 dark:text-slate-300 truncate leading-snug mt-0.5"
+            title={detailLine}
           >
-            {isInstagram ? "New Instagram Lead" : "New WhatsApp Lead"}
-          </span>
+            {detailLine}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-400">
-            {arrivalTime}
-          </span>
+        {/* Right Actions: Close & Open Button */}
+        <div className="flex flex-col items-end justify-between shrink-0 gap-1">
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+            className="p-0.5 -mt-1 -mr-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
             title={`Dismiss notification for ${leadName}`}
             aria-label={`Dismiss notification for ${leadName}`}
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenChat}
+            className={`px-4 py-1.5 rounded-lg text-[12.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none ${
+              isInstagram
+                ? "bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-600 hover:to-purple-700 focus-visible:ring-rose-500"
+                : "bg-[#00875a] hover:bg-[#006f4a] active:bg-[#005f3f] focus-visible:ring-emerald-500"
+            }`}
+          >
+            Open
           </button>
         </div>
       </div>
 
-      {/* Lead Information Card */}
-      <div className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500/20 to-blue-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-300 font-bold text-xs shrink-0">
-              {leadName.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                {leadName}
-              </h4>
-              {leadPhone && (
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                  <Phone className="w-3 h-3 text-emerald-500 shrink-0" />
-                  <span className="truncate">{leadPhone}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Badges row: Service & Assigned Agent */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          {service && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 truncate max-w-[160px]">
-              <Briefcase className="w-3 h-3 text-emerald-500 shrink-0" />
-              <span className="truncate">{service}</span>
-            </span>
-          )}
-
-          {assignedRep && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 truncate max-w-[150px]">
-              <UserCheck className="w-3 h-3 text-blue-500 shrink-0" />
-              <span className="truncate">{assignedRep}</span>
-            </span>
-          )}
-        </div>
-
-        {/* Message preview speech bubble */}
-        <div className="relative mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-xs text-slate-700 dark:text-slate-200">
-          <div className="flex items-start gap-1.5">
-            <span className="text-emerald-500 font-bold text-sm leading-none select-none">
-              “
-            </span>
-            <p className="line-clamp-2 italic font-normal text-[12px] flex-1 leading-relaxed break-words">
-              {messagePreview}
-            </p>
-            <span className="text-emerald-500 font-bold text-sm leading-none select-none">
-              ”
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
-        <button
-          type="button"
-          onClick={handleOpenChat}
-          className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white shadow-xs transition-all cursor-pointer focus-visible:ring-2 focus-visible:outline-none ${
-            isInstagram
-              ? "bg-gradient-to-r from-rose-500 to-blue-600 hover:from-rose-600 hover:to-blue-700 shadow-rose-600/30 focus-visible:ring-rose-500"
-              : "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-700 shadow-emerald-600/30 focus-visible:ring-emerald-500"
-          }`}
-        >
-          <MessageSquare className="w-3.5 h-3.5" />
-          <span>Open Chat</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleViewLead}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
-        >
-          <span>View Lead</span>
-          <ExternalLink className="w-3 h-3 text-slate-400" />
-        </button>
-      </div>
-
-      {/* Auto-dismiss progress countdown line */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+      {/* Subtle auto-dismiss progress line */}
+      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent overflow-hidden">
         <div
-          className="h-full bg-emerald-500/80 transition-all ease-linear"
+          className={`h-full transition-all ease-linear ${
+            isInstagram ? "bg-rose-500/70" : "bg-[#00875a]/50"
+          }`}
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -388,29 +310,9 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
     };
   }, [isPaused, toast.id, onDismiss]);
 
-  const leadId = toast.followup?.leadId || toast.lead?.id || toast.lead?._id;
-
   const handleViewFollowups = () => {
     onDismiss(toast.id);
     navigate("/ai-followups");
-  };
-
-  const handleOpenChat = () => {
-    onDismiss(toast.id);
-    if (leadId) {
-      navigate(`/whatsapp?leadId=${leadId}`, {
-        state: { selectLeadId: leadId },
-      });
-    } else {
-      navigate("/whatsapp");
-    }
-  };
-
-  const handleViewLead = () => {
-    onDismiss(toast.id);
-    if (leadId) {
-      navigate(`/lead-details/${leadId}`);
-    }
   };
 
   const leadName =
@@ -423,7 +325,7 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
   const followupDate = cleanStr(toast.followup?.date, "");
   const followupTime = cleanStr(toast.followup?.time, "10:00 AM");
   const priority = cleanStr(toast.followup?.priority, "Medium");
-  const assignedRep = cleanStr(toast.assignedRepName, "Sales Representative");
+  const assignedRep = cleanStr(toast.assignedRepName, "Unassigned");
   const notesPreview =
     cleanStr(toast.message) ||
     cleanStr(toast.followup?.notes) ||
@@ -431,21 +333,26 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
       ? `Follow-up scheduled for ${cleanStr(toast.lead.service)}`
       : "Follow-up scheduled by AI Agent");
   const arrivalTime = formatArrivalTime(toast.timestamp);
-
-  const priorityStyle =
-    priority === "High"
-      ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/60"
-      : priority === "Low"
-        ? "bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-800/60"
-        : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60";
+  const scheduleStr = [followupDate, followupTime].filter(Boolean).join(" ");
+  const detailLine = [
+    leadName,
+    leadPhone,
+    scheduleStr,
+    followupType,
+    priority,
+    notesPreview,
+    assignedRep,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 30, scale: 0.95 }}
+      initial={{ opacity: 0, y: 24, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 20, scale: 0.92, transition: { duration: 0.2 } }}
-      transition={{ type: "spring", stiffness: 400, damping: 28 }}
+      exit={{ opacity: 0, y: 16, scale: 0.96, transition: { duration: 0.18 } }}
+      transition={{ type: "spring", stiffness: 420, damping: 30 }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -453,161 +360,65 @@ export function AIFollowUpToastItem({ toast, onDismiss }) {
       onKeyDown={(e) => {
         if (e.key === "Escape") onDismiss(toast.id);
       }}
-      className="relative pointer-events-auto w-full max-w-sm sm:max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-blue-500/40 dark:border-blue-500/50 shadow-2xl shadow-blue-500/10 dark:shadow-blue-900/25 rounded-2xl p-4 overflow-hidden text-slate-800 dark:text-slate-100 group focus-within:ring-2 focus-within:ring-blue-500/50"
+      className="relative pointer-events-auto w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.14),0_2px_8px_-2px_rgba(15,23,42,0.08)] rounded-2xl pl-5 pr-3.5 py-3 overflow-hidden text-slate-800 dark:text-slate-100 focus-within:ring-2 focus-within:ring-blue-500/40"
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
-      {/* Top Accent Gradient Bar */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600" />
+      {/* Left Accent Bar */}
+      <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-600" />
 
-      {/* Header Bar */}
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-blue-600 to-blue-500 text-white shadow-xs shrink-0">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+      <div className="flex items-center gap-3.5 min-w-0">
+        {/* Follow-up Icon */}
+        <span className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-500 text-white shrink-0">
+          <Sparkles className="w-[18px] h-[18px]" />
+        </span>
+
+        {/* Middle Content */}
+        <div className="min-w-0 flex-1 pr-2">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-tight truncate">
+              AI FOLLOW-UP SCHEDULED
             </span>
-          </span>
+            <span className="text-[11.5px] font-medium text-slate-400 dark:text-slate-400 shrink-0 tabular-nums">
+              {arrivalTime}
+            </span>
+          </div>
 
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">
-            AI Follow-up Scheduled
-          </span>
+          <p
+            className="text-[12.5px] text-slate-700 dark:text-slate-300 truncate leading-snug mt-0.5"
+            title={detailLine}
+          >
+            {detailLine}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-400">
-            {arrivalTime}
-          </span>
+        {/* Right Actions: Close & Open Button */}
+        <div className="flex flex-col items-end justify-between shrink-0 gap-1">
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+            className="p-0.5 -mt-1 -mr-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             title={`Dismiss notification for ${leadName}`}
             aria-label={`Dismiss notification for ${leadName}`}
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
-        </div>
-      </div>
 
-      {/* Lead Information Card */}
-      <div className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/20 to-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-300 font-bold text-xs shrink-0">
-              {leadName.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                {leadName}
-              </h4>
-              {leadPhone && (
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                  <Phone className="w-3 h-3 text-blue-500 shrink-0" />
-                  <span className="truncate">{leadPhone}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Badges row: Date & Time, Type, Priority, Assigned Rep */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          {followupDate && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60">
-              <Calendar className="w-3 h-3 text-blue-500 shrink-0" />
-              <span>
-                {followupDate}
-                {followupTime ? ` • ${followupTime}` : ""}
-              </span>
-            </span>
-          )}
-
-          {followupType && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60">
-              {followupType === "Call" ? (
-                <PhoneCall className="w-3 h-3 text-blue-500 shrink-0" />
-              ) : (
-                <MessageSquare className="w-3 h-3 text-blue-500 shrink-0" />
-              )}
-              <span>{followupType}</span>
-            </span>
-          )}
-
-          {priority && (
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${priorityStyle}`}
-            >
-              <span>{priority}</span>
-            </span>
-          )}
-
-          {assignedRep && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 truncate max-w-[130px]">
-              <UserCheck className="w-3 h-3 text-blue-500 shrink-0" />
-              <span className="truncate">{assignedRep}</span>
-            </span>
-          )}
-        </div>
-
-        {/* Message preview speech bubble */}
-        <div className="relative mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-xs text-slate-700 dark:text-slate-200">
-          <div className="flex items-start gap-1.5">
-            <span className="text-blue-500 font-bold text-sm leading-none select-none">
-              “
-            </span>
-            <p className="line-clamp-2 italic font-normal text-[12px] flex-1 leading-relaxed break-words">
-              {notesPreview}
-            </p>
-            <span className="text-blue-500 font-bold text-sm leading-none select-none">
-              ”
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
-        <button
-          type="button"
-          onClick={handleViewFollowups}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 active:from-blue-700 active:to-blue-700 text-white shadow-xs shadow-blue-600/30 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-        >
-          <Calendar className="w-3.5 h-3.5" />
-          <span>View AI Follow-ups</span>
-        </button>
-
-        {leadId && (
           <button
             type="button"
-            onClick={handleOpenChat}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+            onClick={handleViewFollowups}
+            className="px-4 py-1.5 rounded-lg text-[12.5px] font-semibold bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
           >
-            <MessageSquare className="w-3 h-3 text-slate-400" />
-            <span>Open Chat</span>
+            Open
           </button>
-        )}
-
-        {leadId && (
-          <button
-            type="button"
-            onClick={handleViewLead}
-            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-            title={`View Lead Details for ${leadName}`}
-            aria-label={`View Lead Details for ${leadName}`}
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-          </button>
-        )}
+        </div>
       </div>
 
-      {/* Auto-dismiss progress countdown line */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+      {/* Subtle auto-dismiss progress line */}
+      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-blue-500 to-blue-500 transition-all ease-linear"
+          className="h-full bg-blue-600/50 transition-all ease-linear"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -623,7 +434,7 @@ export default function WhatsAppLeadToastContainer({
 
   return (
     <div
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-[9999] flex flex-col-reverse gap-3 pointer-events-none max-w-sm sm:max-w-md w-auto"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[calc(100%-2.5rem)] sm:max-w-[660px] z-[9999] flex flex-col-reverse gap-2 pointer-events-none"
       aria-live="polite"
       aria-label="Real-time Alert Notifications"
     >

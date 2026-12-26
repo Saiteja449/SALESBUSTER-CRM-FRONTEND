@@ -52,7 +52,7 @@ export function WhatsAppToastProvider({ children }) {
         id: "wa_lead_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
         lead,
         message,
-        assignedRepName: assignedRepName || "Sales Representative",
+        assignedRepName: assignedRepName || "Unassigned",
         timestamp: timestamp || new Date(),
       };
 
@@ -112,7 +112,7 @@ export function WhatsAppToastProvider({ children }) {
         followup: followup ? { ...followup, notes: cleanNotes } : null,
         lead,
         message: cleanNotes,
-        assignedRepName: cleanText(assignedRepName, "Sales Representative"),
+        assignedRepName: cleanText(assignedRepName, "Unassigned"),
         timestamp: timestamp || new Date(),
       };
 
@@ -176,7 +176,14 @@ export function WhatsAppToastProvider({ children }) {
       socket.off("new_lead", handleWhatsAppNewLead);
       socket.off("ai_new_followup", handleAiNewFollowup);
     };
-  }, [isAuthenticated, addLeadToast, addAiFollowupToast]);
+  }, [
+    isAuthenticated,
+    organization?.id,
+    organization?._id,
+    currentUser?.organizationId,
+    addLeadToast,
+    addAiFollowupToast,
+  ]);
 
   return (
     <WhatsAppToastContext.Provider
