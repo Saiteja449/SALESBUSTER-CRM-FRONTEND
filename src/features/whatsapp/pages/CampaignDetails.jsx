@@ -27,6 +27,7 @@ import {
 import { API_ENDPOINTS } from "../../../shared/lib/constants.js";
 import { socket } from "../../../shared/lib/socket.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
+import MetaPaymentBanner from "../components/MetaPaymentBanner.jsx";
 
 export default function CampaignDetails() {
   const { id } = useParams();
@@ -38,6 +39,25 @@ export default function CampaignDetails() {
   const [analytics, setAnalytics] = useState(null);
   const [recipients, setRecipients] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cloudStatus, setCloudStatus] = useState(null);
+  const [recheckingPayment, setRecheckingPayment] = useState(false);
+
+  const fetchCloudStatus = useCallback(async (forceRefresh = false) => {
+    setRecheckingPayment(forceRefresh);
+    try {
+      const url = forceRefresh
+        ? `${API_ENDPOINTS.WHATSAPP_CLOUD.STATUS}?refresh=true`
+        : API_ENDPOINTS.WHATSAPP_CLOUD.STATUS;
+      const res = await axios.get(url);
+      if (res.data?.success) {
+        setCloudStatus(res.data.data);
+      }
+    } catch (err) {
+      console.error("Error loading Cloud API status:", err);
+    } finally {
+      setRecheckingPayment(false);
+    }
+  }, []);
 
   // Recipient filters & pagination
   const [statusFilter, setStatusFilter] = useState("All");
@@ -106,6 +126,7 @@ export default function CampaignDetails() {
     fetchCampaign();
     fetchAnalytics();
     fetchRecipients(1);
+    fetchCloudStatus(false);
 
     if (orgId) {
       socket.emit("join_organization", orgId);
@@ -138,14 +159,19 @@ export default function CampaignDetails() {
     socket.on("recipient_status_updated", handleRecipientUpdate);
     socket.on("campaign_completed", handleProgress);
     socket.on("campaign_paused", handleProgress);
+    const handlePaymentStatus = (data) => {
+      setCloudStatus((prev) => ({ ...(prev || {}), ...data }));
+    };
+    socket.on("whatsapp_payment_status_updated", handlePaymentStatus);
 
     return () => {
       socket.off("campaign_progress", handleProgress);
       socket.off("recipient_status_updated", handleRecipientUpdate);
       socket.off("campaign_completed", handleProgress);
       socket.off("campaign_paused", handleProgress);
+      socket.off("whatsapp_payment_status_updated", handlePaymentStatus);
     };
-  }, [id, orgId, page, fetchCampaign, fetchAnalytics, fetchRecipients]);
+  }, [id, orgId, page, fetchCampaign, fetchAnalytics, fetchRecipients, fetchCloudStatus]);
 
   const handleStart = async () => {
     setActionLoading(true);
@@ -259,8 +285,19 @@ export default function CampaignDetails() {
   const sent = campaign.sentCount || 0;
   const percent = Math.min(100, Math.round((sent / total) * 100));
 
+  const paymentMissing = cloudStatus?.paymentStatus === "missing";
+
   return (
     <div className="p-4 md:p-6 space-y-6  mx-auto w-full">
+      {paymentMissing && (
+        <MetaPaymentBanner
+          billingUrl={cloudStatus?.metaBillingUrl}
+          wabaSettingsUrl={cloudStatus?.metaWabaSettingsUrl}
+          errorMessage={cloudStatus?.paymentErrorMessage}
+          onRecheck={() => fetchCloudStatus(true)}
+          rechecking={recheckingPayment}
+        />
+      )}
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -315,9 +352,10 @@ export default function CampaignDetails() {
             <>
               <button
                 type="button"
-                disabled={actionLoading}
+                disabled={actionLoading || paymentMissing}
+                title={paymentMissing ? "Enable payment in Meta Business Manager first" : undefined}
                 onClick={handleStart}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Run Now (Bypass Schedule)</span>
@@ -337,9 +375,10 @@ export default function CampaignDetails() {
           {campaign.status === "Draft" && (
             <button
               type="button"
-              disabled={actionLoading}
+              disabled={actionLoading || paymentMissing}
+              title={paymentMissing ? "Enable payment in Meta Business Manager first" : undefined}
               onClick={handleStart}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               <span>Start Sending</span>
@@ -361,9 +400,10 @@ export default function CampaignDetails() {
           {campaign.status === "Paused" && (
             <button
               type="button"
-              disabled={actionLoading}
+              disabled={actionLoading || paymentMissing}
+              title={paymentMissing ? "Enable payment in Meta Business Manager first" : undefined}
               onClick={handleResume}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               <span>Resume</span>

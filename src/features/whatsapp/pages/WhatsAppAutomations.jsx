@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../../shared/lib/constants.js";
 import CloudSettingsModal from "../components/CloudSettingsModal.jsx";
+import MetaPaymentBanner, { EnablePaymentBadge } from "../components/MetaPaymentBanner.jsx";
 import { WhatsAppBadgeIcon } from "../../../shared/components/DashboardIllustrations.jsx";
 
 const fieldClass =
@@ -54,6 +55,8 @@ function AutomationRow({
   activityOpen,
   useCase,
   onCreateTemplate,
+  paymentMissing = false,
+  billingUrl = "",
 }) {
   const selectedTemplate = templates.find(
     (template) => templateKey(template) === templateName
@@ -109,6 +112,9 @@ function AutomationRow({
         {/* 4. Status Switch & Action Buttons */}
         <div className="flex flex-1 flex-row md:flex-col items-center md:items-end justify-between gap-2.5 md:shrink-0 md:ml-auto">
           <div className="flex items-center gap-2">
+            {paymentMissing && !enabled && (
+              <EnablePaymentBadge billingUrl={billingUrl} />
+            )}
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                 enabled
@@ -123,7 +129,12 @@ function AutomationRow({
               role="switch"
               aria-checked={enabled}
               aria-label={`${automation.title} ${enabled ? "active" : "paused"}`}
-              disabled={disabled || automation.readOnly}
+              disabled={disabled || automation.readOnly || (paymentMissing && !enabled)}
+              title={
+                paymentMissing && !enabled
+                  ? "Enable payment in Meta Business Manager to turn on this automation"
+                  : undefined
+              }
               onClick={() => onEnabledChange(!enabled)}
               className={`inline-flex items-center p-0.5 h-5 w-10 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
                 enabled ? "bg-[#22C55E] justify-end" : "bg-slate-300 dark:bg-slate-600 justify-start"
@@ -345,6 +356,7 @@ export default function WhatsAppAutomations() {
   });
   const [templates, setTemplates] = useState([]);
   const [cloudStatus, setCloudStatus] = useState(null);
+  const [recheckingPayment, setRecheckingPayment] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -558,6 +570,16 @@ export default function WhatsAppAutomations() {
       setNotice("WhatsApp automations saved.");
       setEditing(null);
     } catch (err) {
+      if (err.response?.data?.code === "META_PAYMENT_REQUIRED") {
+        setCloudStatus((prev) => ({
+          ...(prev || {}),
+          paymentStatus: "missing",
+          hasPaymentMethod: false,
+          metaBillingUrl: err.response.data.billingUrl || prev?.metaBillingUrl,
+          metaWabaSettingsUrl:
+            err.response.data.wabaSettingsUrl || prev?.metaWabaSettingsUrl,
+        }));
+      }
       setError(
         err.response?.data?.message || "Could not save WhatsApp automations."
       );
@@ -640,6 +662,20 @@ export default function WhatsAppAutomations() {
     setTrigger("all");
     setEditing(next.id);
     setActivityOpen(null);
+  };
+
+  const recheckPaymentStatus = async () => {
+    setRecheckingPayment(true);
+    try {
+      const res = await axios.get(`${API_ENDPOINTS.WHATSAPP_CLOUD.STATUS}?refresh=true`);
+      if (res.data?.data) {
+        setCloudStatus(res.data.data);
+      }
+    } catch (err) {
+      console.warn("Could not refresh Meta payment status:", err);
+    } finally {
+      setRecheckingPayment(false);
+    }
   };
 
   const handleCloudUpdated = async () => {
@@ -771,6 +807,16 @@ export default function WhatsAppAutomations() {
           </div>
         )}
 
+        {!loading && cloudStatus?.isConfigured && cloudStatus?.paymentStatus === "missing" && (
+          <MetaPaymentBanner
+            billingUrl={cloudStatus?.metaBillingUrl}
+            wabaSettingsUrl={cloudStatus?.metaWabaSettingsUrl}
+            errorMessage={cloudStatus?.paymentErrorMessage}
+            onRecheck={recheckPaymentStatus}
+            rechecking={recheckingPayment}
+          />
+        )}
+
         {!loading && !cloudStatus?.isConfigured && (
           <div className="flex items-center justify-between gap-3 rounded-[16px] border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950/30">
             <div className="flex items-center gap-2 text-xs font-medium text-amber-900 dark:text-amber-200">
@@ -804,7 +850,17 @@ export default function WhatsAppAutomations() {
                   key={row.id}
                   automation={row}
                   enabled={Boolean(settings[row.key])}
-                  onEnabledChange={(value) => update(row.key, value)}
+                  onEnabledChange={(value) => {
+                    if (value && cloudStatus?.paymentStatus === "missing") {
+                      setError(
+                        "Enable payment in Meta Business Manager before turning on this automation."
+                      );
+                      return;
+                    }
+                    update(row.key, value);
+                  }}
+                  paymentMissing={cloudStatus?.paymentStatus === "missing"}
+                  billingUrl={cloudStatus?.metaBillingUrl || ""}
                   templateName={settings[row.templateKeyName] || ""}
                   onTemplateChange={(value) => update(row.templateKeyName, value)}
                   headerMediaUrl={row.headerMediaUrlKeyName ? settings[row.headerMediaUrlKeyName] || "" : ""}

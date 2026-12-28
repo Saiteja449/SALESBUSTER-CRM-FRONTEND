@@ -27,6 +27,7 @@ import {
 import { API_ENDPOINTS } from "../../../shared/lib/constants.js";
 import { useLeads } from "../../leads/LeadsContext.jsx";
 import CloudSettingsModal from "../components/CloudSettingsModal.jsx";
+import MetaPaymentBanner, { EnablePaymentBadge } from "../components/MetaPaymentBanner.jsx";
 
 const STEPS = [
   { id: 1, title: "Campaign Info", icon: Layers, desc: "Name & Purpose" },
@@ -46,6 +47,7 @@ export default function CreateCampaign() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [cloudStatus, setCloudStatus] = useState(null);
+  const [checkingCloudStatus, setCheckingCloudStatus] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Step 1: Campaign details
@@ -138,9 +140,13 @@ export default function CreateCampaign() {
     }
   };
 
-  const checkCloudStatus = async () => {
+  const checkCloudStatus = async (forceRefresh = false) => {
+    setCheckingCloudStatus(true);
     try {
-      const res = await axios.get(API_ENDPOINTS.WHATSAPP_CLOUD.STATUS);
+      const url = forceRefresh
+        ? `${API_ENDPOINTS.WHATSAPP_CLOUD.STATUS}?refresh=true`
+        : API_ENDPOINTS.WHATSAPP_CLOUD.STATUS;
+      const res = await axios.get(url);
       if (res.data.success) {
         setCloudStatus(res.data.data);
         if (!res.data.data?.isConfigured) {
@@ -149,6 +155,8 @@ export default function CreateCampaign() {
       }
     } catch (err) {
       console.error("Error checking Cloud API status:", err);
+    } finally {
+      setCheckingCloudStatus(false);
     }
   };
 
@@ -451,6 +459,16 @@ export default function CreateCampaign() {
               Setup Cloud API
             </button>
           </div>
+        )}
+
+        {cloudStatus?.isConfigured && cloudStatus?.paymentStatus === "missing" && (
+          <MetaPaymentBanner
+            billingUrl={cloudStatus?.metaBillingUrl}
+            wabaSettingsUrl={cloudStatus?.metaWabaSettingsUrl}
+            errorMessage={cloudStatus?.paymentErrorMessage}
+            onRecheck={() => checkCloudStatus(true)}
+            rechecking={checkingCloudStatus}
+          />
         )}
 
         {/* Stepper Wizard Bar */}
@@ -1661,11 +1679,20 @@ export default function CreateCampaign() {
                 Save Draft
               </button>
 
+              {cloudStatus?.paymentStatus === "missing" && (
+                <EnablePaymentBadge billingUrl={cloudStatus?.metaBillingUrl} />
+              )}
+
               <button
                 type="button"
-                disabled={loading}
+                disabled={loading || cloudStatus?.paymentStatus === "missing"}
+                title={
+                  cloudStatus?.paymentStatus === "missing"
+                    ? "Enable payment in Meta Business Manager before running or scheduling campaigns"
+                    : undefined
+                }
                 onClick={() => handleCreateAndLaunch(true)}
-                className="px-5 py-2 rounded-xl text-[12px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all shadow-[0_2px_8px_rgba(37,99,235,0.28)] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2 rounded-xl text-[12px] font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-all shadow-[0_2px_8px_rgba(37,99,235,0.28)] flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {scheduleMode === "immediate" ? (
                   <>

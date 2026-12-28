@@ -33,6 +33,7 @@ import { API_ENDPOINTS } from "../../../shared/lib/constants.js";
 import { socket } from "../../../shared/lib/socket.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import CloudSettingsModal from "../components/CloudSettingsModal.jsx";
+import MetaPaymentBanner from "../components/MetaPaymentBanner.jsx";
 import WhatsAppConnectButton from "../components/WhatsAppConnectButton.jsx";
 import { WhatsAppBadgeIcon } from "../../../shared/components/DashboardIllustrations.jsx";
 
@@ -71,6 +72,9 @@ export default function WhatsAppCampaigns() {
     socket.on("campaign_resumed", () => fetchCampaigns());
     socket.on("campaign_completed", () => fetchCampaigns());
     socket.on("campaign_cancelled", () => fetchCampaigns());
+    socket.on("whatsapp_payment_status_updated", (data) => {
+      setCloudStatus((prev) => ({ ...(prev || {}), ...data }));
+    });
 
     socket.on("campaign_progress", (data) => {
       setCampaigns((prev) =>
@@ -112,15 +116,19 @@ export default function WhatsAppCampaigns() {
       socket.off("campaign_resumed");
       socket.off("campaign_completed");
       socket.off("campaign_cancelled");
+      socket.off("whatsapp_payment_status_updated");
       socket.off("campaign_progress");
       socket.off("recipient_status_updated");
     };
   }, [orgId]);
 
-  const checkCloudStatus = async (autoPrompt = false) => {
+  const checkCloudStatus = async (autoPrompt = false, forceRefresh = false) => {
     setCheckingCloudStatus(true);
     try {
-      const res = await axios.get(API_ENDPOINTS.WHATSAPP_CLOUD.STATUS);
+      const url = forceRefresh
+        ? `${API_ENDPOINTS.WHATSAPP_CLOUD.STATUS}?refresh=true`
+        : API_ENDPOINTS.WHATSAPP_CLOUD.STATUS;
+      const res = await axios.get(url);
       if (res.data.success) {
         const data = res.data.data;
         setCloudStatus(data);
@@ -329,6 +337,16 @@ export default function WhatsAppCampaigns() {
             </button>
           </div>
         </header>
+
+        {cloudStatus?.isConfigured && cloudStatus?.paymentStatus === "missing" && (
+          <MetaPaymentBanner
+            billingUrl={cloudStatus?.metaBillingUrl}
+            wabaSettingsUrl={cloudStatus?.metaWabaSettingsUrl}
+            errorMessage={cloudStatus?.paymentErrorMessage}
+            onRecheck={() => checkCloudStatus(false, true)}
+            rechecking={checkingCloudStatus}
+          />
+        )}
 
         {/* Setup Required Banner if Cloud API is not configured */}
         {!checkingCloudStatus && !cloudStatus?.isConfigured && (
