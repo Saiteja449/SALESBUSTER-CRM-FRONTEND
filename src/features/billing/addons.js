@@ -107,6 +107,14 @@ export const isOrgAddonActive = (org, keyOrId, now = new Date()) => {
   const addonId = ADDON_KEY_TO_ID[keyOrId] || keyOrId;
   const addonKey = ADDON_ID_TO_KEY[addonId] || keyOrId;
 
+  if (
+    Array.isArray(org.includedInBasicAddons) &&
+    (org.includedInBasicAddons.includes(addonId) ||
+      org.includedInBasicAddons.includes(addonKey))
+  ) {
+    return true;
+  }
+
   const entitlements = Array.isArray(org.addonEntitlements)
     ? org.addonEntitlements
     : [];

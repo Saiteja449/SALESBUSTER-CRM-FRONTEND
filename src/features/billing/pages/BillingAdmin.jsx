@@ -94,7 +94,11 @@ export default function BillingAdmin() {
       .then((response) => response.json())
       .then((payload) => {
         if (!cancelled && payload?.success && Array.isArray(payload.config?.addons)) {
-          setAddonCatalog(payload.config.addons.filter((item) => item?.isActive !== false));
+          setAddonCatalog(
+            payload.config.addons.filter(
+              (item) => item?.isActive !== false && item?.isAddon !== false
+            )
+          );
         }
       })
       .catch(() => {})

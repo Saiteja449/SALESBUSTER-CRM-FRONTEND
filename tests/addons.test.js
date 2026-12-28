@@ -115,4 +115,16 @@ describe("CRM Frontend shared addon helpers", () => {
     assert.equal(bi.isActive, true);
     assert.equal(bi.expiresAt?.toISOString(), "2027-03-01T00:00:00.000Z");
   });
+
+  it("treats features listed in includedInBasicAddons as active even without entitlements", () => {
+    const org = {
+      addons: { whatsappCampaigns: false },
+      addonEntitlements: [],
+      includedInBasicAddons: ["whatsapp_campaigns"],
+    };
+
+    assert.equal(isOrgAddonActive(org, "whatsappCampaigns", now), true);
+    assert.equal(isOrgAddonActive(org, "whatsapp_campaigns", now), true);
+    assert.equal(isOrgAddonActive(org, "biAnalyst", now), false);
+  });
 });
