@@ -10,18 +10,9 @@ import {
   EyeOff,
   RefreshCw,
   Send,
-  Terminal,
-  Code,
-  FileCode,
-  Sparkles,
-  Info,
   CheckCircle2,
   AlertCircle,
-  ExternalLink,
-  Phone,
-  Layers,
-  FileText,
-  Paperclip,
+  Info,
 } from "lucide-react";
 import { BACKEND_URL } from "../../../shared/lib/constants.js";
 
@@ -38,22 +29,253 @@ const VALID_STATUSES = [
   "Missed Call",
 ];
 
+function CopyButton({ text, label = "Copy", copiedLabel = "Copied", className = "", dark = false }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const base = dark
+    ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+    : "bg-bg-card hover:bg-border-main/40 text-text-secondary hover:text-text-primary border-border-main";
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      aria-label={copied ? copiedLabel : label}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${base} ${className}`}
+    >
+      {copied ? (
+        <>
+          <Check size={12} className="text-emerald-500" />
+          <span className={dark ? "text-emerald-400" : "text-emerald-600"}>{copiedLabel}</span>
+        </>
+      ) : (
+        <>
+          <Copy size={12} />
+          <span>{label}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
+function EndpointBar({ method, url, accent = "emerald" }) {
+  const methodClass = {
+    GET: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+    POST: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  }[method] ||
+    (accent === "blue"
+      ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+      : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400");
+
+  return (
+    <div className="flex items-center gap-2 p-2 rounded-xl bg-bg-secondary border border-border-main">
+      <span className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-black uppercase shrink-0 ${methodClass}`}>
+        {method}
+      </span>
+      <input
+        type="text"
+        readOnly
+        aria-label={`${method} endpoint URL`}
+        value={url}
+        className="bg-transparent border-none text-text-primary text-xs font-mono flex-1 outline-none min-w-0 select-all"
+      />
+      <CopyButton text={url} label="Copy URL" copiedLabel="Copied" />
+    </div>
+  );
+}
+
+function ResultBanner({ result, successTitle, errorTitle, successText }) {
+  if (!result) return null;
+  return (
+    <div
+      role="status"
+      className={`p-3 rounded-xl text-xs font-medium flex items-start gap-2 animate-fadeIn border ${
+        result.success
+          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+          : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20"
+      }`}
+    >
+      {result.success ? (
+        <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-emerald-500" />
+      ) : (
+        <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-500" />
+      )}
+      <div className="min-w-0 break-words">
+        <strong>{result.success ? successTitle : errorTitle}</strong>{" "}
+        {result.success ? successText : result.error}
+      </div>
+    </div>
+  );
+}
+
+function SectionCard({ icon: Icon, iconClass, badge, title, subtitle, children }) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${iconClass}`}>
+            <Icon size={18} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-text-primary tracking-tight">{title}</h3>
+            <p className="text-xs text-text-secondary">{subtitle}</p>
+          </div>
+        </div>
+        {badge && (
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+            {badge}
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ApiDetails({
+  id,
+  requestSnippets = [],
+  params = [],
+  note = null,
+  successResponse,
+  errorResponse,
+  showSecretToggle = false,
+  showSecret = false,
+  onToggleSecret,
+}) {
+  const [tab, setTab] = useState("request"); // "request" | "responses"
+  const [snippetIdx, setSnippetIdx] = useState(0);
+
+  const safeIdx = snippetIdx < requestSnippets.length ? snippetIdx : 0;
+  const activeSnippet = requestSnippets[safeIdx] || { label: "Code", code: "" };
+  const combinedResponses = `// Success Response\n${successResponse}\n\n// Error Responses\n${errorResponse}`;
+
+  return (
+    <div id={`${id}-api-details`} className="space-y-3">
+      {/* Request / Responses Tabs */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div
+          role="tablist"
+          aria-label="API details tabs"
+          className="inline-flex items-center gap-1 p-1 rounded-xl bg-bg-secondary border border-border-main"
+        >
+          {[
+            { key: "request", label: "Request" },
+            { key: "responses", label: "Responses" },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              onClick={() => setTab(item.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                tab === item.key
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {showSecretToggle && tab === "request" && (
+          <button
+            type="button"
+            onClick={onToggleSecret}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border-main bg-bg-secondary text-[11px] font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+          >
+            {showSecret ? <EyeOff size={12} /> : <Eye size={12} />}
+            <span>{showSecret ? "Hide secret" : "Show secret"}</span>
+          </button>
+        )}
+      </div>
+
+      {tab === "request" ? (
+        <div className="space-y-3">
+          {note && (
+            <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-start gap-2 text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
+              <Info size={14} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+              <div>{note}</div>
+            </div>
+          )}
+
+          {params.length > 0 && (
+            <div className="rounded-xl border border-border-main bg-bg-secondary/40 divide-y divide-border-main/60 text-xs">
+              {params.map((p) => (
+                <div key={p.name} className="flex items-start justify-between gap-3 px-3 py-2">
+                  <code className="font-mono font-bold text-slate-800 shrink-0">{p.name}</code>
+                  <span className="text-[11px] text-text-secondary text-right">{p.desc}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {requestSnippets.length > 0 && (
+            <div className="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-800 bg-slate-900/70 flex-wrap">
+                <div className="flex items-center gap-1">
+                  {requestSnippets.map((s, idx) => (
+                    <button
+                      key={s.label}
+                      type="button"
+                      onClick={() => setSnippetIdx(idx)}
+                      className={`px-2 py-1 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
+                        safeIdx === idx
+                          ? "bg-slate-700 text-white"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+                <CopyButton text={activeSnippet.code} label="Copy" copiedLabel="Copied" dark />
+              </div>
+              <pre className="p-3.5 font-mono text-[11px] leading-relaxed text-slate-200 overflow-x-auto max-h-[300px]">
+                {activeSnippet.code}
+              </pre>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800 bg-slate-900/70">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Success &amp; Error Responses
+            </span>
+            <CopyButton text={combinedResponses} label="Copy" copiedLabel="Copied" dark />
+          </div>
+          <pre className="p-3.5 font-mono text-[11px] leading-relaxed text-slate-200 overflow-x-auto max-h-[360px]">
+            {combinedResponses}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function IntegrationsTab({ orgData, onRefreshOrg }) {
   const orgId = orgData?._id || "";
   const webhookKey = orgData?.webhookKey || "";
 
-  // Clipboard copy states
-  const [copiedKey, setCopiedKey] = useState(false);
-  const [copiedWebsiteUrl, setCopiedWebsiteUrl] = useState(false);
-  const [copiedWebhookUrl, setCopiedWebhookUrl] = useState(false);
-  const [copiedHtml, setCopiedHtml] = useState(false);
-  const [copiedJs, setCopiedJs] = useState(false);
-  const [copiedCurl, setCopiedCurl] = useState(false);
+  // Top-level active integration tab: "website" | "status" | "whatsapp"
+  const [activeSection, setActiveSection] = useState("website");
 
-  // Visibility states
+  // Shared secret visibility
   const [showSecret, setShowSecret] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
-  const [activeCodeTab, setActiveCodeTab] = useState("html"); // "html" | "js" | "curl"
+
+  // WhatsApp Templates section mode: "list" | "send"
+  const [waMode, setWaMode] = useState("send");
 
   // Live Tester: Website Lead Form
   const [websiteTest, setWebsiteTest] = useState({
@@ -73,28 +295,37 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
   const [webhookTesting, setWebhookTesting] = useState(false);
   const [webhookResult, setWebhookResult] = useState(null);
 
-  // Live Tester: Send WhatsApp Document
-  const [docTest, setDocTest] = useState({
+  // Live Tester: WhatsApp Templates Webhook
+  const [tplList, setTplList] = useState([]);
+  const [tplLoading, setTplLoading] = useState(false);
+  const [tplLoadError, setTplLoadError] = useState("");
+  const [tplLoadedOnce, setTplLoadedOnce] = useState(false);
+  const [tplTest, setTplTest] = useState({
     phone: "",
-    caption: "",
-    file: null,
+    recipientName: "",
+    templateName: "",
+    languageCode: "en_US",
+    variables: [],
+    headerMediaUrl: "",
+    headerFileName: "",
   });
-  const [docTesting, setDocTesting] = useState(false);
-  const [docResult, setDocResult] = useState(null);
-  const [copiedDocUrl, setCopiedDocUrl] = useState(false);
-  const [copiedDocCurl, setCopiedDocCurl] = useState(false);
-  const [copiedDocJs, setCopiedDocJs] = useState(false);
-  const [activeDocCodeTab, setActiveDocCodeTab] = useState("curl"); // "curl" | "js"
+  const [tplTesting, setTplTesting] = useState(false);
+  const [tplResult, setTplResult] = useState(null);
 
   const websiteEndpointUrl = `${BACKEND_URL}/api/website/lead?orgId=${orgId}`;
   const webhookEndpointUrl = `${BACKEND_URL}/api/leads/webhook/status`;
-  const docEndpointUrl = `${BACKEND_URL}/api/whatsapp/send-document`;
+  const tplListEndpointUrl = `${BACKEND_URL}/api/whatsapp/webhook/templates`;
+  const tplSendEndpointUrl = `${BACKEND_URL}/api/whatsapp/webhook/send-template`;
 
-  const copyToClipboard = (text, setter) => {
-    navigator.clipboard.writeText(text);
-    setter(true);
-    setTimeout(() => setter(false), 2500);
-  };
+  const maskedSecret = webhookKey ? "sb_whk_••••••••••••" : "<YOUR_WEBHOOK_SECRET>";
+  const displaySecret = showSecret ? webhookKey || "<YOUR_WEBHOOK_SECRET>" : maskedSecret;
+
+  const selectedTemplate =
+    tplList.find(
+      (t) =>
+        t.name === tplTest.templateName &&
+        (t.language || "en_US") === (tplTest.languageCode || "en_US")
+    ) || null;
 
   const handleRegenerateKey = async () => {
     if (
@@ -128,7 +359,6 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
     }
   };
 
-  // Submit test website lead
   const handleTestWebsiteLead = async (e) => {
     e.preventDefault();
     if (!websiteTest.name || !websiteTest.mobile) {
@@ -138,7 +368,6 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
 
     setWebsiteTesting(true);
     setWebsiteResult(null);
-
     try {
       const res = await axios.post(websiteEndpointUrl, {
         name: websiteTest.name,
@@ -147,11 +376,7 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
         message: websiteTest.message,
         organizationId: orgId,
       });
-
-      setWebsiteResult({
-        success: true,
-        data: res.data,
-      });
+      setWebsiteResult({ success: true, data: res.data });
     } catch (err) {
       setWebsiteResult({
         success: false,
@@ -165,7 +390,6 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
     }
   };
 
-  // Submit test status update webhook
   const handleTestWebhookStatus = async (e) => {
     e.preventDefault();
     if (!webhookTest.phone) {
@@ -175,7 +399,6 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
 
     setWebhookTesting(true);
     setWebhookResult(null);
-
     try {
       const res = await axios.post(
         webhookEndpointUrl,
@@ -190,11 +413,7 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
           },
         }
       );
-
-      setWebhookResult({
-        success: true,
-        data: res.data,
-      });
+      setWebhookResult({ success: true, data: res.data });
     } catch (err) {
       setWebhookResult({
         success: false,
@@ -205,867 +424,707 @@ export default function IntegrationsTab({ orgData, onRefreshOrg }) {
     }
   };
 
-  const sampleHtmlSnippet = `<!-- SalesBuster CRM Inbound Lead Form -->
-<form action="${websiteEndpointUrl}" method="POST">
-  <!-- Customer Contact Info -->
-  <label for="name">Full Name *</label>
-  <input type="text" id="name" name="name" required placeholder="John Doe" />
+  const handleLoadTemplates = async () => {
+    if (!webhookKey) {
+      setTplLoadError("Organization Webhook Secret is missing. Please refresh the page.");
+      return;
+    }
+    setTplLoading(true);
+    setTplLoadError("");
+    try {
+      const res = await axios.get(tplListEndpointUrl, {
+        headers: { "x-webhook-secret": webhookKey },
+      });
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      setTplList(list);
+      setTplLoadedOnce(true);
+      if (list.length > 0) {
+        const first = list[0];
+        setTplTest((prev) => ({
+          ...prev,
+          templateName: first.name,
+          languageCode: first.language || "en_US",
+          variables: Array(first.variableCount || 0).fill(""),
+          headerMediaUrl: "",
+          headerFileName: "",
+        }));
+      }
+    } catch (err) {
+      setTplLoadError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to load approved templates. Check your WhatsApp connection."
+      );
+    } finally {
+      setTplLoading(false);
+    }
+  };
 
-  <label for="mobile">Mobile Number *</label>
-  <input type="tel" id="mobile" name="mobile" required placeholder="9876543210" />
+  const handleSelectTemplate = (value) => {
+    const [name, lang] = String(value || "").split("::");
+    const match = tplList.find(
+      (t) => t.name === name && (t.language || "en_US") === (lang || "en_US")
+    );
+    setTplTest((prev) => ({
+      ...prev,
+      templateName: match?.name || "",
+      languageCode: match?.language || "en_US",
+      variables: Array(match?.variableCount || 0).fill(""),
+      headerMediaUrl: "",
+      headerFileName: "",
+    }));
+  };
 
-  <label for="email">Email Address</label>
-  <input type="email" id="email" name="email" placeholder="john@example.com" />
+  const handleTestSendTemplate = async (e) => {
+    e.preventDefault();
+    if (!tplTest.phone) {
+      alert("Please enter the recipient phone number.");
+      return;
+    }
+    if (!tplTest.templateName) {
+      alert("Please select an approved template name.");
+      return;
+    }
 
-  <!-- Requested Service -->
-  <label for="service">Service</label>
-  <input type="text" id="service" name="service" value="General Enquiry" />
+    setTplTesting(true);
+    setTplResult(null);
+    try {
+      const payload = {
+        phone: tplTest.phone,
+        templateName: tplTest.templateName,
+        languageCode: tplTest.languageCode || "en_US",
+        variables: tplTest.variables,
+        createLeadIfMissing: true,
+      };
+      if (tplTest.recipientName) payload.recipientName = tplTest.recipientName;
+      if (tplTest.headerMediaUrl) payload.headerMediaUrl = tplTest.headerMediaUrl;
+      if (tplTest.headerFileName) payload.headerFileName = tplTest.headerFileName;
 
-  <!-- Inquiry Message -->
-  <label for="message">Requirements / Message</label>
-  <textarea id="message" name="message" rows="3" placeholder="I would like more information..."></textarea>
+      const res = await axios.post(tplSendEndpointUrl, payload, {
+        headers: {
+          "Content-Type": "application/json",
+          "x-webhook-secret": webhookKey,
+        },
+      });
+      setTplResult({ success: true, data: res.data });
+    } catch (err) {
+      setTplResult({
+        success: false,
+        error:
+          err.response?.data?.message ||
+          err.message ||
+          "Failed to send template message.",
+      });
+    } finally {
+      setTplTesting(false);
+    }
+  };
 
+  // Snippets for Website Leads
+  const websiteHtmlSnippet = `<form action="${websiteEndpointUrl}" method="POST">
+  <input type="text" name="name" required placeholder="Full Name" />
+  <input type="tel" name="mobile" required placeholder="Mobile Number" />
+  <input type="email" name="email" placeholder="Email Address" />
+  <input type="text" name="service" value="General Enquiry" />
+  <textarea name="message" rows="3" placeholder="Message"></textarea>
   <button type="submit">Submit Enquiry</button>
 </form>`;
 
-  const sampleJsSnippet = `// Submit website form lead to SalesBuster CRM
-async function submitLeadToCRM(formData) {
-  try {
-    const response = await fetch("${websiteEndpointUrl}", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: formData.name,       // Required
-        mobile: formData.mobile,   // Required (10 digits)
-        email: formData.email,     // Optional
-        service: formData.service || "General Enquiry",
-        city: formData.city || "",
-        message: formData.message || "",
-      }),
-    });
+  const websiteJsSnippet = `const response = await fetch("${websiteEndpointUrl}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    name: formData.name,
+    mobile: formData.mobile,
+    email: formData.email,
+    service: formData.service || "General Enquiry",
+    city: formData.city || "",
+    message: formData.message || "",
+  }),
+});
+const result = await response.json();`;
 
-    const result = await response.json();
-    if (result.success) {
-      console.log("Lead captured! ID:", result.leadId);
-      // Show confirmation message to website visitor
-    } else {
-      console.error("Submission failed:", result.message);
-    }
-  } catch (error) {
-    console.error("Network error submitting lead:", error);
-  }
-}`;
-
-  const sampleWebhookCurl = `curl -X POST "${webhookEndpointUrl}" \\
+  // Snippets for Lead Status
+  const statusCurlSnippet = `curl -X POST "${webhookEndpointUrl}" \\
   -H "Content-Type: application/json" \\
-  -H "x-webhook-secret: ${webhookKey || "<YOUR_WEBHOOK_SECRET>"}" \\
+  -H "x-webhook-secret: ${displaySecret}" \\
   -d '{
     "phone": "9876543210",
     "status": "Converted"
   }'`;
 
+  const statusJsSnippet = `const res = await fetch("${webhookEndpointUrl}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-webhook-secret": "${displaySecret}",
+  },
+  body: JSON.stringify({
+    phone: "9876543210",
+    status: "Converted",
+  }),
+});
+const data = await res.json();`;
+
+  // Dynamic WhatsApp Templates config based on selected mode ("list" | "send")
+  const waApiConfig =
+    waMode === "list"
+      ? {
+          method: "GET",
+          url: tplListEndpointUrl,
+          note: "Returns all active APPROVED templates with their required body variable counts and header media types.",
+          params: [
+            { name: "x-webhook-secret", desc: "Required header • Organization webhook secret" },
+          ],
+          requestSnippets: [
+            {
+              label: "cURL",
+              code: `curl -X GET "${tplListEndpointUrl}" \\\n  -H "x-webhook-secret: ${displaySecret}"`,
+            },
+            {
+              label: "JavaScript",
+              code: `const res = await fetch("${tplListEndpointUrl}", {\n  method: "GET",\n  headers: {\n    "x-webhook-secret": "${displaySecret}",\n  },\n});\nconst data = await res.json();`,
+            },
+          ],
+          successResponse: `// 200 OK\n{\n  "success": true,\n  "message": "Found 1 approved WhatsApp template(s) ready to send.",\n  "count": 1,\n  "data": [\n    {\n      "name": "proposal_pdf",\n      "language": "en_US",\n      "category": "MARKETING",\n      "headerFormat": "DOCUMENT",\n      "requiresHeaderMedia": true,\n      "bodyText": "Hi {{1}}, your proposal for {{2}} is attached.",\n      "footerText": "Reply STOP to opt out.",\n      "variableCount": 2,\n      "variableNames": ["Customer Name", "Plan"],\n      "buttons": []\n    }\n  ]\n}`,
+          errorResponse: `// 401 Unauthorized\n{\n  "success": false,\n  "code": "INVALID_WEBHOOK_SECRET",\n  "message": "Invalid webhook secret. Please copy the latest Organization Webhook Secret from CRM Settings → Integrations."\n}\n\n// 500 Internal Server Error\n{\n  "success": false,\n  "code": "TEMPLATES_FETCH_FAILED",\n  "message": "Unable to load approved WhatsApp templates right now. Please try again."\n}`,
+        }
+      : {
+          method: "POST",
+          url: tplSendEndpointUrl,
+          note: (
+            <>
+              Works anytime, including outside Meta&apos;s 24-hour customer service window. For PDFs or media, use an approved <strong>DOCUMENT / IMAGE / VIDEO</strong> header template and pass <code className="px-1 py-0.5 rounded bg-blue-500/10 font-mono text-[10px]">headerMediaUrl</code>. Missing phone numbers auto-create a lead with status <strong>Converted</strong>.
+            </>
+          ),
+          params: [
+            { name: "phone", desc: "Required • Recipient phone number (or leadId)" },
+            { name: "templateName", desc: "Required • Exact name of an APPROVED template" },
+            { name: "variables", desc: "Array of body variable values matching {{1}}, {{2}}…" },
+            { name: "headerMediaUrl", desc: "Required for DOCUMENT / IMAGE / VIDEO headers (http/https)" },
+            { name: "headerFileName", desc: "Optional • Document filename shown in WhatsApp" },
+            { name: "createLeadIfMissing", desc: "Optional • Default true (status set to Converted)" },
+          ],
+          requestSnippets: [
+            {
+              label: "cURL (Text)",
+              code: `curl -X POST "${tplSendEndpointUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "x-webhook-secret: ${displaySecret}" \\\n  -d '{\n    "phone": "9876543210",\n    "recipientName": "Priya",\n    "templateName": "your_approved_template",\n    "languageCode": "en_US",\n    "variables": ["Priya"]\n  }'`,
+            },
+            {
+              label: "cURL (Document)",
+              code: `curl -X POST "${tplSendEndpointUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "x-webhook-secret: ${displaySecret}" \\\n  -d '{\n    "phone": "9876543210",\n    "recipientName": "Priya",\n    "templateName": "proposal_pdf",\n    "languageCode": "en_US",\n    "headerMediaUrl": "https://example.com/proposal.pdf",\n    "headerFileName": "Proposal.pdf",\n    "variables": ["Priya", "Solar Plan"]\n  }'`,
+            },
+            {
+              label: "JavaScript",
+              code: `const res = await fetch("${tplSendEndpointUrl}", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "x-webhook-secret": "${displaySecret}",\n  },\n  body: JSON.stringify({\n    phone: "9876543210",\n    recipientName: "Priya",\n    templateName: "proposal_pdf",\n    languageCode: "en_US",\n    headerMediaUrl: "https://example.com/proposal.pdf",\n    headerFileName: "Proposal.pdf",\n    variables: ["Priya", "Solar Plan"],\n    createLeadIfMissing: true,\n  }),\n});\nconst data = await res.json();`,
+            },
+          ],
+          successResponse: `// 200 OK\n{\n  "success": true,\n  "message": "WhatsApp template \\"proposal_pdf\\" sent successfully and a new lead was created with status \\"Converted\\".",\n  "data": {\n    "messageId": "wamid.HBgM...",\n    "wamid": "wamid.HBgM...",\n    "leadId": "676f1234abcd5678ef901234",\n    "leadCreated": true,\n    "leadStatus": "Converted",\n    "phone": "919876543210",\n    "templateName": "proposal_pdf",\n    "language": "en_US",\n    "status": "sent"\n  }\n}`,
+          errorResponse: `// 400 Bad Request\n{ "success": false, "code": "RECIPIENT_REQUIRED", "message": "Please provide the recipient's 'phone' number..." }\n{ "success": false, "code": "INVALID_PHONE", "message": "Please provide a valid phone number with at least 7 digits..." }\n{ "success": false, "code": "TEMPLATE_NOT_FOUND", "message": "Template was not found..." }\n{ "success": false, "code": "TEMPLATE_NOT_APPROVED", "message": "Only APPROVED templates can be sent." }\n{ "success": false, "code": "HEADER_MEDIA_REQUIRED", "message": "Template has a DOCUMENT header and requires 'headerMediaUrl'..." }\n{ "success": false, "code": "INVALID_HEADER_MEDIA_URL", "message": "Must start with http:// or https://..." }\n{ "success": false, "code": "MISSING_TEMPLATE_VARIABLES", "message": "Requires N body variable(s)..." }\n{ "success": false, "code": "META_SEND_FAILED", "message": "WhatsApp could not deliver...", "metaError": { ... } }\n\n// 401 Unauthorized\n{ "success": false, "code": "WEBHOOK_AUTH_REQUIRED" | "INVALID_WEBHOOK_SECRET", "message": "..." }\n\n// 402 Payment Required\n{ "success": false, "code": "META_PAYMENT_REQUIRED", "message": "Billing or payment method issue...", "metaError": { ... } }\n\n// 404 Not Found (when createLeadIfMissing: false)\n{ "success": false, "code": "LEAD_NOT_FOUND", "message": "No lead found with this phone number..." }\n\n// 500 Internal Server Error\n{ "success": false, "code": "TENANT_DB_UNAVAILABLE" | "TEMPLATE_SEND_ERROR", "message": "..." }`,
+        };
+
   return (
     <div className="space-y-5 animate-fadeIn">
-      {/* ── HEADER BANNER ──────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/80 p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-pilot-blue text-white shadow-xs">
-                <Globe size={11} className="animate-spin" style={{ animationDuration: "12s" }} />
-                External Integrations
-              </span>
-              <span className="text-[11px] font-bold text-text-secondary">
-                REST APIs & Webhooks
-              </span>
-            </div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              Website &amp; Webhook Integrations
-            </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-              Connect external contact forms to automatically capture incoming leads in your CRM, and use our secured status webhook to update lead stages directly using the customer's phone number.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 xl:gap-5">
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* SECTION 1: WEBSITE LEAD CAPTURE                                   */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        <div className="flex flex-col justify-between space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-pilot-blue/10 text-pilot-blue flex items-center justify-center shrink-0 border border-pilot-blue/20">
-                  <Globe size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-text-primary tracking-tight">
-                    1. Receive Leads from Website
-                  </h3>
-                  <p className="text-xs text-text-secondary">
-                    Inbound form integration for landing pages & WordPress
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                Active Inbound Endpoint
-              </span>
-            </div>
-
-            {/* Inbound Endpoint URL Box */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block">
-                Form Submission Endpoint (POST)
-              </label>
-              <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-bg-secondary border border-border-main">
-                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-black uppercase">
-                  POST
-                </span>
-                <input
-                  type="text"
-                  readOnly
-                  value={websiteEndpointUrl}
-                  className="bg-transparent border-none text-text-primary text-xs font-mono flex-1 outline-none min-w-0"
-                />
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(websiteEndpointUrl, setCopiedWebsiteUrl)}
-                  className="p-1.5 rounded-xl hover:bg-bg-card text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
-                  title="Copy endpoint URL"
-                >
-                  {copiedWebsiteUrl ? (
-                    <Check size={14} className="text-emerald-500" />
-                  ) : (
-                    <Copy size={14} />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Highlights Grid */}
-            <div className="grid grid-cols-2 gap-2.5 text-[11px]">
-              <div className="p-3 rounded-2xl bg-bg-secondary/60 border border-border-main/70 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                  <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
-                  <span>Round-Robin Auto Assign</span>
-                </div>
-                <p className="text-[10px] text-text-secondary leading-normal">
-                  Evenly distributes new leads among your active sales reps.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-bg-secondary/60 border border-border-main/70 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                  <Sparkles size={13} className="text-pilot-blue shrink-0" />
-                  <span>Real-Time Notifications</span>
-                </div>
-                <p className="text-[10px] text-text-secondary leading-normal">
-                  Pushes immediate socket alerts to reps currently on dashboard.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-bg-secondary/60 border border-border-main/70 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                  <Send size={13} className="text-blue-500 shrink-0" />
-                  <span>WhatsApp Greeting</span>
-                </div>
-                <p className="text-[10px] text-text-secondary leading-normal">
-                  Dispatches automated WhatsApp welcome enquiry message.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-bg-secondary/60 border border-border-main/70 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                  <Layers size={13} className="text-amber-500 shrink-0" />
-                  <span>Thread Duplication</span>
-                </div>
-                <p className="text-[10px] text-text-secondary leading-normal">
-                  Updates notes & timestamp if the same number submits again.
-                </p>
-              </div>
-            </div>
-
-            {/* Code Embed Tabs */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
-                  Ready-to-use Code Snippets
-                </span>
-                <div className="flex items-center gap-1 bg-bg-secondary p-1 rounded-xl border border-border-main text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setActiveCodeTab("html")}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                      activeCodeTab === "html"
-                        ? "bg-pilot-blue text-white shadow-2xs"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    HTML Form
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveCodeTab("js")}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                      activeCodeTab === "js"
-                        ? "bg-pilot-blue text-white shadow-2xs"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    JavaScript (Fetch)
-                  </button>
-                </div>
-              </div>
-
-              <div className="relative rounded-2xl bg-slate-950 p-4 font-mono text-[11px] text-slate-200 border border-slate-800 overflow-x-auto max-h-[170px]">
-                <pre>{activeCodeTab === "html" ? sampleHtmlSnippet : sampleJsSnippet}</pre>
-                <button
-                  type="button"
-                  onClick={() =>
-                    copyToClipboard(
-                      activeCodeTab === "html" ? sampleHtmlSnippet : sampleJsSnippet,
-                      activeCodeTab === "html" ? setCopiedHtml : setCopiedJs
-                    )
-                  }
-                  className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-sans font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  {(activeCodeTab === "html" ? copiedHtml : copiedJs) ? (
-                    <>
-                      <Check size={12} className="text-emerald-400" />
-                      <span className="text-emerald-400">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={12} />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Live Tester: Website Form */}
-          <div className="pt-4 border-t border-border-main/70 space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles size={14} className="text-pilot-blue" />
-              <h4 className="text-xs font-black text-text-primary uppercase tracking-wide">
-                Live Tester: Send Test Website Lead
-              </h4>
-            </div>
-
-            <form onSubmit={handleTestWebsiteLead} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Visitor Name *"
-                    value={websiteTest.name}
-                    onChange={(e) => setWebsiteTest({ ...websiteTest, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
-                  />
-                </div>
-                <div>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="10-digit Mobile Number *"
-                    value={websiteTest.mobile}
-                    onChange={(e) => setWebsiteTest({ ...websiteTest, mobile: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Service (e.g. Consultation)"
-                    value={websiteTest.service}
-                    onChange={(e) => setWebsiteTest({ ...websiteTest, service: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
-                  />
-                </div>
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Inquiry Message (Optional)"
-                    value={websiteTest.message}
-                    onChange={(e) => setWebsiteTest({ ...websiteTest, message: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[10px] text-text-secondary">
-                  Tests lead reception directly into your tenant database.
-                </span>
-                <button
-                  type="submit"
-                  disabled={websiteTesting}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  {websiteTesting ? (
-                    <RefreshCw size={13} className="animate-spin" />
-                  ) : (
-                    <Send size={13} />
-                  )}
-                  <span>{websiteTesting ? "Submitting..." : "Send Test Lead"}</span>
-                </button>
-              </div>
-            </form>
-
-            {websiteResult && (
-              <div
-                className={`p-3 rounded-2xl text-xs font-medium flex items-start gap-2 animate-fadeIn ${
-                  websiteResult.success
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                }`}
-              >
-                {websiteResult.success ? (
-                  <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <strong>{websiteResult.success ? "Success!" : "Submission Error:"}</strong>{" "}
-                  {websiteResult.success
-                    ? `Lead created with ID: ${websiteResult.data?.leadId}. Check your Leads Directory!`
-                    : websiteResult.error}
-                </div>
-              </div>
-            )}
-          </div>
+      {/* Header & Shared Webhook Secret */}
+      <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/80 p-5 shadow-sm sm:p-6 space-y-4">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-pilot-blue text-white">
+            <Globe size={11} />
+            REST APIs &amp; Webhooks
+          </span>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Website &amp; Webhook Integrations
+          </h2>
+          <p className="max-w-2xl text-sm text-slate-600">
+            Capture website leads, update lead status, and send approved WhatsApp templates from external systems.
+          </p>
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* SECTION 2: LEAD STATUS UPDATE WEBHOOK                              */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        <div className="flex flex-col justify-between space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20">
-                  <ShieldCheck size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-text-primary tracking-tight">
-                    2. Update Lead Status Webhook
-                  </h3>
-                  <p className="text-xs text-text-secondary">
-                    Secure status synchronization for external diallers & CRMs
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
-                Phone Number Lookup
-              </span>
-            </div>
-
-            {/* Strict Guard Banner */}
-            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-xs text-amber-700 dark:text-amber-300">
-              <ShieldCheck size={16} className="shrink-0 mt-0.5 text-amber-500" />
-              <div className="leading-relaxed">
-                <strong>Strict Status Guard:</strong> This webhook is strictly restricted to updating the <strong>status</strong> field only. Any other fields passed in the payload (name, email, notes, sales rep, deal value) are strictly protected against modification.
-              </div>
-            </div>
-
-            {/* Webhook Endpoint Box */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block">
-                Webhook Endpoint (POST)
-              </label>
-              <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-bg-secondary border border-border-main">
-                <span className="px-2 py-0.5 rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400 font-mono text-[10px] font-black uppercase">
-                  POST
-                </span>
-                <input
-                  type="text"
-                  readOnly
-                  value={webhookEndpointUrl}
-                  className="bg-transparent border-none text-text-primary text-xs font-mono flex-1 outline-none min-w-0"
-                />
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(webhookEndpointUrl, setCopiedWebhookUrl)}
-                  className="p-1.5 rounded-xl hover:bg-bg-card text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
-                  title="Copy webhook URL"
-                >
-                  {copiedWebhookUrl ? (
-                    <Check size={14} className="text-emerald-500" />
-                  ) : (
-                    <Copy size={14} />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Organization Secret Key */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block">
-                  Organization Webhook Secret (Header: x-webhook-secret)
-                </label>
-                <button
-                  type="button"
-                  onClick={handleRegenerateKey}
-                  disabled={regenerating}
-                  className="text-[10px] font-bold text-pilot-blue hover:underline cursor-pointer flex items-center gap-1 disabled:opacity-50"
-                >
-                  <RefreshCw size={11} className={regenerating ? "animate-spin" : ""} />
-                  <span>Regenerate Secret</span>
-                </button>
-              </div>
-              <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-bg-secondary border border-border-main">
-                <Key size={14} className="text-blue-500 shrink-0" />
-                <input
-                  type={showSecret ? "text" : "password"}
-                  readOnly
-                  value={webhookKey || "sb_whk_not_configured"}
-                  className="bg-transparent border-none text-text-primary text-xs font-mono flex-1 outline-none min-w-0"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowSecret(!showSecret)}
-                  className="p-1 rounded-lg text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-                  title={showSecret ? "Hide secret" : "Reveal secret"}
-                >
-                  {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(webhookKey, setCopiedKey)}
-                  className="p-1.5 rounded-xl hover:bg-bg-card text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
-                  title="Copy webhook secret"
-                >
-                  {copiedKey ? (
-                    <Check size={14} className="text-emerald-500" />
-                  ) : (
-                    <Copy size={14} />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Valid Status Values */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block">
-                Allowed Status Values
-              </label>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {VALID_STATUSES.map((st) => (
-                  <span
-                    key={st}
-                    className="px-2.5 py-1 rounded-xl text-[10px] font-mono font-bold bg-bg-secondary border border-border-main text-text-primary shadow-2xs"
-                  >
-                    "{st}"
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* cURL Command Snippet */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
-                  cURL Webhook Call Example
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(sampleWebhookCurl, setCopiedCurl)}
-                  className="text-[10px] font-bold text-pilot-blue hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  {copiedCurl ? (
-                    <>
-                      <Check size={11} className="text-emerald-500" />
-                      <span className="text-emerald-500">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={11} />
-                      <span>Copy cURL</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="rounded-2xl bg-slate-950 p-4 font-mono text-[11px] text-slate-200 border border-slate-800 overflow-x-auto max-h-[120px]">
-                <pre>{sampleWebhookCurl}</pre>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Live Tester: Status Update Webhook */}
-          <div className="pt-4 border-t border-border-main/70 space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={14} className="text-blue-500" />
-              <h4 className="text-xs font-black text-text-primary uppercase tracking-wide">
-                Live Tester: Test Status Update by Phone
-              </h4>
-            </div>
-
-            <form onSubmit={handleTestWebhookStatus} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="Customer Phone (e.g. 9876543210) *"
-                    value={webhookTest.phone}
-                    onChange={(e) => setWebhookTest({ ...webhookTest, phone: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <select
-                    value={webhookTest.status}
-                    onChange={(e) => setWebhookTest({ ...webhookTest, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 cursor-pointer"
-                  >
-                    {VALID_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[10px] text-text-secondary">
-                  Locates the lead in your tenant DB by phone and updates its status.
-                </span>
-                <button
-                  type="submit"
-                  disabled={webhookTesting}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  {webhookTesting ? (
-                    <RefreshCw size={13} className="animate-spin" />
-                  ) : (
-                    <Check size={13} />
-                  )}
-                  <span>{webhookTesting ? "Updating..." : "Test Webhook"}</span>
-                </button>
-              </div>
-            </form>
-
-            {webhookResult && (
-              <div
-                className={`p-3 rounded-2xl text-xs font-medium flex items-start gap-2 animate-fadeIn ${
-                  webhookResult.success
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                }`}
-              >
-                {webhookResult.success ? (
-                  <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <strong>{webhookResult.success ? "Status Updated!" : "Webhook Error:"}</strong>{" "}
-                  {webhookResult.success
-                    ? webhookResult.data?.message || "Lead status updated successfully."
-                    : webhookResult.error}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* CARD 3: SEND WHATSAPP DOCUMENT (PDF/WORD DOCX) WITH TEXT */}
-      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
-              <FileText size={20} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-text-primary">
-                  Send WhatsApp Document with Text (PDF / Word)
-                </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                  Document API
-                </span>
-              </div>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Dispatch PDF or Word documents (.pdf, .docx, .doc) with accompanying text/caption to any phone number from your organization.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Endpoint URL Pill */}
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
-            Document Send Endpoint (POST Multipart Form-Data)
-          </label>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 px-4 py-2.5 rounded-2xl bg-bg-secondary border border-border-main font-mono text-xs text-text-primary truncate select-all">
-              {docEndpointUrl}
-            </div>
+        {/* Single shared Webhook Secret control */}
+        <div className="max-w-2xl space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="org-webhook-secret" className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
+              Organization Webhook Secret (header: <code className="normal-case font-mono">x-webhook-secret</code>)
+            </label>
             <button
               type="button"
-              onClick={() => copyToClipboard(docEndpointUrl, setCopiedDocUrl)}
-              className="px-3 py-2.5 rounded-2xl bg-bg-secondary hover:bg-border-main/40 border border-border-main text-text-secondary hover:text-text-primary text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+              onClick={handleRegenerateKey}
+              disabled={regenerating}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-pilot-blue hover:underline cursor-pointer disabled:opacity-50"
             >
-              {copiedDocUrl ? (
-                <>
-                  <Check size={14} className="text-emerald-500" />
-                  <span className="text-emerald-500">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={14} />
-                  <span>Copy</span>
-                </>
-              )}
+              <RefreshCw size={11} className={regenerating ? "animate-spin" : ""} />
+              <span>Regenerate</span>
             </button>
           </div>
-        </div>
-
-        {/* Payload Specs & Code Snippets Tabs */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
-          {/* Field Reference */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-black text-text-primary uppercase tracking-wide">
-              Request Parameters Reference
-            </h4>
-            <div className="rounded-2xl border border-border-main bg-bg-secondary/40 p-3.5 space-y-2 text-xs">
-              <div className="flex items-start justify-between pb-2 border-b border-border-main/50">
-                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">phone</span>
-                <span className="text-text-secondary text-[11px]">Required • Recipient phone number (e.g. 9876543210)</span>
-              </div>
-              <div className="flex items-start justify-between pb-2 border-b border-border-main/50">
-                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">file</span>
-                <span className="text-text-secondary text-[11px]">Required • .pdf, .docx, or .doc file (max 25 MB)</span>
-              </div>
-              <div className="flex items-start justify-between pb-2 border-b border-border-main/50">
-                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">caption / text</span>
-                <span className="text-text-secondary text-[11px]">Optional • Accompanying message text/caption</span>
-              </div>
-              <div className="flex items-start justify-between">
-                <span className="font-mono font-bold text-blue-600 dark:text-blue-400">Headers</span>
-                <span className="text-text-secondary text-[11px]">x-webhook-secret: &lt;your_key&gt; or Bearer token</span>
-              </div>
-            </div>
+          <div className="flex items-center gap-2 p-2 rounded-xl bg-white border border-border-main hover:border-blue-500/40 transition-colors">
+            <Key size={14} className="text-blue-500 shrink-0 ml-1" />
+            <input
+              id="org-webhook-secret"
+              type={showSecret ? "text" : "password"}
+              readOnly
+              onClick={() => setShowSecret((prev) => !prev)}
+              title={showSecret ? "Click to hide secret" : "Click to reveal secret"}
+              value={webhookKey || "sb_whk_not_configured"}
+              className="bg-transparent border-none text-text-primary text-xs font-mono flex-1 outline-none min-w-0 cursor-pointer select-all"
+            />
+            <button
+              type="button"
+              onClick={() => setShowSecret((prev) => !prev)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-bg-secondary border border-border-main text-[11px] font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
+              aria-label={showSecret ? "Hide webhook secret" : "Show webhook secret"}
+            >
+              {showSecret ? <EyeOff size={12} /> : <Eye size={12} />}
+              <span>{showSecret ? "Hide" : "Show"}</span>
+            </button>
+            <CopyButton text={webhookKey} label="Copy key" copiedLabel="Copied" />
           </div>
+        </div>
+      </div>
 
-          {/* Code Snippets */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1 p-0.5 rounded-xl bg-bg-secondary border border-border-main">
-                <button
-                  type="button"
-                  onClick={() => setActiveDocCodeTab("curl")}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                    activeDocCodeTab === "curl"
-                      ? "bg-bg-card text-blue-600 dark:text-blue-400 shadow-xs"
-                      : "text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  cURL
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveDocCodeTab("js")}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                    activeDocCodeTab === "js"
-                      ? "bg-bg-card text-blue-600 dark:text-blue-400 shadow-xs"
-                      : "text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  JavaScript
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const snippet =
-                    activeDocCodeTab === "curl"
-                      ? `curl -X POST "${docEndpointUrl}" \\\n  -H "x-webhook-secret: ${webhookKey || "YOUR_KEY"}" \\\n  -F "phone=9876543210" \\\n  -F "caption=Attached is the proposal." \\\n  -F "file=@/path/to/proposal.pdf"`
-                      : `const formData = new FormData();\nformData.append("phone", "9876543210");\nformData.append("caption", "Attached is the proposal.");\nformData.append("file", fileInput.files[0]);\n\nconst res = await fetch("${docEndpointUrl}", {\n  method: "POST",\n  headers: { "x-webhook-secret": "${webhookKey || "YOUR_KEY"}" },\n  body: formData\n});\nconst data = await res.json();`;
-                  copyToClipboard(
-                    snippet,
-                    activeDocCodeTab === "curl" ? setCopiedDocCurl : setCopiedDocJs
-                  );
-                }}
-                className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer flex items-center gap-1"
+      {/* Top-Level Interactive Integration Tabs */}
+      <div
+        role="tablist"
+        aria-label="Integrations"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200"
+      >
+        {[
+          { key: "website", label: "1. Website Leads", icon: Globe, desc: "Inbound lead form" },
+          { key: "status", label: "2. Lead Status", icon: ShieldCheck, desc: "Update stage by phone" },
+          { key: "whatsapp", label: "3. WhatsApp Templates", icon: Send, desc: "List & send templates" },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = activeSection === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveSection(item.key)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all cursor-pointer border ${
+                isActive
+                  ? "bg-white border-slate-200 shadow-sm text-slate-900"
+                  : "bg-transparent border-transparent text-slate-600 hover:bg-white/60 hover:text-slate-900"
+              }`}
+            >
+              <div
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  isActive ? "bg-pilot-blue text-white" : "bg-white/80 text-slate-500 border border-slate-200"
+                }`}
               >
-                {(activeDocCodeTab === "curl" ? copiedDocCurl : copiedDocJs) ? (
-                  <>
-                    <Check size={11} className="text-emerald-500" />
-                    <span className="text-emerald-500">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={11} />
-                    <span>Copy Code</span>
-                  </>
-                )}
-              </button>
-            </div>
+                <Icon size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold truncate">{item.label}</div>
+                <div className="text-[10px] text-slate-500 truncate">{item.desc}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-            <div className="rounded-2xl bg-slate-950 p-3.5 font-mono text-[11px] text-slate-200 border border-slate-800 overflow-x-auto max-h-[140px]">
-              <pre>
-                {activeDocCodeTab === "curl"
-                  ? `curl -X POST "${docEndpointUrl}" \\\n  -H "x-webhook-secret: ${webhookKey || "YOUR_KEY"}" \\\n  -F "phone=9876543210" \\\n  -F "caption=Attached is the proposal." \\\n  -F "file=@/path/to/proposal.pdf"`
-                  : `const formData = new FormData();\nformData.append("phone", "9876543210");\nformData.append("caption", "Attached is the proposal.");\nformData.append("file", fileInput.files[0]);\n\nconst res = await fetch("${docEndpointUrl}", {\n  method: "POST",\n  headers: { "x-webhook-secret": "${webhookKey || "YOUR_KEY"}" },\n  body: formData\n});\nconst data = await res.json();`}
-              </pre>
-            </div>
-          </div>
-        </div>
+      {/* 1. Website Leads (Full View) */}
+      {activeSection === "website" && (
+        <SectionCard
+          icon={Globe}
+          iconClass="bg-pilot-blue/10 text-pilot-blue border-pilot-blue/20"
+          badge="Public Form"
+          title="1. Website Leads"
+          subtitle="Capture inbound enquiries from landing pages and forms."
+        >
+          <EndpointBar method="POST" url={websiteEndpointUrl} />
 
-        {/* Interactive Live Tester: Send Document */}
-        <div className="pt-4 border-t border-border-main/70 space-y-3">
-          <div className="flex items-center gap-2">
-            <Send size={14} className="text-blue-500" />
-            <h4 className="text-xs font-black text-text-primary uppercase tracking-wide">
-              Live Tester: Send WhatsApp Document by Phone
-            </h4>
-          </div>
-
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!docTest.phone) {
-                alert("Please provide the recipient phone number.");
-                return;
-              }
-              if (!docTest.file) {
-                alert("Please select a PDF or Word document (.pdf, .docx, .doc) to send.");
-                return;
-              }
-
-              setDocTesting(true);
-              setDocResult(null);
-
-              try {
-                const formData = new FormData();
-                formData.append("phone", docTest.phone);
-                formData.append("file", docTest.file);
-                if (docTest.caption) formData.append("caption", docTest.caption);
-
-                const token =
-                  localStorage.getItem("salesbuster_token") ||
-                  localStorage.getItem("kranthi_token");
-
-                const headers = {
-                  "x-webhook-secret": webhookKey,
-                };
-                if (token) {
-                  headers["Authorization"] = `Bearer ${token}`;
-                }
-
-                const res = await axios.post(docEndpointUrl, formData, {
-                  headers,
-                });
-
-                setDocResult({
-                  success: true,
-                  data: res.data,
-                });
-              } catch (err) {
-                setDocResult({
-                  success: false,
-                  error:
-                    err.response?.data?.message ||
-                    err.message ||
-                    "Failed to send document. Make sure WhatsApp is connected in Settings.",
-                });
-              } finally {
-                setDocTesting(false);
-              }
-            }}
-            className="space-y-3"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1 items-start">
+            <form onSubmit={handleTestWebsiteLead} className="space-y-3">
+              <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                Test Endpoint
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  placeholder="Visitor Name *"
+                  value={websiteTest.name}
+                  onChange={(e) => setWebsiteTest({ ...websiteTest, name: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
+                />
                 <input
                   type="tel"
                   required
-                  placeholder="Recipient Phone (e.g. 9876543210) *"
-                  value={docTest.phone}
-                  onChange={(e) => setDocTest({ ...docTest, phone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500"
+                  placeholder="Mobile Number *"
+                  value={websiteTest.mobile}
+                  onChange={(e) => setWebsiteTest({ ...websiteTest, mobile: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
                 />
-              </div>
-              <div>
                 <input
-                  type="file"
-                  required
-                  accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
-                  onChange={(e) => setDocTest({ ...docTest, file: e.target.files[0] || null })}
-                  className="w-full px-2 py-1.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-500/10 file:text-blue-600 dark:file:text-blue-400 cursor-pointer"
+                  type="text"
+                  placeholder="Service (optional)"
+                  value={websiteTest.service}
+                  onChange={(e) => setWebsiteTest({ ...websiteTest, service: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
+                />
+                <input
+                  type="text"
+                  placeholder="Message (optional)"
+                  value={websiteTest.message}
+                  onChange={(e) => setWebsiteTest({ ...websiteTest, message: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-pilot-blue"
                 />
               </div>
-            </div>
 
-            <div>
-              <textarea
-                rows={2}
-                placeholder="Accompanying message text / caption (e.g. Here is our brochure and quote) *"
-                value={docTest.caption}
-                onChange={(e) => setDocTest({ ...docTest, caption: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 resize-none"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[10px] text-text-secondary flex items-center gap-1">
-                <Paperclip size={11} />
-                Finds or registers contact in your tenant CRM and transmits document via WhatsApp.
-              </span>
-              <button
-                type="submit"
-                disabled={docTesting}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {docTesting ? (
-                  <RefreshCw size={13} className="animate-spin" />
-                ) : (
-                  <Send size={13} />
-                )}
-                <span>{docTesting ? "Sending Document..." : "Send WhatsApp Document"}</span>
-              </button>
-            </div>
-          </form>
-
-          {docResult && (
-            <div
-              className={`p-3 rounded-2xl text-xs font-medium flex items-start gap-2 animate-fadeIn ${
-                docResult.success
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-              }`}
-            >
-              {docResult.success ? (
-                <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-              )}
-              <div>
-                <strong>{docResult.success ? "Document Message Sent!" : "Send Error:"}</strong>{" "}
-                {docResult.success
-                  ? docResult.data?.message || "Document dispatched successfully via WhatsApp."
-                  : docResult.error}
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={websiteTesting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pilot-blue hover:bg-pilot-blue-hover text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {websiteTesting ? <RefreshCw size={13} className="animate-spin" /> : <Send size={13} />}
+                  <span>{websiteTesting ? "Submitting..." : "Test website lead"}</span>
+                </button>
               </div>
+
+              <ResultBanner
+                result={websiteResult}
+                successTitle="Success!"
+                errorTitle="Submission error:"
+                successText={`Lead created with ID: ${websiteResult?.data?.leadId}.`}
+              />
+            </form>
+
+            <ApiDetails
+              id="website"
+              params={[
+                { name: "name", desc: "Required • Visitor full name" },
+                { name: "mobile", desc: "Required • 10-digit mobile number" },
+                { name: "email / city / service / message", desc: "Optional enquiry fields" },
+              ]}
+              requestSnippets={[
+                { label: "HTML", code: websiteHtmlSnippet },
+                { label: "JavaScript", code: websiteJsSnippet },
+              ]}
+              successResponse={`// 201 Created (New Lead)\n{\n  "success": true,\n  "message": "Form submitted successfully. We will contact you soon!",\n  "leadId": "676f1234abcd5678ef901234"\n}\n\n// 200 OK (Existing Lead)\n{\n  "success": true,\n  "message": "Form submitted successfully. We will contact you soon!",\n  "leadId": "676f1234abcd5678ef901234",\n  "isExisting": true\n}`}
+              errorResponse={`// 400 Bad Request\n{\n  "success": false,\n  "errors": ["Name is required", "Mobile number is required"]\n}\n\n// 403 Forbidden\n{\n  "success": false,\n  "message": "Organization subscription has expired."\n}`}
+            />
+          </div>
+        </SectionCard>
+      )}
+
+      {/* 2. Lead Status (Full View) */}
+      {activeSection === "status" && (
+        <SectionCard
+          icon={ShieldCheck}
+          iconClass="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+          badge="Secret Required"
+          title="2. Lead Status"
+          subtitle="Update a lead's status strictly by customer phone number."
+        >
+          <EndpointBar method="POST" url={webhookEndpointUrl} accent="blue" />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1 items-start">
+            <form onSubmit={handleTestWebhookStatus} className="space-y-3">
+              <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                Test Endpoint
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="tel"
+                  required
+                  placeholder="Customer Phone (e.g. 9876543210) *"
+                  value={webhookTest.phone}
+                  onChange={(e) => setWebhookTest({ ...webhookTest, phone: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500"
+                />
+                <select
+                  value={webhookTest.status}
+                  onChange={(e) => setWebhookTest({ ...webhookTest, status: e.target.value })}
+                  aria-label="Target lead status"
+                  className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  {VALID_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={webhookTesting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {webhookTesting ? <RefreshCw size={13} className="animate-spin" /> : <Check size={13} />}
+                  <span>{webhookTesting ? "Updating..." : "Test status update"}</span>
+                </button>
+              </div>
+
+              <ResultBanner
+                result={webhookResult}
+                successTitle="Status updated!"
+                errorTitle="Webhook error:"
+                successText={webhookResult?.data?.message || "Lead status updated successfully."}
+              />
+            </form>
+
+            <ApiDetails
+              id="status"
+              showSecretToggle
+              showSecret={showSecret}
+              onToggleSecret={() => setShowSecret((prev) => !prev)}
+              note="Strict guard: only the status field is modified. Other lead fields (name, email, notes, assignee, deal value) cannot be changed by this webhook."
+              params={[
+                { name: "phone", desc: "Required • Customer phone number" },
+                { name: "status", desc: `Allowed: ${VALID_STATUSES.join(", ")}` },
+              ]}
+              requestSnippets={[
+                { label: "cURL", code: statusCurlSnippet },
+                { label: "JavaScript", code: statusJsSnippet },
+              ]}
+              successResponse={`// 200 OK\n{\n  "success": true,\n  "message": "Status successfully updated to \\"Converted\\" for lead Priya.",\n  "data": {\n    "id": "676f1234abcd5678ef901234",\n    "name": "Priya",\n    "phone": "9876543210",\n    "status": "Converted",\n    "previousStatus": "Follow Up",\n    "updatedAt": "2026-12-28T11:30:00.000Z"\n  }\n}`}
+              errorResponse={`// 401 Unauthorized\n{\n  "success": false,\n  "message": "Unauthorized: Invalid or missing webhook secret."\n}\n\n// 400 Bad Request\n{\n  "success": false,\n  "message": "Invalid status. Allowed statuses are: ..."\n}\n\n// 404 Not Found\n{\n  "success": false,\n  "message": "Lead not found matching the criteria."\n}`}
+            />
+          </div>
+        </SectionCard>
+      )}
+
+      {/* 3. WhatsApp Templates (Full View) */}
+      {activeSection === "whatsapp" && (
+        <SectionCard
+          icon={Send}
+          iconClass="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+          badge="24h Window Safe"
+          title="3. WhatsApp Templates"
+          subtitle="List approved templates or send text, image, video, and document templates."
+        >
+          {/* Simple action selector */}
+          <div
+            role="tablist"
+            aria-label="WhatsApp template webhook actions"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-bg-secondary border border-border-main"
+          >
+            {[
+              { key: "list", label: "List templates" },
+              { key: "send", label: "Send template" },
+            ].map((mode) => (
+              <button
+                key={mode.key}
+                type="button"
+                role="tab"
+                aria-selected={waMode === mode.key}
+                onClick={() => setWaMode(mode.key)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  waMode === mode.key
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+
+          <EndpointBar method={waApiConfig.method} url={waApiConfig.url} />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1 items-start">
+            <div>
+              {waMode === "list" ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                      Test Endpoint
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={handleLoadTemplates}
+                      disabled={tplLoading}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw size={13} className={tplLoading ? "animate-spin" : ""} />
+                      <span>{tplLoading ? "Loading..." : tplLoadedOnce ? "Refresh templates" : "List templates"}</span>
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-text-secondary">
+                    {tplLoadedOnce
+                      ? `${tplList.length} approved template(s) loaded.`
+                      : "Fetch active APPROVED templates for your connected WhatsApp Business Account."}
+                  </p>
+
+                  {tplLoadError && (
+                    <ResultBanner
+                      result={{ success: false, error: tplLoadError }}
+                      errorTitle="Load error:"
+                    />
+                  )}
+
+                  {tplList.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {tplList.map((tpl) => (
+                        <div
+                          key={`${tpl.name}::${tpl.language}`}
+                          className="p-3 rounded-xl border border-border-main bg-bg-secondary/40 text-xs space-y-1"
+                        >
+                          <div className="font-bold text-text-primary truncate">{tpl.name}</div>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-text-secondary">
+                            <span>{tpl.language}</span>
+                            <span>•</span>
+                            <span>{tpl.category}</span>
+                            {tpl.headerFormat && tpl.headerFormat !== "NONE" && (
+                              <>
+                                <span>•</span>
+                                <span className="font-bold text-blue-600">{tpl.headerFormat}</span>
+                              </>
+                            )}
+                            {tpl.variableCount > 0 && (
+                              <>
+                                <span>•</span>
+                                <span>{tpl.variableCount} var(s)</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleTestSendTemplate} className="space-y-3">
+                  <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                    Test Endpoint
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="tel"
+                      required
+                      placeholder="Recipient Phone (e.g. 9876543210) *"
+                      value={tplTest.phone}
+                      onChange={(e) => setTplTest({ ...tplTest, phone: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Recipient Name (optional)"
+                      value={tplTest.recipientName}
+                      onChange={(e) => setTplTest({ ...tplTest, recipientName: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  {tplList.length > 0 ? (
+                    <select
+                      value={`${tplTest.templateName}::${tplTest.languageCode}`}
+                      onChange={(e) => handleSelectTemplate(e.target.value)}
+                      aria-label="Select approved template"
+                      className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500 cursor-pointer"
+                    >
+                      {tplList.map((tpl) => (
+                        <option key={`${tpl.name}::${tpl.language}`} value={`${tpl.name}::${tpl.language}`}>
+                          {tpl.name} ({tpl.language}
+                          {tpl.headerFormat && tpl.headerFormat !== "NONE" ? ` • ${tpl.headerFormat}` : ""})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      required
+                      placeholder="Approved Template Name *"
+                      value={tplTest.templateName}
+                      onChange={(e) => setTplTest({ ...tplTest, templateName: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500"
+                    />
+                  )}
+
+                  {selectedTemplate?.bodyText && (
+                    <div className="p-3 rounded-xl bg-bg-secondary/60 border border-border-main text-[11px] text-text-secondary whitespace-pre-wrap">
+                      {selectedTemplate.bodyText}
+                    </div>
+                  )}
+
+                  {tplTest.variables.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {tplTest.variables.map((val, idx) => (
+                        <input
+                          key={idx}
+                          type="text"
+                          required
+                          placeholder={`Variable {{${idx + 1}}}${
+                            selectedTemplate?.variableNames?.[idx] ? ` (${selectedTemplate.variableNames[idx]})` : ""
+                          } *`}
+                          value={val}
+                          onChange={(e) => {
+                            const next = [...tplTest.variables];
+                            next[idx] = e.target.value;
+                            setTplTest({ ...tplTest, variables: next });
+                          }}
+                          className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500"
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {(!selectedTemplate || selectedTemplate.requiresHeaderMedia) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="url"
+                        required={Boolean(selectedTemplate?.requiresHeaderMedia)}
+                        placeholder={
+                          selectedTemplate?.requiresHeaderMedia
+                            ? `Public ${selectedTemplate.headerFormat} URL *`
+                            : "Header Media URL (optional)"
+                        }
+                        value={tplTest.headerMediaUrl}
+                        onChange={(e) => setTplTest({ ...tplTest, headerMediaUrl: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Document Filename (optional)"
+                        value={tplTest.headerFileName}
+                        onChange={(e) => setTplTest({ ...tplTest, headerFileName: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-bg-secondary border border-border-main text-text-primary text-xs outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={tplTesting}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {tplTesting ? <RefreshCw size={13} className="animate-spin" /> : <Send size={13} />}
+                      <span>{tplTesting ? "Sending..." : "Send test template"}</span>
+                    </button>
+                  </div>
+
+                  <ResultBanner
+                    result={tplResult}
+                    successTitle="Template sent!"
+                    errorTitle="Send error:"
+                    successText={tplResult?.data?.message || "WhatsApp template message sent successfully."}
+                  />
+                </form>
+              )}
             </div>
-          )}
-        </div>
-      </div>
+
+            <ApiDetails
+              key={waMode}
+              id={`whatsapp-${waMode}`}
+              showSecretToggle
+              showSecret={showSecret}
+              onToggleSecret={() => setShowSecret((prev) => !prev)}
+              note={waApiConfig.note}
+              params={waApiConfig.params}
+              requestSnippets={waApiConfig.requestSnippets}
+              successResponse={waApiConfig.successResponse}
+              errorResponse={waApiConfig.errorResponse}
+            />
+          </div>
+        </SectionCard>
+      )}
     </div>
   );
 }
