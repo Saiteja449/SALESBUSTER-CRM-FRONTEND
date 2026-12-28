@@ -151,22 +151,6 @@ function getRelatedAction(n) {
   const text = `${n.title || ""} ${n.message || ""}`.toLowerCase();
 
   if (
-    type.includes("followup") ||
-    type === "site_visit" ||
-    type === "quote_expiring" ||
-    text.includes("follow-up") ||
-    text.includes("followup") ||
-    text.includes("proposal") ||
-    text.includes("inspection")
-  ) {
-    return {
-      label: "Open Follow-up Agenda",
-      path: "/followups",
-      icon: Calendar,
-    };
-  }
-
-  if (
     type === "new_lead" ||
     type.includes("lead") ||
     text.includes("lead") ||
@@ -668,7 +652,7 @@ export default function NotificationsPage() {
                           </div>
                           <div className="col-span-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-border-main/50 pt-2 sm:col-span-1 sm:border-0 sm:pt-0">
                             <span className="mr-auto inline-flex items-center gap-1 whitespace-nowrap text-[10px] text-text-secondary sm:mr-1" title={getExactTimestamp(n.time)}><Clock size={11} />{formatRelativeTime(n.time)}</span>
-                            {relatedAction && <button type="button" onClick={() => navigate(relatedAction.path)} title={relatedAction.label} className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[10px] font-semibold text-pilot-blue hover:bg-pilot-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue">{relatedAction.label === "Open Follow-up Agenda" ? "View Follow-up" : relatedAction.label === "View in Leads Repository" ? "View Lead" : relatedAction.label === "View Organization & Plan" ? "View Subscription" : relatedAction.label}<ExternalLink size={11} aria-hidden="true" /></button>}
+                            {relatedAction && <button type="button" onClick={() => navigate(relatedAction.path)} title={relatedAction.label} className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[10px] font-semibold text-pilot-blue hover:bg-pilot-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue">{relatedAction.label === "View in Leads Repository" ? "View Lead" : relatedAction.label === "View Organization & Plan" ? "View Subscription" : relatedAction.label}<ExternalLink size={11} aria-hidden="true" /></button>}
                             {isUnread ? <button type="button" onClick={() => markAsRead(n.id)} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border-main bg-bg-card px-2 text-[10px] font-semibold text-text-primary hover:bg-bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue" title="Mark this alert as read" aria-label={`Mark "${n.title}" as read`}><Check size={12} className="text-emerald-600"/><span>Mark as Read</span></button> : typeof markAsUnread === "function" && <button type="button" onClick={() => markAsUnread(n.id)} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border-main bg-bg-card px-2 text-[10px] font-semibold text-text-primary hover:bg-bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pilot-blue" title="Mark this alert as unread" aria-label={`Mark "${n.title}" as unread`}><EyeOff size={12}/><span>Mark as Unread</span></button>}
                             <button type="button" onClick={() => handleDismissNotification(n)} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-main bg-bg-card text-text-secondary hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" title="Dismiss notification" aria-label={`Dismiss notification "${n.title}"`}><Trash2 size={14}/></button>
                           </div>

@@ -98,4 +98,40 @@ export const salesCoachApi = {
     });
     return res.data?.data;
   },
+  listMaterials: async (params = {}) => {
+    const res = await axios.get(API_ENDPOINTS.SALES_COACH.MATERIALS, {
+      headers: authHeaders(),
+      params,
+    });
+    return res.data?.data || [];
+  },
+  uploadMaterial: async (formData) => {
+    const res = await axios.post(API_ENDPOINTS.SALES_COACH.MATERIALS, formData, {
+      headers: {
+        ...authHeaders(),
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return res.data?.data;
+  },
+  updateMaterial: async (id, payload) => {
+    const res = await axios.put(API_ENDPOINTS.SALES_COACH.MATERIAL(id), payload, {
+      headers: authHeaders(),
+    });
+    return res.data?.data;
+  },
+  deleteMaterial: async (id) => {
+    const res = await axios.delete(API_ENDPOINTS.SALES_COACH.MATERIAL(id), {
+      headers: authHeaders(),
+    });
+    return res.data;
+  },
+  fetchMaterialBlobUrl: async (id, { download = false } = {}) => {
+    const res = await axios.get(API_ENDPOINTS.SALES_COACH.MATERIAL_FILE(id), {
+      headers: authHeaders(),
+      params: download ? { download: 1 } : {},
+      responseType: "blob",
+    });
+    return URL.createObjectURL(res.data);
+  },
 };

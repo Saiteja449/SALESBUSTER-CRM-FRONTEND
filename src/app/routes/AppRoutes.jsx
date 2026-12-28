@@ -6,7 +6,6 @@ import Leads from "../../features/leads/pages/Leads.jsx";
 import LeadDetails from "../../features/leads/pages/LeadDetails.jsx";
 import TeamPerformance from "../../features/performance/pages/TeamPerformance.jsx";
 import NotificationsPage from "../../features/notifications/pages/NotificationsPage.jsx";
-import FollowUpReport from "../../features/follow-ups/pages/FollowUpReport.jsx";
 import SalesPersonDetails from "../../features/performance/pages/SalesPersonDetails.jsx";
 import WhatsAppChat from "../../features/whatsapp/pages/WhatsAppChat.jsx";
 import WhatsAppConnectionGate from "../../features/whatsapp/components/WhatsAppConnectionGate.jsx";
@@ -88,7 +87,6 @@ export default function AppRoutes() {
           path="/services"
           element={<Navigate to="/dashboard" replace />}
         />
-        <Route path="/followups" element={<FollowUpReport />} />
         <Route
           path="/performance"
           element={

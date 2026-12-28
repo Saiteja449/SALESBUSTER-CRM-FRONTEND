@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   PhoneCall,
   Sparkles,
@@ -12,6 +13,10 @@ import {
   CheckCircle2,
   Clock,
   Headphones,
+  BookOpen,
+  FileText,
+  Image as ImageIcon,
+  Video,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -28,6 +33,7 @@ import SalesCoachVoiceRoom from "../components/SalesCoachVoiceRoom.jsx";
 import SessionEvaluationDrawer from "../components/SessionEvaluationDrawer.jsx";
 import FiveDayInsightsPanel from "../components/FiveDayInsightsPanel.jsx";
 import TeamCoachingDashboard from "../components/TeamCoachingDashboard.jsx";
+import ProductLibraryPanel, { MaterialPreviewModal } from "../components/ProductLibraryPanel.jsx";
 import {
   isSkillGapTask,
   getPassingScore,
@@ -53,8 +59,12 @@ const LEVEL_STYLES = {
   },
 };
 
+const MANAGER_TAB_IDS = ["team", "history", "skill_gap_tasks", "assignments", "library"];
+const REP_TAB_IDS = ["practice", "insights", "skill_gap_tasks", "assignments", "library", "history"];
+
 export default function SalesCoachHub() {
   const { currentUser, isManager, isSalesPerson } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const canManageTeam =
     !isSalesPerson &&
     (isManager ||
@@ -62,8 +72,28 @@ export default function SalesCoachHub() {
       currentUser?.role === "Super Admin" ||
       currentUser?.isOrgOwner);
 
-  // Managers land on Team Coaching (no Practice or 5-Day Insights tabs)
-  const [activeTab, setActiveTab] = useState(canManageTeam ? "team" : "practice");
+  const defaultTab = canManageTeam ? "team" : "practice";
+  const allowedTabIds = canManageTeam ? MANAGER_TAB_IDS : REP_TAB_IDS;
+  const urlTab = searchParams.get("tab") || "";
+  const activeTab = allowedTabIds.includes(urlTab) ? urlTab : defaultTab;
+
+  const setActiveTab = useCallback(
+    (nextTab) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextTab) {
+            next.set("tab", nextTab);
+          } else {
+            next.delete("tab");
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [meta, setMeta] = useState(null);
@@ -93,13 +123,14 @@ export default function SalesCoachHub() {
   const [liveSession, setLiveSession] = useState(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [viewedSession, setViewedSession] = useState(null);
+  const [previewMaterial, setPreviewMaterial] = useState(null);
 
-  // Keep default tab aligned if auth role finishes hydrating after mount
+  // Keep URL tab param valid when auth role finishes hydrating
   useEffect(() => {
-    if (canManageTeam && (activeTab === "practice" || activeTab === "insights")) {
+    if (canManageTeam && (urlTab === "practice" || urlTab === "insights")) {
       setActiveTab("team");
     }
-  }, [canManageTeam, activeTab]);
+  }, [canManageTeam, urlTab, setActiveTab]);
 
   const loadSessionsAndProgress = useCallback(async (
     repId = selectedRepId,
@@ -306,19 +337,21 @@ export default function SalesCoachHub() {
 
   const repsList = dashboard?.reps || dashboard?.leaderboard || [];
 
-  // Manager sees Team Coaching, Rep History, Skill Gap Tasks, and Assigned Scenarios
+  // Manager sees Team Coaching, Rep History, Skill Gap Tasks, Assigned Scenarios, and Product Library
   const tabs = canManageTeam
     ? [
         { id: "team", label: "Team Coaching", icon: Users },
         { id: "history", label: "Rep History", icon: History },
         { id: "skill_gap_tasks", label: "Skill Gap Tasks", icon: Target, count: incompleteSkillGapCount },
         { id: "assignments", label: "Assigned Scenarios", icon: ClipboardList, count: incompleteManualCount },
+        { id: "library", label: "Product Library", icon: BookOpen },
       ]
     : [
         { id: "practice", label: "Practice", icon: PhoneCall },
         { id: "insights", label: "5-Day Insights", icon: Sparkles, dot: Boolean(activeInsight) },
         { id: "skill_gap_tasks", label: "Skill Gap Tasks", icon: Target, count: pendingMySkillGapTasks.length },
         { id: "assignments", label: "Assigned Scenarios", icon: ClipboardList, count: pendingMyAssignments.length },
+        { id: "library", label: "Product Library", icon: BookOpen },
         { id: "history", label: "My History", icon: History },
       ];
 
@@ -752,6 +785,29 @@ export default function SalesCoachHub() {
                           {a.description}
                         </p>
                       )}
+                      {Array.isArray(a.materials) && a.materials.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                            <BookOpen className="h-3 w-3 text-blue-600" />
+                            Study Material:
+                          </span>
+                          {a.materials.map((m) => {
+                            const MIcon =
+                              m.type === "video" ? Video : m.type === "image" ? ImageIcon : FileText;
+                            return (
+                              <button
+                                key={m._id}
+                                type="button"
+                                onClick={() => setPreviewMaterial(m)}
+                                className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300 cursor-pointer"
+                              >
+                                <MIcon className="h-3 w-3" />
+                                {m.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
                         <span>Target: ≥ {passingScore}/100</span>
                         {a.dueDate && (
@@ -1001,6 +1057,15 @@ export default function SalesCoachHub() {
         </div>
       )}
 
+      {/* PRODUCT LIBRARY TAB (Managers: upload & manage; Reps: learn & preview) */}
+      {activeTab === "library" && (
+        <ProductLibraryPanel
+          canManage={canManageTeam}
+          services={meta?.services || []}
+          onPreview={(item) => setPreviewMaterial(item)}
+        />
+      )}
+
       {/* TEAM COACHING TAB (MANAGERS ONLY) */}
       {activeTab === "team" && canManageTeam && (
         <TeamCoachingDashboard
@@ -1025,6 +1090,13 @@ export default function SalesCoachHub() {
       )}
 
       {/* Post-Call Scorecard Drawer */}
+      {previewMaterial && (
+        <MaterialPreviewModal
+          material={previewMaterial}
+          onClose={() => setPreviewMaterial(null)}
+        />
+      )}
+
       {viewedSession && (
         <SessionEvaluationDrawer
           session={viewedSession}

@@ -163,7 +163,6 @@ export default function ManagerDashboard({
             trendDirection="down"
             theme="amber"
             icon={CalendarCheck}
-            onClick={() => onNavigate("/followups")}
           />
           <SparklineKpiCard
             label="Conversion Rate"
@@ -486,12 +485,9 @@ export default function ManagerDashboard({
           <RecentTasksCard
             title="Recent Follow-up Tasks"
             tasks={stats.dueFollowups || []}
-            onViewAll={() => onNavigate("/followups")}
-            onSelectTask={(item) =>
-              onNavigate(
-                item?.leadId ? `/lead-details/${item.leadId}` : "/followups",
-              )
-            }
+            onSelectTask={(item) => {
+              if (item?.leadId) onNavigate(`/lead-details/${item.leadId}`);
+            }}
           />
         </div>
       </section>

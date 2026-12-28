@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   TrendingUp,
   Users,
@@ -61,6 +62,27 @@ const DATA_CAPABILITIES = [
 
 export default function BIAnalyst() {
   const { organization, currentUser, isSalesPerson, isManager, hasBIAnalystAddon } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlChatId = searchParams.get("chat") || null;
+  const restoredChatIdRef = useRef(null);
+
+  const syncChatParam = useCallback(
+    (chatId) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (chatId) {
+            next.set("chat", chatId);
+          } else {
+            next.delete("chat");
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     if (typeof window !== "undefined") {
@@ -105,10 +127,12 @@ export default function BIAnalyst() {
   // Chat engine
   const handleSessionCreated = useCallback(
     (newChatId) => {
+      restoredChatIdRef.current = newChatId;
       setActiveSessionId(newChatId);
+      syncChatParam(newChatId);
       fetchSessions();
     },
-    [fetchSessions, setActiveSessionId]
+    [fetchSessions, setActiveSessionId, syncChatParam]
   );
 
   const {
@@ -273,20 +297,32 @@ export default function BIAnalyst() {
       if (!chatId) return;
       stopSpeaking();
       stopVoiceTyping();
+      restoredChatIdRef.current = chatId;
       setActiveSessionId(chatId);
+      syncChatParam(chatId);
       loadSessionMessages(chatId);
     },
-    [loadSessionMessages, setActiveSessionId, stopSpeaking, stopVoiceTyping]
+    [loadSessionMessages, setActiveSessionId, syncChatParam, stopSpeaking, stopVoiceTyping]
   );
+
+  // Restore open chat from ?chat= URL param on load/refresh
+  useEffect(() => {
+    if (!urlChatId || restoredChatIdRef.current === urlChatId) return;
+    restoredChatIdRef.current = urlChatId;
+    setActiveSessionId(urlChatId);
+    loadSessionMessages(urlChatId);
+  }, [urlChatId, setActiveSessionId, loadSessionMessages]);
 
   // Start new chat
   const handleStartNewChat = useCallback(() => {
     stopSpeaking();
     stopVoiceTyping();
+    restoredChatIdRef.current = null;
     setActiveSessionId(null);
+    syncChatParam(null);
     clearChat();
     setInputValue("");
-  }, [clearChat, setActiveSessionId, stopSpeaking, stopVoiceTyping]);
+  }, [clearChat, setActiveSessionId, syncChatParam, stopSpeaking, stopVoiceTyping]);
 
   // Delete session handler
   const handleDeleteSession = useCallback(

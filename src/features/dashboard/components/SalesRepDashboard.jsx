@@ -91,7 +91,6 @@ export default function SalesRepDashboard({ stats, onNavigate }) {
             trendDirection="down"
             theme="emerald"
             icon={CheckCircle2}
-            onClick={() => onNavigate("/followups")}
           />
           <SparklineKpiCard
             label="Won Deals"
@@ -127,12 +126,9 @@ export default function SalesRepDashboard({ stats, onNavigate }) {
           <RecentTasksCard
             title="My Tasks"
             tasks={stats.dueFollowups || []}
-            onViewAll={() => onNavigate("/followups")}
-            onSelectTask={(item) =>
-              onNavigate(
-                item?.leadId ? `/lead-details/${item.leadId}` : "/followups"
-              )
-            }
+            onSelectTask={(item) => {
+              if (item?.leadId) onNavigate(`/lead-details/${item.leadId}`);
+            }}
           />
         </div>
       </section>

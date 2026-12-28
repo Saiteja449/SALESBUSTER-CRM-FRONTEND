@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, BookOpen, FileText, Image as ImageIcon, Video } from "lucide-react";
+import { salesCoachApi } from "../api/salesCoachApi.js";
 
 export default function AssignScenarioModal({
   isOpen,
@@ -16,6 +17,9 @@ export default function AssignScenarioModal({
   const [persona, setPersona] = useState("auto");
   const [targetService, setTargetService] = useState("");
   const [objectionFocus, setObjectionFocus] = useState([]);
+  const [selectedMaterialIds, setSelectedMaterialIds] = useState([]);
+  const [availableMaterials, setAvailableMaterials] = useState([]);
+  const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [dueDate, setDueDate] = useState("");
   const [minimumPassingScore, setMinimumPassingScore] = useState(70);
   const [submitting, setSubmitting] = useState(false);
@@ -31,8 +35,28 @@ export default function AssignScenarioModal({
     setPersona(prefill?.persona || "auto");
     setTargetService(prefill?.targetService || "");
     setObjectionFocus(prefill?.objectionFocus || []);
+    setSelectedMaterialIds(
+      Array.isArray(prefill?.materialIds) ? prefill.materialIds.map(String) : []
+    );
     setDueDate("");
     setMinimumPassingScore(70);
+
+    let active = true;
+    setLoadingMaterials(true);
+    salesCoachApi
+      .listMaterials()
+      .then((list) => {
+        if (active) setAvailableMaterials(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (active) setAvailableMaterials([]);
+      })
+      .finally(() => {
+        if (active) setLoadingMaterials(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [isOpen, prefill]);
 
   if (!isOpen) return null;
@@ -47,6 +71,13 @@ export default function AssignScenarioModal({
   const toggleObjection = (tagId) => {
     setObjectionFocus((prev) =>
       prev.includes(tagId) ? prev.filter((x) => x !== tagId) : [...prev, tagId]
+    );
+  };
+
+  const toggleMaterial = (materialId) => {
+    const strId = String(materialId);
+    setSelectedMaterialIds((prev) =>
+      prev.includes(strId) ? prev.filter((x) => x !== strId) : [...prev, strId]
     );
   };
 
@@ -65,6 +96,7 @@ export default function AssignScenarioModal({
         persona,
         targetService,
         objectionFocus,
+        materialIds: selectedMaterialIds,
         dueDate: dueDate || null,
         minimumPassingScore: Number(minimumPassingScore) || 70,
       });
@@ -246,6 +278,50 @@ export default function AssignScenarioModal({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <BookOpen className="h-3.5 w-3.5 text-blue-600" />
+                Attach Study Material (Optional)
+              </label>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Reps can review these before the call, and the AI Coach will use them directly.
+              </p>
+              <div className="mt-1.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-slate-200 p-2.5 dark:border-slate-800">
+                {loadingMaterials ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Loading library...
+                  </span>
+                ) : availableMaterials.length === 0 ? (
+                  <span className="text-xs text-slate-400">
+                    No materials uploaded yet. Add them in the Product Library tab.
+                  </span>
+                ) : (
+                  availableMaterials.map((m) => {
+                    const id = String(m._id);
+                    const active = selectedMaterialIds.includes(id);
+                    const Icon =
+                      m.type === "video" ? Video : m.type === "image" ? ImageIcon : FileText;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => toggleMaterial(id)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer ${
+                          active
+                            ? "border-blue-600 bg-blue-600 text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        }`}
+                      >
+                        <Icon className="h-3 w-3 shrink-0" />
+                        <span className="max-w-[180px] truncate">{m.title}</span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
 

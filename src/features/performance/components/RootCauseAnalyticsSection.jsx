@@ -365,13 +365,6 @@ export default function RootCauseAnalyticsSection({
               <strong className="text-amber-600">{overdue.medium || 0} Med</strong> ·{" "}
               <strong>{overdue.low || 0} Low</strong>
             </span>
-            <button
-              type="button"
-              onClick={() => navigate("/followups")}
-              className="font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
-            >
-              Open Follow-Ups →
-            </button>
           </div>
         </section>
       </div>

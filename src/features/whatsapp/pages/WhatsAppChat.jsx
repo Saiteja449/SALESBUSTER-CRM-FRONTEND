@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import {
   MessageSquare,
@@ -204,7 +204,28 @@ export default function WhatsAppChat() {
   // Channel filters: WhatsApp, Instagram DMs, Instagram comments, or all channels.
   // Start in the WhatsApp inbox so a mixed cross-channel list is always an
   // intentional choice rather than the default.
-  const [channelFilter, setChannelFilter] = useState("whatsapp");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get("tab") || "";
+  const channelFilter = ["whatsapp", "instagram", "instagram_comments", "all"].includes(urlTab)
+    ? urlTab
+    : "whatsapp";
+  const setChannelFilter = useCallback(
+    (newFilter) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (["whatsapp", "instagram", "instagram_comments", "all"].includes(newFilter)) {
+            next.set("tab", newFilter);
+          } else {
+            next.delete("tab");
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   // Connection & Session States
   const [sessions, setSessions] = useState([]);

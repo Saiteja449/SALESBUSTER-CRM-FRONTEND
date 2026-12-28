@@ -163,6 +163,9 @@ export const API_ENDPOINTS = {
     ASSIGNMENTS: `${API_BASE_URL}/sales-coach/assignments`,
     ASSIGNMENT: (id) => `${API_BASE_URL}/sales-coach/assignments/${id}`,
     DASHBOARD: `${API_BASE_URL}/sales-coach/dashboard`,
+    MATERIALS: `${API_BASE_URL}/sales-coach/materials`,
+    MATERIAL: (id) => `${API_BASE_URL}/sales-coach/materials/${id}`,
+    MATERIAL_FILE: (id) => `${API_BASE_URL}/sales-coach/materials/${id}/file`,
   },
 };
 
