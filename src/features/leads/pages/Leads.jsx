@@ -256,6 +256,20 @@ export default function Leads() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const isTabOrderCustom = useMemo(
+    () => DEFAULT_TAB_ORDER.some((k, i) => tabOrder[i] !== k),
+    [tabOrder]
+  );
+
+  const resetTabOrder = () => {
+    setTabOrder(DEFAULT_TAB_ORDER);
+    try {
+      localStorage.removeItem(tabOrderStorageKey);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const rawTabsData = [
     { name: "OldLeads", label: "Uploaded Data", count: tabCounts.OldLeads || 0 },
     { name: "New", label: "New Leads", count: tabCounts.New || 0 },
@@ -953,11 +967,20 @@ export default function Leads() {
         {/* ── 2. Pipeline Category Tabs Strip ────────────────────────────── */}
         <div className="bg-white dark:bg-bg-card border border-[#E2E8F0] dark:border-border-main rounded-[16px] shadow-[0_2px_12px_-2px_rgba(30,64,175,0.04)]">
           <div className="flex items-stretch">
+            <button
+              type="button"
+              onClick={() => handleScroll("left")}
+              title="Scroll tabs left"
+              aria-label="Scroll status tabs left"
+              className="shrink-0 px-2 border-r border-[#F1F5F9] dark:border-border-main/50 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-l-[16px] cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
             <div
               ref={scrollContainerRef}
               role="tablist"
               aria-label="Lead status pipeline tabs"
-              className="flex-1 flex items-stretch overflow-x-auto rounded-l-[16px] scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
+              className="flex-1 flex items-stretch overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] divide-x divide-[#F1F5F9] dark:divide-border-main/50"
             >
               {tabsData.map((tab) => {
                 const isActive = leadTypeTab === tab.name;
@@ -1042,6 +1065,28 @@ export default function Leads() {
                 );
               })}
             </div>
+
+            {/* Right Scroll Arrow + Optional Reset Order */}
+            <button
+              type="button"
+              onClick={() => handleScroll("right")}
+              title="Scroll tabs right"
+              aria-label="Scroll status tabs right"
+              className="shrink-0 px-2 border-l border-[#F1F5F9] dark:border-border-main/50 text-slate-400 hover:text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            {isTabOrderCustom && (
+              <button
+                type="button"
+                onClick={resetTabOrder}
+                title="Reset tab order to default"
+                aria-label="Reset tab order to default"
+                className="shrink-0 px-2.5 border-l border-[#F1F5F9] dark:border-border-main/50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50/60 cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {/* Others Dropdown Tab */}
             <div className="relative shrink-0 border-l border-[#F1F5F9] dark:border-border-main/50 flex items-stretch" ref={othersDropdownRef}>

@@ -21,6 +21,8 @@ import {
   Box,
   BarChart3,
   Trash2,
+  Pencil,
+  Check,
 } from "lucide-react";
 import customFieldsApi from "../api/customFieldsApi.js";
 import DynamicFormBuilder from "../components/DynamicFormBuilder.jsx";
@@ -67,9 +69,12 @@ export default function CustomFieldsSettingsPage() {
   const [conditions, setConditions] = useState([]);
   const [customObjects, setCustomObjects] = useState([]);
 
-  // Slide-over Create Property Drawer
+  // Slide-over Create / Edit Property Drawer
   const [showCreate, setShowCreate] = useState(false);
+  const [editingProp, setEditingProp] = useState(null);
   const [optionInput, setOptionInput] = useState("");
+  const [editingOptionIdx, setEditingOptionIdx] = useState(null);
+  const [editingOptionLabel, setEditingOptionLabel] = useState("");
   const [form, setForm] = useState({
     label: "",
     fieldType: "text",
@@ -82,6 +87,16 @@ export default function CustomFieldsSettingsPage() {
     isUnique: false,
     isSensitive: false,
     isVisibleInTable: false,
+  });
+
+  // No-code Rule Builder state
+  const [ruleForm, setRuleForm] = useState({
+    name: "",
+    sourceField: "",
+    operator: "equals",
+    value: "",
+    actionType: "show",
+    targetField: "",
   });
 
   const [formulaExpr, setFormulaExpr] = useState("deal_amount * 0.1");
@@ -133,9 +148,71 @@ export default function CustomFieldsSettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, objectKey]);
 
-  const handleCreateProperty = async (e) => {
+  const openCreateDrawer = () => {
+    setEditingProp(null);
+    setOptionInput("");
+    setEditingOptionIdx(null);
+    setEditingOptionLabel("");
+    setForm({
+      label: "",
+      fieldType: "text",
+      groupId: "",
+      description: "",
+      helpText: "",
+      placeholder: "",
+      options: [],
+      isRequired: false,
+      isUnique: false,
+      isSensitive: false,
+      isVisibleInTable: false,
+    });
+    setShowCreate(true);
+  };
+
+  const openEditDrawer = (prop) => {
+    setEditingProp(prop);
+    setOptionInput("");
+    setEditingOptionIdx(null);
+    setEditingOptionLabel("");
+    setForm({
+      label: prop.label || "",
+      fieldType: prop.fieldType || "text",
+      groupId: prop.groupId || "",
+      description: prop.description || "",
+      helpText: prop.helpText || "",
+      placeholder: prop.placeholder || "",
+      options: Array.isArray(prop.options) ? prop.options : [],
+      isRequired: Boolean(prop.isRequired),
+      isUnique: Boolean(prop.isUnique),
+      isSensitive: Boolean(prop.isSensitive),
+      isVisibleInTable: Boolean(prop.isVisibleInTable),
+    });
+    setShowCreate(true);
+  };
+
+  const handleSaveProperty = async (e) => {
     e.preventDefault();
     try {
+      if (editingProp) {
+        const propId = editingProp._id || editingProp.id;
+        await customFieldsApi.updateProperty(propId, {
+          label: form.label,
+          groupId: form.groupId || null,
+          description: form.description,
+          helpText: form.helpText,
+          placeholder: form.placeholder,
+          isRequired: form.isRequired,
+          isUnique: form.isUnique,
+          isSensitive: form.isSensitive,
+          isVisibleInTable: form.isVisibleInTable,
+        });
+        setShowCreate(false);
+        setEditingProp(null);
+        setNotice(`Updated "${form.label}" successfully.`);
+        loadAll();
+        return;
+      }
+
       await customFieldsApi.createProperty({
         objectKey,
         label: form.label,
@@ -168,7 +245,97 @@ export default function CustomFieldsSettingsPage() {
       setNotice("New field added successfully! You can now drag it onto your form.");
       loadAll();
     } catch (err) {
-      setNotice(err?.response?.data?.message || "Failed to add field.");
+      setNotice(err?.response?.data?.message || "Failed to save field.");
+    }
+  };
+
+  const handleAddOptionInDrawer = async () => {
+    const val = optionInput.trim();
+    if (!val) return;
+    if (editingProp) {
+      try {
+        const res = await customFieldsApi.addPropertyOption(editingProp._id || editingProp.id, {
+          label: val,
+          value: slugify(val),
+        });
+        const createdOpt = res?.data || { label: val, value: slugify(val) };
+        setForm((prev) => ({ ...prev, options: [...prev.options, createdOpt] }));
+        setOptionInput("");
+        setNotice(`Added option "${val}".`);
+        loadAll();
+      } catch (err) {
+        setNotice(err?.response?.data?.message || "Failed to add option.");
+      }
+      return;
+    }
+    setForm((prev) => ({ ...prev, options: [...prev.options, val] }));
+    setOptionInput("");
+  };
+
+  const handleRenameOptionInDrawer = async (opt, idx) => {
+    const nextLabel = editingOptionLabel.trim();
+    if (!nextLabel) return;
+    if (editingProp && (opt._id || opt.id)) {
+      try {
+        await customFieldsApi.renamePropertyOption(opt._id || opt.id, { label: nextLabel });
+        setForm((prev) => ({
+          ...prev,
+          options: prev.options.map((o, i) => (i === idx ? { ...o, label: nextLabel } : o)),
+        }));
+        setEditingOptionIdx(null);
+        setEditingOptionLabel("");
+        setNotice(`Renamed option to "${nextLabel}".`);
+        loadAll();
+      } catch (err) {
+        setNotice(err?.response?.data?.message || "Failed to rename option.");
+      }
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      options: prev.options.map((o, i) => (i === idx ? nextLabel : o)),
+    }));
+    setEditingOptionIdx(null);
+    setEditingOptionLabel("");
+  };
+
+  const handleCreateRule = async (e) => {
+    e.preventDefault();
+    if (!ruleForm.sourceField || !ruleForm.targetField) {
+      setNotice("Please choose both the trigger field and the field to update.");
+      return;
+    }
+    const srcLabel = properties.find((p) => p.internalName === ruleForm.sourceField)?.label || ruleForm.sourceField;
+    const tgtLabel = properties.find((p) => p.internalName === ruleForm.targetField)?.label || ruleForm.targetField;
+    const ruleName =
+      ruleForm.name.trim() ||
+      `If ${srcLabel} ${ruleForm.operator.replace(/_/g, " ")} ${ruleForm.value || "anything"} → ${ruleForm.actionType} ${tgtLabel}`;
+    try {
+      await customFieldsApi.createCondition({
+        objectKey,
+        name: ruleName,
+        conditions: {
+          combinator: "AND",
+          rules: [
+            {
+              field: ruleForm.sourceField,
+              operator: ruleForm.operator,
+              value: ruleForm.value,
+            },
+          ],
+        },
+        actions: [
+          {
+            type: ruleForm.actionType,
+            targetField: ruleForm.targetField,
+          },
+        ],
+      });
+      setRuleForm({ name: "", sourceField: "", operator: "equals", value: "", actionType: "show", targetField: "" });
+      setNotice("Conditional rule saved!");
+      loadAll();
+    } catch (err) {
+      setNotice(err?.response?.data?.message || "Failed to create rule.");
     }
   };
 
@@ -210,20 +377,38 @@ export default function CustomFieldsSettingsPage() {
     address: "Full Address",
   };
 
-  const tabs = [
-    { id: "builder", label: "Form Builder", icon: LayoutGrid },
-    { id: "all", label: "All Properties", icon: Database },
-    { id: "custom", label: "Custom", icon: Layers },
-    { id: "standard", label: "Standard", icon: ShieldCheck },
-    { id: "groups", label: "Groups", icon: FolderPlus },
-    { id: "templates", label: "Templates (22)", icon: Package },
-    { id: "objects", label: "Custom Objects", icon: Box },
-    { id: "reports", label: "Reports & AI", icon: BarChart3 },
-    { id: "conditions", label: "Rules", icon: GitBranch },
-    { id: "formulas", label: "Formulas", icon: Calculator },
-    { id: "archived", label: "Archived", icon: Archive },
-    { id: "quality", label: "Data Quality", icon: Activity },
-    { id: "flags", label: "Flags", icon: Sparkles },
+  const tabGroups = [
+    {
+      label: "Design Forms",
+      items: [{ id: "builder", label: "Form Builder", icon: LayoutGrid }],
+    },
+    {
+      label: "Manage Fields",
+      items: [
+        { id: "all", label: "All Fields", icon: Database },
+        { id: "custom", label: "Custom", icon: Layers },
+        { id: "standard", label: "Standard", icon: ShieldCheck },
+        { id: "groups", label: "Sections", icon: FolderPlus },
+        { id: "archived", label: "Archived", icon: Archive },
+      ],
+    },
+    {
+      label: "Templates & Objects",
+      items: [
+        { id: "templates", label: "Templates (22)", icon: Package },
+        { id: "objects", label: "Custom Objects", icon: Box },
+      ],
+    },
+    {
+      label: "Advanced",
+      items: [
+        { id: "conditions", label: "Rules", icon: GitBranch },
+        { id: "reports", label: "Reports & AI", icon: BarChart3 },
+        { id: "formulas", label: "Formulas", icon: Calculator },
+        { id: "quality", label: "Data Quality", icon: Activity },
+        { id: "flags", label: "Switches", icon: Sparkles },
+      ],
+    },
   ];
 
   return (
@@ -292,11 +477,11 @@ export default function CustomFieldsSettingsPage() {
 
           <button
             type="button"
-            onClick={() => setShowCreate(true)}
+            onClick={openCreateDrawer}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            Create Property
+            Add New Field
           </button>
         </div>
       </div>
@@ -310,27 +495,71 @@ export default function CustomFieldsSettingsPage() {
         </div>
       )}
 
-      {/* Clean Tab Strip */}
-      <div className="flex flex-wrap gap-1.5">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition ${
-                active
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
+      {/* Friendly 3-step quick-start guide */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          onClick={() => setTab("templates")}
+          className="text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 transition flex items-center gap-3 cursor-pointer"
+        >
+          <span className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">1</span>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-slate-900">Pick an industry template</div>
+            <div className="text-[11px] text-slate-500 truncate">Ready-made fields for 22 industries</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={openCreateDrawer}
+          className="text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 transition flex items-center gap-3 cursor-pointer"
+        >
+          <span className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">2</span>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-slate-900">Add your own fields</div>
+            <div className="text-[11px] text-slate-500 truncate">Text, dropdowns, numbers, dates &amp; more</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("builder")}
+          className="text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 transition flex items-center gap-3 cursor-pointer"
+        >
+          <span className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-slate-900">Drag them onto your form</div>
+            <div className="text-[11px] text-slate-500 truncate">Arrange columns &amp; preview live</div>
+          </div>
+        </button>
+      </div>
+
+      {/* Grouped Clean Navigation */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center gap-x-5 gap-y-2.5 shadow-2xs">
+        {tabGroups.map((group) => (
+          <div key={group.label} className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+              {group.label}
+            </span>
+            {group.items.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                    active
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "bg-slate-50 border border-slate-200/80 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       {loading && (
@@ -345,7 +574,7 @@ export default function CustomFieldsSettingsPage() {
         <DynamicFormBuilder
           objectKey={objectKey}
           properties={properties}
-          onOpenCreateProperty={() => setShowCreate(true)}
+          onOpenCreateProperty={openCreateDrawer}
           onSaved={(msg) => {
             setNotice(msg);
             loadAll();
@@ -405,13 +634,22 @@ export default function CustomFieldsSettingsPage() {
                     <td className="px-4 py-3 text-xs">{p.isRequired ? "Yes" : "No"}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-3 text-xs">
+                        {p.isActive && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDrawer(p)}
+                            className="inline-flex items-center gap-1 text-indigo-600 hover:underline font-semibold cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" /> Edit
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={async () => {
                             const d = await customFieldsApi.getDependencies(p._id || p.id);
                             setDepsModal({ label: p.label, ...d.data });
                           }}
-                          className="text-indigo-600 hover:underline font-semibold cursor-pointer"
+                          className="text-slate-600 hover:underline font-semibold cursor-pointer"
                         >
                           Used In
                         </button>
@@ -615,16 +853,117 @@ export default function CustomFieldsSettingsPage() {
         </div>
       )}
 
-      {/* Conditions */}
+      {/* No-code Conditional Rules Builder */}
       {tab === "conditions" && (
-        <div className="space-y-2">
-          {conditions.map((c) => (
-            <div key={c._id} className="p-4 rounded-2xl border border-slate-200 bg-white text-xs">
-              <div className="font-bold text-slate-900">{c.name}</div>
-              <div className="text-slate-500 font-mono mt-1">{JSON.stringify(c.conditions)}</div>
+        <div className="space-y-4">
+          <form onSubmit={handleCreateRule} className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-2xs">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Add a Simple Rule (No Coding Needed)</h3>
+              <p className="text-xs text-slate-500">Automatically show, hide, or require a field based on another field&apos;s answer.</p>
             </div>
-          ))}
-          {conditions.length === 0 && <div className="text-sm text-slate-400 py-6">No conditional rules configured yet.</div>}
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 items-end">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">When this field...</label>
+                <select
+                  required
+                  value={ruleForm.sourceField}
+                  onChange={(e) => setRuleForm((prev) => ({ ...prev, sourceField: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  <option value="">Choose field...</option>
+                  {properties.map((p) => (
+                    <option key={p._id} value={p.internalName}>{p.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">Condition</label>
+                <select
+                  value={ruleForm.operator}
+                  onChange={(e) => setRuleForm((prev) => ({ ...prev, operator: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  <option value="equals">is equal to</option>
+                  <option value="not_equals">is not equal to</option>
+                  <option value="contains">contains</option>
+                  <option value="is_not_empty">is filled in</option>
+                  <option value="is_empty">is empty</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">Value</label>
+                <input
+                  disabled={["is_empty", "is_not_empty"].includes(ruleForm.operator)}
+                  placeholder="e.g. Site Visit"
+                  value={ruleForm.value}
+                  onChange={(e) => setRuleForm((prev) => ({ ...prev, value: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs disabled:bg-slate-50"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">Then...</label>
+                <select
+                  value={ruleForm.actionType}
+                  onChange={(e) => setRuleForm((prev) => ({ ...prev, actionType: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  <option value="show">Show field</option>
+                  <option value="hide">Hide field</option>
+                  <option value="require">Make required</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">Target field</label>
+                <select
+                  required
+                  value={ruleForm.targetField}
+                  onChange={(e) => setRuleForm((prev) => ({ ...prev, targetField: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  <option value="">Choose field...</option>
+                  {properties.map((p) => (
+                    <option key={p._id} value={p.internalName}>{p.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+                + Save Rule
+              </button>
+            </div>
+          </form>
+
+          <div className="space-y-2">
+            {conditions.map((c) => {
+              const firstRule = c.conditions?.rules?.[0];
+              const firstAction = c.actions?.[0];
+              const srcLabel = properties.find((p) => p.internalName === firstRule?.field)?.label || firstRule?.field;
+              const tgtLabel = properties.find((p) => p.internalName === firstAction?.targetField)?.label || firstAction?.targetField;
+              return (
+                <div key={c._id} className="p-4 rounded-2xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="font-bold text-slate-900">{c.name}</div>
+                    {firstRule && firstAction && (
+                      <div className="text-slate-600 mt-1">
+                        If <strong>{srcLabel}</strong> {String(firstRule.operator || "").replace(/_/g, " ")}{" "}
+                        {firstRule.value ? <strong>&ldquo;{firstRule.value}&rdquo;</strong> : ""} →{" "}
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold capitalize">
+                          {firstAction.type}
+                        </span>{" "}
+                        <strong>{tgtLabel}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {conditions.length === 0 && (
+              <div className="text-sm text-slate-400 py-6 text-center bg-white rounded-2xl border border-dashed border-slate-200">
+                No rules yet. Use the form above to add your first rule in seconds.
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -670,16 +1009,29 @@ export default function CustomFieldsSettingsPage() {
         </div>
       )}
 
-      {/* RIGHT SLIDE-OVER ADD NEW FIELD DRAWER (Friendly for non-tech users) */}
+      {/* RIGHT SLIDE-OVER ADD / EDIT FIELD DRAWER (Friendly for non-tech users) */}
       {showCreate && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex justify-end">
-          <form onSubmit={handleCreateProperty} className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+          <form onSubmit={handleSaveProperty} className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Add New Field</h3>
-                <p className="text-xs text-slate-500 capitalize">For {objectKey.replace(/_/g, " ")} — simple &amp; ready to use</p>
+                <h3 className="text-base font-bold text-slate-900">
+                  {editingProp ? "Edit Field" : "Add New Field"}
+                </h3>
+                <p className="text-xs text-slate-500 capitalize">
+                  {editingProp
+                    ? `Updating "${editingProp.label}" on ${objectKey.replace(/_/g, " ")}`
+                    : `For ${objectKey.replace(/_/g, " ")} — simple & ready to use`}
+                </p>
               </div>
-              <button type="button" onClick={() => setShowCreate(false)} className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCreate(false);
+                  setEditingProp(null);
+                }}
+                className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
                 <X className="w-4 h-4 text-slate-500" />
               </button>
             </div>
@@ -700,9 +1052,10 @@ export default function CustomFieldsSettingsPage() {
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">What kind of answer is this?</label>
                 <select
+                  disabled={Boolean(editingProp)}
                   value={form.fieldType}
                   onChange={(e) => setForm({ ...form, fieldType: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-white"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-white disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   {fieldTypes.map((ft) => (
                     <option key={ft.key} value={ft.key}>
@@ -710,6 +1063,9 @@ export default function CustomFieldsSettingsPage() {
                     </option>
                   ))}
                 </select>
+                {editingProp && (
+                  <p className="text-[11px] text-slate-400">Field type is locked after creation to protect existing lead data.</p>
+                )}
               </div>
 
               {needsOptions ? (
@@ -717,7 +1073,9 @@ export default function CustomFieldsSettingsPage() {
                   <div>
                     <label className="text-xs font-bold text-indigo-900">Dropdown Choices / Options *</label>
                     <p className="text-[11px] text-indigo-700/80">
-                      Type each choice below and click <strong>Add</strong> (e.g. Apartment, Villa, Plot).
+                      {editingProp
+                        ? "Add new choices or click the pencil icon to rename an existing choice."
+                        : "Type each choice below and click Add (e.g. Apartment, Villa, Plot)."}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -727,8 +1085,7 @@ export default function CustomFieldsSettingsPage() {
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && optionInput.trim()) {
                           e.preventDefault();
-                          setForm((prev) => ({ ...prev, options: [...prev.options, optionInput.trim()] }));
-                          setOptionInput("");
+                          handleAddOptionInDrawer();
                         }
                       }}
                       placeholder="e.g. Apartment"
@@ -736,38 +1093,85 @@ export default function CustomFieldsSettingsPage() {
                     />
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!optionInput.trim()) return;
-                        setForm((prev) => ({ ...prev, options: [...prev.options, optionInput.trim()] }));
-                        setOptionInput("");
-                      }}
+                      onClick={handleAddOptionInDrawer}
                       className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
                     >
                       + Add
                     </button>
                   </div>
                   {form.options.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {form.options.map((opt, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-xs font-medium text-slate-800"
-                        >
-                          {opt}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                options: prev.options.filter((_, i) => i !== idx),
-                              }))
-                            }
-                            className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                    <div className="space-y-1.5 pt-1">
+                      {form.options.map((opt, idx) => {
+                        const labelText = typeof opt === "string" ? opt : opt.label || opt.value;
+                        const isEditingThis = editingOptionIdx === idx;
+                        return (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-slate-800"
                           >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
+                            {isEditingThis ? (
+                              <>
+                                <input
+                                  value={editingOptionLabel}
+                                  onChange={(e) => setEditingOptionLabel(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      handleRenameOptionInDrawer(opt, idx);
+                                    }
+                                  }}
+                                  className="flex-1 px-2 py-1 rounded border border-indigo-300 text-xs outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleRenameOptionInDrawer(opt, idx)}
+                                  className="text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                                  title="Save name"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingOptionIdx(null)}
+                                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="flex-1 truncate">{labelText}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingOptionIdx(idx);
+                                    setEditingOptionLabel(labelText);
+                                  }}
+                                  className="text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                  title="Rename choice"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                {!editingProp && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setForm((prev) => ({
+                                        ...prev,
+                                        options: prev.options.filter((_, i) => i !== idx),
+                                      }))
+                                    }
+                                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                    title="Remove choice"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
@@ -776,9 +1180,11 @@ export default function CustomFieldsSettingsPage() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-500">
-                  Tip: Want your team to pick from a list? Choose <strong>Dropdown (Pick one)</strong> or <strong>Checkboxes (Pick multiple)</strong> above.
-                </div>
+                !editingProp && (
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-500">
+                    Tip: Want your team to pick from a list? Choose <strong>Dropdown (Pick one)</strong> or <strong>Checkboxes (Pick multiple)</strong> above.
+                  </div>
+                )
               )}
 
               <div className="space-y-1">
