@@ -45,6 +45,7 @@ import {
   Mail,
   CalendarClock,
   CalendarX,
+  GripVertical,
 } from "lucide-react";
 import axios from "axios";
 import { API_ENDPOINTS } from "../../../shared/lib/constants.js";
@@ -189,6 +190,62 @@ export default function Leads() {
   const [othersDropdownOpen, setOthersDropdownOpen] = useState(false);
   const othersDropdownRef = useRef(null);
 
+  const DEFAULT_TAB_ORDER = [
+    "OldLeads",
+    "New",
+    "MissedCalls",
+    "NotAttended",
+    "TodayFollowup",
+    "UpcomingFollowup",
+    "NotResponding",
+  ];
+
+  const tabOrderStorageKey = useMemo(() => {
+    const uid = currentUser?.id || currentUser?._id || "anon";
+    const oid = currentUser?.organizationId || currentUser?.orgId || "default";
+    return `salesbuster_leads_tab_order_${oid}_${uid}`;
+  }, [currentUser]);
+
+  const [tabOrder, setTabOrder] = useState(DEFAULT_TAB_ORDER);
+  const [draggedTab, setDraggedTab] = useState(null);
+  const [dragOverTab, setDragOverTab] = useState(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(tabOrderStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((k) => DEFAULT_TAB_ORDER.includes(k));
+          const missing = DEFAULT_TAB_ORDER.filter((k) => !valid.includes(k));
+          setTabOrder([...valid, ...missing]);
+          return;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setTabOrder(DEFAULT_TAB_ORDER);
+  }, [tabOrderStorageKey]);
+
+  const reorderTabs = (fromName, toName) => {
+    if (!fromName || !toName || fromName === toName) return;
+    setTabOrder((prev) => {
+      const next = [...prev];
+      const fromIdx = next.indexOf(fromName);
+      const toIdx = next.indexOf(toName);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      try {
+        localStorage.setItem(tabOrderStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (othersDropdownRef.current && !othersDropdownRef.current.contains(e.target)) {
@@ -199,7 +256,7 @@ export default function Leads() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const tabsData = [
+  const rawTabsData = [
     { name: "OldLeads", label: "Uploaded Data", count: tabCounts.OldLeads || 0 },
     { name: "New", label: "New Leads", count: tabCounts.New || 0 },
     {
@@ -228,6 +285,12 @@ export default function Leads() {
       count: tabCounts.NotResponding || 0,
     },
   ];
+
+  const tabsData = useMemo(() => {
+    const map = new Map(rawTabsData.map((t) => [t.name, t]));
+    return tabOrder.map((key) => map.get(key)).filter(Boolean);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabOrder, tabCounts]);
 
   const othersTabs = [
     { name: "Converted", label: "Converted", count: tabCounts.Converted || 0 },
@@ -898,24 +961,58 @@ export default function Leads() {
             >
               {tabsData.map((tab) => {
                 const isActive = leadTypeTab === tab.name;
+                const isDragging = draggedTab === tab.name;
+                const isDragOver = dragOverTab === tab.name && draggedTab !== tab.name;
                 const { Icon: TabIcon, bg, text } = getTabMeta(tab.name);
                 return (
                   <button
                     key={tab.name}
                     type="button"
                     role="tab"
+                    draggable
+                    title="Click to view, or drag left/right to reorder"
                     aria-selected={isActive}
+                    onDragStart={(e) => {
+                      setDraggedTab(tab.name);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", tab.name);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      if (dragOverTab !== tab.name) setDragOverTab(tab.name);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverTab === tab.name) setDragOverTab(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const from = e.dataTransfer.getData("text/plain") || draggedTab;
+                      reorderTabs(from, tab.name);
+                      setDraggedTab(null);
+                      setDragOverTab(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedTab(null);
+                      setDragOverTab(null);
+                    }}
                     onClick={() => {
                       setPage(0);
                       setOthersDropdownOpen(false);
                       navigate(`/leads/${tabToParam[tab.name]}`);
                     }}
-                    className={`flex-1 min-w-[138px] flex items-center gap-2.5 px-3.5 py-3 text-left border-b-[2.5px] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                    className={`group relative flex-1 min-w-[138px] flex items-center gap-2.5 px-3.5 py-3 text-left border-b-[2.5px] transition-all cursor-pointer active:cursor-grabbing select-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                       isActive
                         ? "border-[#2563EB] bg-[#F8FAFC] dark:bg-blue-500/10"
                         : "border-transparent hover:bg-[#EFF6FF] dark:hover:bg-bg-secondary/40"
+                    } ${isDragging ? "opacity-40" : ""} ${
+                      isDragOver ? "ring-2 ring-inset ring-[#2563EB] bg-[#EFF6FF]" : ""
                     }`}
                   >
+                    <GripVertical
+                      className="w-3 h-3 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
                     <div
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${bg} ${text}`}
                     >
