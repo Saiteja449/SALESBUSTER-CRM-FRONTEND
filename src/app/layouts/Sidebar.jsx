@@ -24,6 +24,7 @@ import {
   Mic,
   LifeBuoy,
   Headphones,
+  Database,
 } from "lucide-react";
 import { useAuth } from "../../features/auth/AuthContext.jsx";
 import { useNotifications } from "../../features/notifications/NotificationContext.jsx";
@@ -197,6 +198,8 @@ export default function Sidebar({
     { text: "Channels", path: "/settings/channels", icon: <Link2 className="w-4 h-4" /> },
     ...(isOrgOwner
       ? [
+          { text: "Custom Fields", path: "/settings/custom-fields", icon: <Database className="w-4 h-4" /> },
+          { text: "CRM Customization", path: "/settings/org-customization", icon: <Sparkles className="w-4 h-4" /> },
           { text: "Call Recording Access", path: "/settings/call-recordings", icon: <Mic className="w-4 h-4" /> },
           { text: "Webhooks", path: "/settings/webhooks", icon: <Globe className="w-4 h-4" /> },
           { text: "Subscription & Seats", path: "/settings/subscription", icon: <CreditCard className="w-4 h-4" /> },

@@ -14,7 +14,7 @@ export default function App() {
   }, [theme]);
 
   return (
-    <BrowserRouter basename="/">
+    <BrowserRouter basename="/crm/in">
       <RootProvider>
         <AppRoutes />
       </RootProvider>

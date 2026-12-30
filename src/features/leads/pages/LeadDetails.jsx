@@ -57,6 +57,8 @@ import {
 import { socket } from "../../../shared/lib/socket.js";
 import DatePicker from "../../../shared/components/DatePicker.jsx";
 import RecordingsSidebar from "../components/RecordingsSidebar.jsx";
+import LeadCustomFieldsPanel from "../../custom-fields/components/LeadCustomFieldsPanel.jsx";
+import LeadTimelinePanel from "../components/LeadTimelinePanel.jsx";
 
 export default function LeadDetails() {
   const { allUsers = [], currentUser, isManager } = useAuth();
@@ -2137,6 +2139,10 @@ export default function LeadDetails() {
           </div>
         </div>
       )}
+
+      {/* ── Dynamic Custom Fields Panel (Feature-Flagged) ────────────────── */}
+      <LeadCustomFieldsPanel leadId={currentLead?.id || currentLead?._id || id} objectKey="leads" />
+      <LeadTimelinePanel leadId={currentLead?.id || currentLead?._id || id} />
 
       {/* ── 9. Call Audio Recordings Sidebar ─────────────────────────────── */}
       <RecordingsSidebar

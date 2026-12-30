@@ -5,6 +5,8 @@ import OrganizationWorkspace from "../components/OrganizationWorkspace.jsx";
 import Channels from "./Channels.jsx";
 import CallRecordingManagement from "./CallRecordingManagement.jsx";
 import TestAI from "./TestAI.jsx";
+import CustomFieldsSettingsPage from "../../custom-fields/pages/CustomFieldsSettingsPage.jsx";
+import OrgCustomizationPage from "./OrgCustomizationPage.jsx";
 
 export default function Settings() {
   const { section } = useParams();
@@ -20,7 +22,7 @@ export default function Settings() {
   if (!canManageOrg && section !== "channels") {
     return <Navigate to="/settings/channels" replace />;
   }
-  const knownSection = ["ai-setup", "subscription", "webhooks", "channels", "call-recordings", "test-ai"].includes(section);
+  const knownSection = ["ai-setup", "subscription", "webhooks", "channels", "call-recordings", "test-ai", "custom-fields", "org-customization"].includes(section);
   if (section && !knownSection) {
     return <Navigate to={canManageOrg ? "/settings/ai-setup" : "/settings/channels"} replace />;
   }
@@ -38,6 +40,10 @@ export default function Settings() {
         return <CallRecordingManagement />;
       case "test-ai":
         return <TestAI />;
+      case "custom-fields":
+        return <CustomFieldsSettingsPage />;
+      case "org-customization":
+        return <OrgCustomizationPage />;
       default:
         return canManageOrg ? (
           <OrganizationWorkspace section="ai-setup" />
